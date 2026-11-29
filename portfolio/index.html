@@ -127,8 +127,12 @@
     <div class="empty" id="empty" hidden>
       <div class="empty-ico" aria-hidden="true">🫧</div>
       <h2>조건에 맞는 앱이 없어요</h2>
-      <p>검색어를 바꾸거나 필터를 초기화해 보세요.</p>
+      <p id="emptyDesc">검색어를 바꾸거나 필터를 초기화해 보세요.</p>
       <button class="btn btn-primary" id="resetAll" type="button">필터 초기화</button>
+      <div class="suggest" id="emptySuggest" hidden>
+        <p class="suggest-h">이런 태그로 찾아보세요</p>
+        <div class="suggest-chips" id="emptySuggestChips"></div>
+      </div>
     </div>
   </main>
 

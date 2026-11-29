@@ -26,6 +26,9 @@
     layoutToggle: $('#layoutToggle'),
     resultLine: $('#resultLine'),
     empty: $('#empty'),
+    emptyDesc: $('#emptyDesc'),
+    emptySuggest: $('#emptySuggest'),
+    emptySuggestChips: $('#emptySuggestChips'),
     resetAll: $('#resetAll'),
     themeToggle: $('#themeToggle'),
     statApps: $('#statApps'),
@@ -406,6 +409,7 @@
 
     el.empty.hidden = list.length > 0 || !state.apps.length;
     el.grid.hidden = list.length === 0 && state.apps.length > 0;
+    if (!el.empty.hidden) renderEmptySuggest();
 
     el.grid.classList.toggle('grouped', state.group);
     el.groupToggle.setAttribute('aria-pressed', state.group ? 'true' : 'false');
@@ -418,7 +422,54 @@
     if (state.openSlug && !list.some(function (a) { return a.slug === state.openSlug; })) closeModal(true);
   }
 
-  /* ------------------------------ 날짜 그룹 모두 접기/펼치기 ------------------------------ */
+  /* ------------------------------ 빈 결과 태그 추천 (2026-11-29 개선) ------------------------------ */
+  /** 앱 태그를 많이 쓰인 순서로 세어 상위 n개를 돌려준다. */
+  function topTags(n) {
+    var count = {};
+    state.apps.forEach(function (a) {
+      a.tags.forEach(function (t) {
+        var k = String(t == null ? '' : t).trim();
+        if (!k) return;
+        count[k] = (count[k] || 0) + 1;
+      });
+    });
+    return Object.keys(count).sort(function (x, y) {
+      return (count[y] - count[x]) || x.localeCompare(y, 'ko');
+    }).slice(0, n || 6);
+  }
+
+  /** 결과가 없을 때: 무엇을 찾지 못했는지 알려 주고, 바로 눌러 볼 태그를 보여 준다. */
+  function renderEmptySuggest() {
+    if (!el.emptySuggest || !el.emptySuggestChips) return;
+    var q = String(state.query || '').trim();
+    el.emptyDesc.textContent = q
+      ? '“' + q + '”에 맞는 앱을 찾지 못했어요. 검색어를 바꾸거나 아래 태그로 찾아보세요.'
+      : '지금 고른 분류에 앱이 없어요. 필터를 초기화하거나 아래 태그로 찾아보세요.';
+
+    var tags = topTags(6).filter(function (t) {
+      return t.toLowerCase() !== q.toLowerCase();
+    }).slice(0, 6);
+    if (!tags.length) { el.emptySuggest.hidden = true; el.emptySuggestChips.innerHTML = ''; return; }
+
+    el.emptySuggest.hidden = false;
+    el.emptySuggestChips.innerHTML = tags.map(function (t) {
+      return '<button type="button" class="qchip" data-q="' + esc(t) + '">#' + esc(t) + '</button>';
+    }).join('');
+  }
+
+  function applyQuickTag(tag) {
+    var q = String(tag || '').trim();
+    if (!q) return;
+    state.query = q;
+    state.cat = 'all';
+    el.search.value = q;
+    el.searchClear.hidden = false;
+    renderChips();
+    render();
+    toast('“' + q + '”로 검색했어요');
+  }
+
+  /* ------------------------------ 날짜별 그룹 모두 접기/펼치기 ------------------------------ */
   function visibleDates(list) {
     var seen = {}, out = [];
     list.forEach(function (a) {
@@ -650,6 +701,12 @@
     state.favOnly = !state.favOnly;
     render();
     if (state.favOnly && !state.favs.length) toast('아직 즐겨찾기한 앱이 없어요');
+  });
+
+  if (el.emptySuggestChips) el.emptySuggestChips.addEventListener('click', function (e) {
+    var chip = e.target.closest('.qchip');
+    if (!chip) return;
+    applyQuickTag(chip.getAttribute('data-q'));
   });
 
   el.chips.addEventListener('click', function (e) {

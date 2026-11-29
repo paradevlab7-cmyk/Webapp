@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d0f1a">
+<title>지뢰찾기 — 첫 클릭은 안전한 미니게임</title>
+<meta name="description" content="초급부터 고급까지 3단계로 즐기는 지뢰찾기. 첫 클릭은 항상 안전하고, 깃발·타이머·최고 기록이 브라우저에 저장됩니다. 설치·로그인 없이 바로.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#0d0f1a; --card:#161a2b; --card2:#11141f; --line:rgba(255,255,255,.09);
+    --txt:#eceafd; --dim:#98a0bd; --mid:#c2c7e0;
+    --v:#a78bfa; --v2:#c4b5fd; --ok:#5eead4; --bad:#fb7185; --warn:#fbbf24;
+    --hidden-c:#2a3150; --hidden-h:#39426b; --open-c:#121728;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(900px 480px at 10% -12%,rgba(167,139,250,.18),transparent 62%),
+      radial-gradient(760px 420px at 100% 2%,rgba(94,234,212,.10),transparent 60%),
+      linear-gradient(180deg,#0d0f1a,#080a12);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:26px 14px 60px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  a.back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  a.back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .badge{font-size:11.5px;font-weight:800;letter-spacing:.04em;color:#e5dcff;
+    background:rgba(167,139,250,.14);border:1px solid rgba(167,139,250,.32);border-radius:999px;padding:5px 11px}
+  h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.9px;margin:6px 0 6px}
+  h1 em{font-style:normal;color:var(--v2)}
+  .lede{color:var(--dim);font-size:13.5px;margin:0 0 18px}
+
+  .card{background:linear-gradient(180deg,#171c2e,#131726);border:1px solid var(--line);border-radius:18px;padding:15px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04)}
+  .seg button{appearance:none;-webkit-appearance:none;border:0;background:transparent;font:inherit;
+    font-size:12.5px;font-weight:800;color:var(--dim);padding:7px 12px;border-radius:9px;cursor:pointer;
+    transition:background .15s,color .15s}
+  .seg button:hover{color:var(--txt);background:rgba(255,255,255,.07)}
+  .seg button[aria-pressed="true"]{background:rgba(167,139,250,.22);color:#f0eaff;box-shadow:inset 0 0 0 1px rgba(167,139,250,.4)}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:800;
+    border-radius:11px;padding:8px 13px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+    color:var(--txt);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s,transform .1s}
+  .btn:hover{background:rgba(255,255,255,.09)}
+  .btn:active{transform:translateY(1px)}
+  .btn.on{background:rgba(251,191,36,.18);border-color:rgba(251,191,36,.45);color:#fde68a}
+  .btn.primary{background:linear-gradient(135deg,#a78bfa,#7c9bff);border-color:transparent;color:#120e26}
+  .toolbar .spacer{flex:1;min-width:8px}
+  .msg:empty{margin:0;min-height:0}
+  @media(max-width:519px){
+    .toolbar{gap:7px}
+    .toolbar .spacer{display:none}
+    #levels{order:1}
+    #newGame{order:2;margin-left:auto}
+    #flagMode{order:3;width:100%;justify-content:center}
+    .seg button{padding:7px 10px;font-size:12px}
+    .btn{padding:8px 11px;font-size:12px}
+  }
+
+  .status{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .stat{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}
+  .stat-k{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#7f89ab;font-weight:800}
+  .stat-v{font-size:17px;font-weight:900;letter-spacing:-.3px;font-variant-numeric:tabular-nums;line-height:1.3}
+  .stat-v.mine{color:#fca5a5}
+  .stat-v.time{color:#c7d2fe}
+
+  .board-wrap{display:flex;justify-content:center}
+  .board{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:3px;width:100%;
+    max-width:calc(var(--cols) * 34px);margin:0 auto;touch-action:manipulation}
+  .cell{
+    -webkit-appearance:none;appearance:none;border:0;margin:0;padding:0;font:inherit;
+    font-size:min(var(--fs,15px), calc((100vw - 46px) / var(--cols) * .54));
+    line-height:1;font-weight:900;font-variant-numeric:tabular-nums;
+    aspect-ratio:1/1;border-radius:6px;cursor:pointer;
+    background:var(--hidden-c);color:#e6e9ff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.09), inset 0 -2px 0 rgba(0,0,0,.28);
+    transition:background .1s,transform .06s;display:grid;place-items:center;
+    user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  }
+  .cell:hover{background:var(--hidden-h)}
+  .cell:focus-visible{outline:2px solid var(--v2);outline-offset:1px}
+  .cell:active{transform:scale(.97)}
+  .cell.open{background:var(--open-c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.055);cursor:default}
+  .cell.open:hover{background:var(--open-c)}
+  .cell.flag{background:#33314f}
+  .cell.mine{background:#3b1d2c}
+  .cell.boom{background:#7f1d35}
+  .cell.wrong{background:#3b1d2c;color:#fda4af}
+  .cell.n1{color:#93c5fd}.cell.n2{color:#6ee7b7}.cell.n3{color:#fca5a5}.cell.n4{color:#c4b5fd}
+  .cell.n5{color:#fcd34d}.cell.n6{color:#67e8f9}.cell.n7{color:#f9a8d4}.cell.n8{color:#d1d5db}
+  .cell .ico{font-size:.92em;line-height:1}
+  .msg{margin:12px 0 0;font-size:13px;font-weight:800;text-align:center;min-height:20px}
+  .msg.win{color:#6ee7b7}
+  .msg.lose{color:#fda4af}
+  .msg small{display:block;font-weight:600;color:#9aa3c4;font-size:11.5px;margin-top:2px}
+  .tips{margin:12px 0 0;font-size:12px;line-height:1.65;color:#7f89ab;text-align:center;
+    border-top:1px dashed rgba(255,255,255,.08);padding-top:10px}
+  .tips b{color:#c2c7e0;font-weight:800}
+
+  details.help{margin-top:16px;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:16px;padding:13px 15px}
+  details.help summary{cursor:pointer;font-size:13px;font-weight:800;color:#a9b0cd;list-style:none}
+  details.help summary::-webkit-details-marker{display:none}
+  details.help summary::before{content:"＋";display:inline-block;width:1.1em;color:var(--v2)}
+  details.help[open] summary::before{content:"－"}
+  details.help .body{margin-top:9px;font-size:12.5px;color:#9aa3c4;display:grid;gap:7px;line-height:1.7}
+  details.help b{color:#d7d9ee}
+  details.help kbd{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:5px;
+    padding:1px 5px;font-size:11px;font-family:inherit}
+  footer{margin-top:24px;font-size:12px;color:#6a7392;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
+  footer a{color:#8b94b5}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);
+    background:#241f3d;color:#eae4ff;border:1px solid rgba(167,139,250,.42);border-radius:999px;
+    padding:9px 16px;font-size:12.5px;font-weight:800;opacity:0;pointer-events:none;
+    transition:opacity .2s,transform .2s;z-index:50;box-shadow:0 12px 30px -18px #000}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(prefers-reduced-motion:reduce){
+    *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+    .toast{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <span class="badge">2026-11-29 · D7</span>
+  </div>
+  <h1><em>지뢰찾기</em></h1>
+  <p class="lede">첫 클릭은 항상 안전합니다. 숫자는 주변 8칸의 지뢰 수, 깃발로 지뢰를 표시하고 모든 안전한 칸을 열면 승리합니다.</p>
+
+  <section class="card" aria-label="게임">
+    <div class="toolbar">
+      <div class="seg" id="levels" role="group" aria-label="난이도"></div>
+      <div class="spacer"></div>
+      <button class="btn" id="flagMode" type="button" aria-pressed="false" title="켜 두면 탭으로 깃발을 꽂습니다"><span aria-hidden="true">🚩</span> 깃발 모드</button>
+      <button class="btn primary" id="newGame" type="button"><span aria-hidden="true">↻</span> 새 게임</button>
+    </div>
+
+    <div class="status" aria-live="polite">
+      <div class="stat"><div class="stat-k">남은 지뢰</div><div class="stat-v mine" id="mineLeft">0</div></div>
+      <div class="stat"><div class="stat-k">시간</div><div class="stat-v time" id="timer">0:00</div></div>
+      <div class="stat"><div class="stat-k">최고 기록</div><div class="stat-v" id="bestTime">–</div></div>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board" role="group" aria-label="지뢰찾기 보드"></div>
+    </div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <p class="tips" id="tips"></p>
+  </section>
+
+  <details class="help">
+    <summary>조작 방법과 규칙</summary>
+    <div class="body">
+      <div><b>열기</b> — 칸을 한 번 누르거나, 키보드로 칸을 고른 뒤 <kbd>Space</kbd>·<kbd>Enter</kbd>.</div>
+      <div><b>깃발</b> — 마우스 오른쪽 클릭, 모바일은 길게 누르기(약 0.5초), 또는 위의 <b>깃발 모드</b>를 켜고 탭.</div>
+      <div><b>키보드</b> — <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 로 칸 이동, <kbd>F</kbd> 로 깃발, <kbd>R</kbd> 로 새 게임.</div>
+      <div><b>난이도</b> — <span id="lvDesc">–</span></div>
+      <div>첫 클릭한 칸과 그 주변 8칸에는 지뢰가 놓이지 않습니다. 빈 칸(주변 지뢰 0)을 열면 이웃한 칸이 자동으로 열립니다.</div>
+      <div>최고 기록은 난이도별로 이 브라우저에만 저장됩니다.</div>
+    </div>
+  </details>
+
+  <footer>
+    <span>지뢰찾기 · 2026-11-29</span>
+    <span><a href="../../">아카이브</a> · <a href="../../portfolio/">포트폴리오</a></span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var LEVELS = {
+    easy: { rows: 9, cols: 9, mines: 10, label: '초급', fs: 16 },
+    mid: { rows: 13, cols: 13, mines: 28, label: '중급', fs: 13 },
+    hard: { rows: 17, cols: 17, mines: 55, label: '고급', fs: 11 }
+  };
+  var ORDER = ['easy', 'mid', 'hard'];
+  var BEST_KEY = 'mines:best:v1';
+  var PLAY_KEY = 'mines:plays:v1';
+
+  var $ = function (s) { return document.querySelector(s); };
+  var el = {
+    levels: $('#levels'), board: $('#board'), mineLeft: $('#mineLeft'), timer: $('#timer'),
+    bestTime: $('#bestTime'), msg: $('#msg'), flagMode: $('#flagMode'), newGame: $('#newGame'),
+    lvDesc: $('#lvDesc'), tips: $('#tips'), toast: $('#toast')
+  };
+
+  /* ---------------- 결정적 난수 (같은 seed → 같은 지뢰 배치) ---------------- */
+  function mulberry32(a) {
+    a = a >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* ---------------- 상태 ---------------- */
+  var S = {
+    level: 'easy', rows: 9, cols: 9, mines: 10,
+    cells: [],            // { mine, adj, state }
+    status: 'ready',      // ready | playing | won | lost
+    flags: 0, revealed: 0,
+    seed: 0, first: null,
+    startedAt: 0, elapsed: 0, timerId: null,
+    flagMode: false,
+    best: {}, plays: 0,
+    suppressClick: false
+  };
+
+  function loadBest() {
+    try {
+      var v = JSON.parse(localStorage.getItem(BEST_KEY) || '{}');
+      S.best = (v && typeof v === 'object') ? v : {};
+    } catch (e) { S.best = {}; }
+    try { S.plays = Number(localStorage.getItem(PLAY_KEY) || 0) || 0; } catch (e) { S.plays = 0; }
+  }
+  function saveBest() {
+    try { localStorage.setItem(BEST_KEY, JSON.stringify(S.best)); } catch (e) {}
+    try { localStorage.setItem(PLAY_KEY, String(S.plays)); } catch (e) {}
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 1800);
+  }
+
+  function fmtTime(sec) {
+    var s = Math.max(0, Math.floor(sec));
+    var m = Math.floor(s / 60);
+    return m + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
+  }
+
+  /* ---------------- 보드 ---------------- */
+  function newGame(seed, level) {
+    if (level && LEVELS[level]) S.level = level;
+    var L = LEVELS[S.level];
+    S.rows = L.rows; S.cols = L.cols; S.mines = L.mines;
+    S.cells = [];
+    for (var i = 0; i < S.rows * S.cols; i++) S.cells.push({ mine: false, adj: 0, state: 'hidden' });
+    S.status = 'ready'; S.flags = 0; S.revealed = 0; S.first = null; S.boom = -1;
+    S.elapsed = 0; S.startedAt = 0;
+    stopTimer();
+    S.seed = (seed === undefined || seed === null) ? ((Date.now() & 0x7fffffff) || 1) : (seed >>> 0);
+    buildDom();
+    paintAll();
+    syncHead();
+    el.msg.textContent = '';
+    el.msg.className = 'msg';
+  }
+
+  function buildDom() {
+    var L = LEVELS[S.level];
+    el.board.style.setProperty('--cols', S.cols);
+    el.board.style.setProperty('--fs', L.fs + 'px');
+    el.board.dataset.level = S.level;
+    var html = '';
+    for (var i = 0; i < S.rows * S.cols; i++) {
+      html += '<button type="button" class="cell" data-i="' + i + '" aria-label="' + cellLabel(i) + '"></button>';
+    }
+    el.board.innerHTML = html;
+  }
+
+  function cellLabel(i) {
+    var r = Math.floor(i / S.cols), c = i % S.cols;
+    return (r + 1) + '행 ' + (c + 1) + '열';
+  }
+
+  function placeMines(r0, c0) {
+    var rand = mulberry32(S.seed);
+    var allowed = [];
+    for (var r = 0; r < S.rows; r++) {
+      for (var c = 0; c < S.cols; c++) {
+        if (Math.abs(r - r0) <= 1 && Math.abs(c - c0) <= 1) continue;
+        allowed.push(r * S.cols + c);
+      }
+    }
+    // Fisher–Yates — 파이썬 참조 구현과 같은 순서를 보장한다
+    for (var i = allowed.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1));
+      var t = allowed[i]; allowed[i] = allowed[j]; allowed[j] = t;
+    }
+    var take = allowed.slice(0, Math.min(S.mines, allowed.length));
+    take.forEach(function (idx) { S.cells[idx].mine = true; });
+    for (var k = 0; k < S.cells.length; k++) {
+      if (S.cells[k].mine) { S.cells[k].adj = 0; continue; }
+      S.cells[k].adj = neighbors(k).filter(function (n) { return S.cells[n].mine; }).length;
+    }
+  }
+
+  function neighbors(i) {
+    var r = Math.floor(i / S.cols), c = i % S.cols, out = [];
+    for (var dr = -1; dr <= 1; dr++) {
+      for (var dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        var rr = r + dr, cc = c + dc;
+        if (rr < 0 || cc < 0 || rr >= S.rows || cc >= S.cols) continue;
+        out.push(rr * S.cols + cc);
+      }
+    }
+    return out;
+  }
+
+  /* ---------------- 게임 진행 ---------------- */
+  function startTimer() {
+    if (S.timerId) return;
+    S.startedAt = Date.now() - S.elapsed * 1000;
+    S.timerId = setInterval(function () {
+      S.elapsed = (Date.now() - S.startedAt) / 1000;
+      el.timer.textContent = fmtTime(S.elapsed);
+    }, 250);
+  }
+  function stopTimer() {
+    if (S.timerId) { clearInterval(S.timerId); S.timerId = null; }
+  }
+
+  function reveal(r, c) {
+    var i = r * S.cols + c;
+    if (!S.cells[i]) return false;
+    if (S.status === 'won' || S.status === 'lost') return false;
+    var cell = S.cells[i];
+    if (cell.state === 'flag' || cell.state === 'open') return false;
+
+    if (S.status === 'ready') {
+      S.first = [r, c];
+      placeMines(r, c);
+      S.status = 'playing';
+      S.startedAt = Date.now();
+      startTimer();
+    }
+
+    if (cell.mine) {
+      cell.state = 'open';
+      lose(i);
+      return true;
+    }
+
+    // 빈 칸 flood fill
+    var stack = [i];
+    while (stack.length) {
+      var cur = stack.pop();
+      var cc = S.cells[cur];
+      if (cc.state === 'open' || cc.state === 'flag') continue;
+      cc.state = 'open';
+      S.revealed++;
+      if (cc.adj === 0) {
+        neighbors(cur).forEach(function (n) {
+          if (S.cells[n].state === 'hidden') stack.push(n);
+        });
+      }
+    }
+    paintCell(i);
+    // 열린 칸들의 표시도 갱신
+    for (var k = 0; k < S.cells.length; k++) {
+      if (S.cells[k].state === 'open') paintCell(k);
+    }
+    checkWin();
+    syncHead();
+    return true;
+  }
+
+  function lose(boomIndex) {
+    S.status = 'lost';
+    stopTimer();
+    for (var i = 0; i < S.cells.length; i++) {
+      var c = S.cells[i];
+      if (c.mine && c.state !== 'flag') c.state = 'open';
+    }
+    S.boom = boomIndex;
+    paintAll();
+    syncHead();
+    S.plays++;
+    saveBest();
+    el.msg.className = 'msg lose';
+    el.msg.innerHTML = '💥 지뢰를 밟았어요<small>새 게임으로 다시 도전해 보세요.</small>';
+  }
+
+  function checkWin() {
+    if (S.revealed !== S.rows * S.cols - S.mines) return;
+    S.status = 'won';
+    stopTimer();
+    S.elapsed = (Date.now() - S.startedAt) / 1000;
+    // 남은 지뢰는 자동으로 깃발
+    for (var i = 0; i < S.cells.length; i++) {
+      if (S.cells[i].mine && S.cells[i].state === 'hidden') { S.cells[i].state = 'flag'; S.flags++; }
+    }
+    S.plays++;
+    var secs = Math.max(1, Math.round(S.elapsed));
+    var prev = Number(S.best[S.level]);
+    var isBest = !prev || secs < prev;
+    if (isBest) S.best[S.level] = secs;
+    saveBest();
+    paintAll();
+    syncHead();
+    el.msg.className = 'msg win';
+    el.msg.innerHTML = '🎉 모든 안전한 칸을 열었어요 — ' + fmtTime(secs) +
+      (isBest ? '<small>이번 난이도 최고 기록을 세웠습니다!</small>' : '<small>최고 기록 ' + fmtTime(prev) + '</small>');
+  }
+
+  function toggleFlag(r, c) {
+    var i = r * S.cols + c;
+    if (!S.cells[i]) return false;
+    if (S.status === 'won' || S.status === 'lost') return false;
+    var c0 = S.cells[i];
+    if (c0.state === 'open') return false;
+    if (c0.state === 'flag') { c0.state = 'hidden'; S.flags--; }
+    else { c0.state = 'flag'; S.flags++; }
+    paintCell(i);
+    syncHead();
+    return true;
+  }
+
+  /* ---------------- 그리기 ---------------- */
+  function paintCell(i) {
+    var btn = el.board.querySelector('[data-i="' + i + '"]');
+    if (!btn) return;
+    var c = S.cells[i];
+    var cls = 'cell';
+    var txt = '';
+    if (c.state === 'flag' && S.status === 'lost' && !c.mine) { cls += ' wrong'; txt = '✕'; }
+    else if (c.state === 'flag') { cls += ' flag'; txt = '🚩'; }
+    else if (c.state === 'open') {
+      cls += ' open';
+      if (c.mine) {
+        cls += (S.boom === i) ? ' boom' : ' mine';
+        txt = '💣';
+      } else if (c.adj > 0) {
+        cls += ' n' + c.adj;
+        txt = String(c.adj);
+      }
+    } else if (S.status === 'lost' && c.mine) {
+      cls += ' wrong'; txt = '✕';
+    }    btn.className = cls;
+    btn.innerHTML = txt ? '<span class="ico">' + txt + '</span>' : '';
+    var label = cellLabel(i);
+    if (c.state === 'flag') label += ' 깃발';
+    else if (c.state === 'open') label += (c.mine ? ' 지뢰' : (c.adj > 0 ? ' 열림, 주변 지뢰 ' + c.adj + '개' : ' 열림, 빈 칸'));
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('aria-disabled', (c.state === 'open') ? 'true' : 'false');
+  }
+
+  function paintAll() {
+    for (var i = 0; i < S.cells.length; i++) paintCell(i);
+  }
+
+  function syncHead() {
+    el.mineLeft.textContent = String(S.mines - S.flags);
+    el.timer.textContent = fmtTime(S.elapsed);
+    var b = Number(S.best[S.level]);
+    el.bestTime.textContent = b ? fmtTime(b) : '–';
+    el.flagMode.setAttribute('aria-pressed', S.flagMode ? 'true' : 'false');
+    el.flagMode.classList.toggle('on', S.flagMode);
+    var btns = el.levels.querySelectorAll('button[data-level]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-level') === S.level ? 'true' : 'false');
+    }
+  }
+
+  /* ---------------- 입력 ---------------- */
+  function cellIndexFromEvent(e) {
+    var t = e.target.closest ? e.target.closest('.cell') : null;
+    if (!t) return -1;
+    return Number(t.getAttribute('data-i'));
+  }
+
+  el.board.addEventListener('click', function (e) {
+    if (S.suppressClick) { S.suppressClick = false; return; }
+    var i = cellIndexFromEvent(e);
+    if (i < 0) return;
+    var r = Math.floor(i / S.cols), c = i % S.cols;
+    if (S.flagMode) toggleFlag(r, c);
+    else reveal(r, c);
+  });
+
+  el.board.addEventListener('contextmenu', function (e) {
+    var i = cellIndexFromEvent(e);
+    if (i < 0) return;
+    e.preventDefault();
+    toggleFlag(Math.floor(i / S.cols), i % S.cols);
+  });
+
+  // 길게 누르기 → 깃발 (모바일)
+  var pressTimer = null, pressIdx = -1;
+  el.board.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse') return;
+    var i = cellIndexFromEvent(e);
+    if (i < 0) return;
+    pressIdx = i;
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(function () {
+      toggleFlag(Math.floor(pressIdx / S.cols), pressIdx % S.cols);
+      S.suppressClick = true;
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
+    }, 480);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+    el.board.addEventListener(ev, function () { clearTimeout(pressTimer); });
+  });
+
+  // 키보드: 방향키 이동, F 깃발, R 새 게임
+  el.board.addEventListener('keydown', function (e) {
+    var i = cellIndexFromEvent(e);
+    if (i < 0) return;
+    var r = Math.floor(i / S.cols), c = i % S.cols, moved = null;
+    if (e.key === 'ArrowRight') moved = [r, Math.min(S.cols - 1, c + 1)];
+    else if (e.key === 'ArrowLeft') moved = [r, Math.max(0, c - 1)];
+    else if (e.key === 'ArrowDown') moved = [Math.min(S.rows - 1, r + 1), c];
+    else if (e.key === 'ArrowUp') moved = [Math.max(0, r - 1), c];
+    if (moved) {
+      e.preventDefault();
+      var btn = el.board.querySelector('[data-i="' + (moved[0] * S.cols + moved[1]) + '"]');
+      if (btn) btn.focus();
+      return;
+    }
+    if (e.key === 'f' || e.key === 'F') {
+      e.preventDefault();
+      toggleFlag(r, c);
+    } else if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault();
+      newGame();
+      toast('새 게임');
+    }
+  });
+
+  el.levels.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-level]');
+    if (!b) return;
+    var lv = b.getAttribute('data-level');
+    if (lv === S.level) return;
+    newGame(null, lv);
+    toast(LEVELS[lv].label + ' (' + LEVELS[lv].rows + '×' + LEVELS[lv].cols + '·' + LEVELS[lv].mines + ')');
+  });
+
+  el.flagMode.addEventListener('click', function () {
+    S.flagMode = !S.flagMode;
+    syncHead();
+    toast(S.flagMode ? '깃발 모드 — 탭하면 깃발을 꽂습니다' : '깃발 모드 해제');
+  });
+
+  el.newGame.addEventListener('click', function () {
+    newGame();
+    toast('새 게임을 시작했어요');
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && S.flagMode) { S.flagMode = false; syncHead(); }
+  });
+
+  /* ---------------- 초기화 ---------------- */
+  el.levels.innerHTML = ORDER.map(function (k) {
+    var L = LEVELS[k];
+    return '<button type="button" data-level="' + k + '" aria-pressed="' + (k === 'easy' ? 'true' : 'false') +
+      '" title="' + L.rows + '×' + L.cols + ' · 지뢰 ' + L.mines + '개">' + L.label + '</button>';
+  }).join('');
+  el.lvDesc.textContent = ORDER.map(function (k) {
+    var L = LEVELS[k];
+    return L.label + ' ' + L.rows + '×' + L.cols + '·' + L.mines;
+  }).join(' · ');
+  el.tips.innerHTML = '<b>' + LEVELS.easy.rows + '×' + LEVELS.easy.cols + '</b>에 지뢰 ' + LEVELS.easy.mines +
+    '개부터 <b>' + LEVELS.hard.rows + '×' + LEVELS.hard.cols + '</b>에 ' + LEVELS.hard.mines +
+    '개까지 — 첫 클릭은 언제나 안전하고, 숫자는 주변 8칸의 지뢰 수입니다.';
+
+  loadBest();
+  newGame(null);   // 첫 판은 무작위
+
+  /* ---------------- 공개 API (검증용) ---------------- */
+  window.Mines = {
+    levels: LEVELS,
+    newGame: function (seed, level) { newGame(seed, level); return Mines.state(); },
+    setLevel: function (lv) { newGame(null, lv); },
+    reveal: function (r, c) { return reveal(r, c); },
+    flag: function (r, c) { return toggleFlag(r, c); },
+    best: function () { return JSON.parse(JSON.stringify(S.best)); },
+    clearBest: function () { S.best = {}; saveBest(); syncHead(); },
+    state: function () {
+      var minesAt = [], board = [];
+      for (var i = 0; i < S.cells.length; i++) {
+        if (S.cells[i].mine) minesAt.push([Math.floor(i / S.cols), i % S.cols]);
+        board.push({ adj: S.cells[i].adj, mine: S.cells[i].mine, state: S.cells[i].state });
+      }
+      return {
+        level: S.level, rows: S.rows, cols: S.cols, mines: S.mines,
+        status: S.status, flags: S.flags, revealed: S.revealed,
+        seed: S.seed, first: S.first, elapsed: Math.round(S.elapsed * 10) / 10,
+        minesAt: minesAt, board: board, plays: S.plays
+      };
+    }
+  };
+})();
+</script>
+</body>
+</html>

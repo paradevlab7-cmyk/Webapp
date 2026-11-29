@@ -648,6 +648,16 @@ html[data-layout="grid"] .card-foot{display:none}
 .empty h2{margin:0 0 6px;font-size:17px;letter-spacing:-.3px}
 .empty p{margin:0 0 18px;color:var(--dim);font-size:13.5px}
 
+/* 빈 결과에서 바로 눌러 볼 태그 (2026-11-29 개선) */
+.empty .suggest{margin-top:18px;width:100%;max-width:460px}
+.empty .suggest-h{margin:0 0 9px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--dim-2);font-weight:800}
+.suggest-chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.qchip{appearance:none;-webkit-appearance:none;font:inherit;font-size:12px;font-weight:700;
+  color:var(--txt-2);background:var(--surface);border:1px solid var(--line);border-radius:999px;
+  padding:6px 12px;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.qchip:hover,.qchip:focus-visible{border-color:var(--accent);color:var(--accent);background:var(--surface-2)}
+
 .skeleton{
   height:196px;border-radius:var(--radius);
   border:1px solid var(--line);
