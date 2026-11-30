@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1118">
+<title>해외결제·환전 수수료 계산기 — 카드 청구액 한눈에</title>
+<meta name="description" content="해외에서 카드로 결제하면 얼마가 청구될까? 외화 금액과 환율·국제브랜드 수수료·카드사 해외이용 수수료를 넣으면 원화 청구액과 수수료 명세를 계산하고, 카드 3종과 현금 환전까지 비교합니다. 설치·로그인 없이 브라우저에서.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#0b1118; --card:#111b24; --card2:#0d1620; --line:rgba(255,255,255,.09);
+    --txt:#e9f2f8; --dim:#93a5b4; --mid:#c1cfda;
+    --a:#5eead4; --a2:#7dd3fc; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(880px 460px at 6% -10%,rgba(94,234,212,.13),transparent 62%),
+      radial-gradient(720px 420px at 100% 2%,rgba(125,211,252,.10),transparent 60%),
+      linear-gradient(180deg,#0b1118,#070c11);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:26px 16px 62px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  a.back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  a.back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .badge{font-size:11.5px;font-weight:800;letter-spacing:.04em;color:#d3fff8;
+    background:rgba(94,234,212,.12);border:1px solid rgba(94,234,212,.3);border-radius:999px;padding:5px 11px}
+  h1{font-size:clamp(24px,4.6vw,34px);letter-spacing:-.9px;margin:6px 0 7px}
+  h1 em{font-style:normal;color:var(--a)}
+  .lede{color:var(--dim);font-size:13.5px;margin:0 0 20px;max-width:76ch}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+  .layout>*{min-width:0}
+  @media(min-width:920px){.layout{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}}
+  .card{background:linear-gradient(180deg,#121d27,#0e1821);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .card>h2{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#7f97a8;margin:0 0 13px;font-weight:800}
+
+  /* ---- 입력 ---- */
+  .field{margin-bottom:13px}
+  .field:last-child{margin-bottom:0}
+  .flabel{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .flabel .k{font-size:12.5px;font-weight:800;color:#adc0cd}
+  .flabel .u{font-size:11.5px;color:#6f8595;font-weight:700}
+  .inp,select.inp{width:100%;font:inherit;font-size:15px;font-weight:700;color:var(--txt);
+    background:#08111a;border:1px solid var(--line);border-radius:11px;padding:11px 12px;outline:none;
+    font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+  .inp::-webkit-outer-spin-button,.inp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .inp:focus,select.inp:focus{border-color:rgba(94,234,212,.6);box-shadow:0 0 0 3px rgba(94,234,212,.12)}
+  .inp.bad{border-color:rgba(248,113,113,.7);color:#fecaca}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row2>*{min-width:0}
+  .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .quick button{appearance:none;-webkit-appearance:none;font:inherit;font-size:11.5px;font-weight:700;
+    color:var(--mid);background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:999px;
+    padding:5px 11px;cursor:pointer}
+  .quick button:hover{border-color:rgba(94,234,212,.45);color:var(--txt);background:rgba(94,234,212,.1)}
+  .hint{font-size:11.5px;color:#6b8294;margin:7px 0 0;line-height:1.5}
+  .money-row{display:flex;align-items:center;gap:9px}
+  .money-row .cur{font-size:12.5px;font-weight:800;color:#9fb6c5;flex:none;
+    border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:rgba(255,255,255,.04)}
+  .money-row .inp{flex:1 1 0;width:0;min-width:0}
+
+  /* ---- 결과 ---- */
+  .hero{background:linear-gradient(140deg,rgba(94,234,212,.14),rgba(125,211,252,.05) 60%,transparent);
+    border:1px solid rgba(94,234,212,.24);border-radius:15px;padding:15px 16px}
+  .hero-k{font-size:11.5px;font-weight:800;letter-spacing:.06em;color:#9ff0e3;margin-bottom:2px}
+  .hero-v{font-size:clamp(28px,7vw,40px);font-weight:900;letter-spacing:-1.4px;line-height:1.12;
+    font-variant-numeric:tabular-nums;word-break:break-all}
+  .hero-v small{font-size:.42em;font-weight:800;color:#9db9c6;letter-spacing:0;margin-left:3px}
+  .hero-sub{font-size:12.5px;color:#a6bccb;margin-top:5px}
+  .hero-sub b{color:#d7fff8}
+
+  .receipt{margin-top:14px;border-top:1px dashed rgba(255,255,255,.13);padding-top:12px}
+  .rrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+    padding:6px 0;font-size:13px;border-bottom:1px solid rgba(255,255,255,.045)}
+  .rrow:last-child{border-bottom:0}
+  .rrow .k{color:#a8bdca;font-weight:700}
+  .rrow .k span{display:block;font-size:11px;color:#6d8496;font-weight:600}
+  .rrow .v{font-variant-numeric:tabular-nums;font-weight:800;white-space:nowrap}
+  .rrow.sum .v{color:var(--a)}
+  .rrow.sum .k{color:#dceff7}
+  .rrow .v.minus{color:#fca5a5}
+
+  table.cmp{width:100%;border-collapse:collapse;margin-top:4px;font-size:12.5px}
+  table.cmp th,table.cmp td{padding:8px 6px;text-align:right;border-bottom:1px solid rgba(255,255,255,.06);
+    font-variant-numeric:tabular-nums}
+  table.cmp th{font-size:11px;color:#7f96a7;font-weight:800;letter-spacing:.02em;text-transform:uppercase}
+  table.cmp th:first-child,table.cmp td:first-child{text-align:left}
+  table.cmp td.nm{font-weight:800;color:#dbeaf3;white-space:nowrap}
+  table.cmp tr.best td{background:rgba(94,234,212,.08)}
+  table.cmp tr.best td.nm{color:#b6fff3}
+  .best-tag{font-size:10px;font-weight:900;color:#062e29;background:var(--a);border-radius:999px;
+    padding:1px 6px;margin-left:5px;vertical-align:1px}
+  .pick{appearance:none;font:inherit;font-size:11px;font-weight:800;color:#cfe9f5;background:rgba(255,255,255,.06);
+    border:1px solid var(--line);border-radius:8px;padding:4px 8px;cursor:pointer;white-space:nowrap}
+  .pick:hover{background:rgba(94,234,212,.16);border-color:rgba(94,234,212,.45);color:#e9fffb}
+
+  .cash{margin-top:14px;padding:12px 13px;border-radius:13px;border:1px solid var(--line);
+    background:rgba(255,255,255,.025)}
+  .cash-h{font-size:12px;font-weight:800;color:#a8bdca;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+  .cash-v{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+    font-size:13px;padding:4px 0}
+  .cash-v .v{font-weight:800;font-variant-numeric:tabular-nums}
+  .verdict{margin-top:9px;font-size:12.5px;font-weight:800;border-radius:10px;padding:8px 11px;
+    background:rgba(94,234,212,.1);border:1px solid rgba(94,234,212,.28);color:#c9fff7}
+  .verdict.cashwin{background:rgba(125,211,252,.1);border-color:rgba(125,211,252,.3);color:#dbefff}
+
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:800;border-radius:11px;
+    padding:10px 15px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);
+    cursor:pointer;transition:background .15s,border-color .15s}
+  .btn:hover{background:rgba(255,255,255,.09)}
+  .btn.primary{background:linear-gradient(120deg,rgba(94,234,212,.9),rgba(125,211,252,.85));color:#04231f;border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.06)}
+
+  .notes{font-size:11.5px;color:#6f8698;line-height:1.65;margin:14px 0 0}
+  .notes b{color:#9db3c2}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,14px);opacity:0;pointer-events:none;
+    background:#0d2b28;border:1px solid rgba(94,234,212,.4);color:#d8fff9;font-size:12.5px;font-weight:800;
+    padding:10px 16px;border-radius:999px;transition:opacity .18s,transform .18s;z-index:40;max-width:92vw}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:420px){
+    .row2{grid-template-columns:1fr}
+    table.cmp th:nth-child(3),table.cmp td:nth-child(3){display:none}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="../index.html">← 2026-11-30 목록</a>
+    <span class="badge">실용 계산 · 해외결제</span>
+  </div>
+  <h1>해외결제·환전 <em>수수료 계산기</em></h1>
+  <p class="lede">
+    해외에서 카드로 긁으면 얼마가 찍힐까요? 외화 금액과 환율, 국제브랜드 수수료, 카드사 해외이용 수수료를 넣으면
+    <b>원화 청구액</b>과 수수료 명세를 계산합니다. 카드 3가지 구성을 나란히 비교하고, 같은 돈을 현금으로 환전할 때와도 견줘 봅니다.
+  </p>
+
+  <div class="layout">
+    <div>
+      <section class="card" aria-labelledby="hIn">
+        <h2 id="hIn">결제 정보</h2>
+
+        <div class="field">
+          <div class="flabel"><span class="k">통화</span><span class="u" id="unitLabel">1달러 기준</span></div>
+          <select class="inp" id="currency" aria-label="결제 통화"></select>
+        </div>
+
+        <div class="field">
+          <div class="flabel"><span class="k">결제 금액</span><span class="u">외화</span></div>
+          <div class="money-row">
+            <span class="cur" id="curCode">USD</span>
+            <input class="inp" id="amount" type="number" inputmode="decimal" min="0" step="0.01" value="200" aria-label="결제 금액(외화)">
+          </div>
+          <div class="quick" id="quickAmounts">
+            <button type="button" data-mul="1">×1</button>
+            <button type="button" data-mul="10">×10</button>
+            <button type="button" data-mul="100">×100</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="flabel"><span class="k">환율</span><span class="u" id="rateUnit">1 USD = ? 원</span></div>
+          <div class="money-row">
+            <span class="cur">₩</span>
+            <input class="inp" id="rate" type="number" inputmode="decimal" min="0" step="0.0001" aria-label="적용 환율(원)">
+          </div>
+          <p class="hint">실시간 환율이 아니라 <b>직접 입력하는 값</b>입니다. 카드사에 표시된 결제 예정 금액의 환율로 바꿔 보세요.</p>
+        </div>
+      </section>
+
+      <section class="card" style="margin-top:16px" aria-labelledby="hFee">
+        <h2 id="hFee">수수료율</h2>
+        <div class="row2">
+          <div class="field">
+            <div class="flabel"><span class="k">국제브랜드</span><span class="u">%</span></div>
+            <input class="inp" id="brand" type="number" inputmode="decimal" min="0" step="0.01" value="0.18" aria-label="국제브랜드 수수료율(%)">
+          </div>
+          <div class="field">
+            <div class="flabel"><span class="k">카드사 해외이용</span><span class="u">%</span></div>
+            <input class="inp" id="cardFeeRate" type="number" inputmode="decimal" min="0" step="0.01" value="1.2" aria-label="카드사 해외이용 수수료율(%)">
+          </div>
+        </div>
+        <p class="hint">국제브랜드는 Visa·Mastercard 등이 붙이는 몫(보통 0.18~1.0%), 카드사 해외이용 수수료는 카드 상품마다 다릅니다. 발급사 안내를 확인하세요.</p>
+      </section>
+    </div>
+
+    <div>
+      <section class="card" aria-labelledby="hOut">
+        <h2 id="hOut">예상 청구액</h2>
+        <div class="hero">
+          <div class="hero-k">카드에 찍히는 원화 금액</div>
+          <div class="hero-v" id="total">–<small>원</small></div>
+          <div class="hero-sub" id="totalSub">&nbsp;</div>
+        </div>
+
+        <div class="receipt">
+          <div class="rrow"><span class="k">원화 환산액<span id="baseNote">외화 × 환율</span></span><span class="v" id="base">–</span></div>
+          <div class="rrow"><span class="k">국제브랜드 수수료<span id="brandNote">–</span></span><span class="v" id="brandFee">–</span></div>
+          <div class="rrow"><span class="k">카드사 해외이용 수수료<span id="cardNote">–</span></span><span class="v" id="cardFee">–</span></div>
+          <div class="rrow"><span class="k">수수료 합계<span>실효 수수료율 <b id="effRate">–</b></span></span><span class="v" id="feeSum">–</span></div>
+          <div class="rrow sum"><span class="k">최종 청구액</span><span class="v" id="total2">–</span></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" id="copyBtn" type="button">결과 복사</button>
+          <button class="btn" id="resetBtn" type="button">처음 값으로</button>
+        </div>
+      </section>
+
+      <section class="card" style="margin-top:16px" aria-labelledby="hCmp">
+        <h2 id="hCmp">카드 구성 비교</h2>
+        <table class="cmp">
+          <thead>
+            <tr><th scope="col">구성</th><th scope="col">수수료율</th><th scope="col">수수료</th><th scope="col">청구액</th><th scope="col"></th></tr>
+          </thead>
+          <tbody id="cmpBody"></tbody>
+        </table>
+        <p class="hint" id="cmpNote">&nbsp;</p>
+      </section>
+
+      <section class="card" style="margin-top:16px" aria-labelledby="hCash">
+        <h2 id="hCash">현금 환전과 비교</h2>
+        <div class="cash">
+          <p class="cash-h">🏦 은행 현찰 살 때 (스프레드 적용)</p>
+          <div class="field" style="margin-bottom:10px">
+            <div class="flabel"><span class="k">환전 스프레드</span><span class="u">%</span></div>
+            <input class="inp" id="spread" type="number" inputmode="decimal" min="0" step="0.01" value="1.75" aria-label="환전 스프레드(%)">
+          </div>
+          <div class="cash-v"><span>적용 환율</span><span class="v" id="cashRate">–</span></div>
+          <div class="cash-v"><span>같은 외화를 사는 데 필요한 원화</span><span class="v" id="cashNeed">–</span></div>
+          <div class="cash-v"><span>카드 청구액과 차이</span><span class="v" id="cashDiff">–</span></div>
+          <div class="verdict" id="verdict">–</div>
+        </div>
+        <p class="notes">
+          환율은 <b>예시값</b>이라 실제와 다를 수 있습니다. 카드 청구는 결제 시점이 아니라 <b>매입(전표) 처리 시점</b>의 환율이 적용될 수 있고,
+          무이자 할부·부분 무승인·환차익 같은 변수도 있습니다. 이 계산기는 참고용입니다.
+        </p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'fxfee:v1';
+
+  /* 통화 8종 — rate 는 1단위당 원화 예시값 (직접 수정 가능) */
+  var CURRENCIES = [
+    { code: 'USD', name: '미국 달러', unit: '1달러', rate: 1380, dec: 2 },
+    { code: 'JPY', name: '일본 엔', unit: '1엔', rate: 9.15, dec: 2 },
+    { code: 'EUR', name: '유로', unit: '1유로', rate: 1490, dec: 2 },
+    { code: 'CNY', name: '중국 위안', unit: '1위안', rate: 190, dec: 2 },
+    { code: 'THB', name: '태국 바트', unit: '1바트', rate: 39.2, dec: 2 },
+    { code: 'VND', name: '베트남 동', unit: '1동', rate: 0.054, dec: 4 },
+    { code: 'GBP', name: '영국 파운드', unit: '1파운드', rate: 1745, dec: 2 },
+    { code: 'AUD', name: '호주 달러', unit: '1호주달러', rate: 895, dec: 2 }
+  ];
+
+  /* 카드 구성 3종 — 예시 구성(발급사 안내 확인) */
+  var PRESETS = [
+    { id: 'debit', name: '수수료 0% 체크카드', brand: 0.18, card: 0 },
+    { id: 'credit', name: '일반 신용카드', brand: 0.18, card: 1.2 },
+    { id: 'travel', name: '해외 특화 카드', brand: 0.18, card: 0.5 }
+  ];
+
+  var $ = function (s) { return document.querySelector(s); };
+  var el = {
+    currency: $('#currency'), amount: $('#amount'), rate: $('#rate'),
+    brand: $('#brand'), cardFeeRate: $('#cardFeeRate'), spread: $('#spread'),
+    curCode: $('#curCode'), unitLabel: $('#unitLabel'), rateUnit: $('#rateUnit'), baseNote: $('#baseNote'),
+    total: $('#total'), total2: $('#total2'), totalSub: $('#totalSub'),
+    base: $('#base'), brandFee: $('#brandFee'), cardFee: $('#cardFee'), feeSum: $('#feeSum'),
+    effRate: $('#effRate'), brandNote: $('#brandNote'), cardNote: $('#cardNote'),
+    cmpBody: $('#cmpBody'), cmpNote: $('#cmpNote'),
+    cashRate: $('#cashRate'), cashNeed: $('#cashNeed'), cashDiff: $('#cashDiff'), verdict: $('#verdict'),
+    copyBtn: $('#copyBtn'), resetBtn: $('#resetBtn'), quick: $('#quickAmounts'), toast: $('#toast')
+  };
+
+  /* JS Math.round 와 같은 반올림 (0.5 이상 올림) */
+  function R(x) { return Math.floor(x + 0.5); }
+  function num(v) { var n = parseFloat(v); return isFinite(n) && n >= 0 ? n : 0; }
+  function won(n) { return R(n).toLocaleString('ko-KR') + '원'; }
+  function pct(n) {
+    var v = Math.round(n * 100) / 100;
+    return (v % 1 === 0 ? v.toFixed(0) : String(v)) + '%';
+  }
+
+  function curOf(code) {
+    for (var i = 0; i < CURRENCIES.length; i++) if (CURRENCIES[i].code === code) return CURRENCIES[i];
+    return CURRENCIES[0];
+  }
+
+  /* 순수 계산 — 화면과 검증이 같은 함수를 쓴다 */
+  function compute(amount, rate, brand, card, spread) {
+    var a = num(amount), r = num(rate), b = num(brand), c = num(card), s = num(spread);
+    var base = R(a * r);
+    var brandFee = R(base * b / 100);
+    var cardFee = R(base * c / 100);
+    var feeSum = brandFee + cardFee;
+    var total = base + feeSum;
+    var cashRate = r * (1 + s / 100);
+    var cashNeed = R(a * cashRate);
+    return {
+      amount: a, rate: r, brand: b, card: c, spread: s,
+      base: base, brandFee: brandFee, cardFee: cardFee, feeSum: feeSum, total: total,
+      effRate: base > 0 ? (feeSum / base) * 100 : 0,
+      cashRate: cashRate, cashNeed: cashNeed, diff: total - cashNeed,
+      per1000: base > 0 ? (feeSum / base) * 1000 : 0
+    };
+  }
+
+  var S = { cur: 'USD', amount: 200, rate: 1380, brand: 0.18, card: 1.2, spread: 1.75 };
+
+  function load() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!raw || typeof raw !== 'object') return;
+      if (raw.cur && curOf(raw.cur)) S.cur = raw.cur;
+      ['amount', 'rate', 'brand', 'card', 'spread'].forEach(function (k) {
+        if (typeof raw[k] === 'number' && isFinite(raw[k]) && raw[k] >= 0) S[k] = raw[k];
+      });
+    } catch (e) {}
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  }
+
+  function fillCurrency() {
+    el.currency.innerHTML = CURRENCIES.map(function (c) {
+      return '<option value="' + c.code + '">' + c.code + ' · ' + c.name + '</option>';
+    }).join('');
+  }
+
+  function syncInputs() {
+    el.currency.value = S.cur;
+    el.amount.value = String(S.amount);
+    el.rate.value = String(S.rate);
+    el.brand.value = String(S.brand);
+    el.cardFeeRate.value = String(S.card);
+    el.spread.value = String(S.spread);
+  }
+
+  function readInputs() {
+    S.cur = el.currency.value;
+    S.amount = num(el.amount.value);
+    S.rate = num(el.rate.value);
+    S.brand = num(el.brand.value);
+    S.card = num(el.cardFeeRate.value);
+    S.spread = num(el.spread.value);
+  }
+
+  function render() {
+    var c = curOf(S.cur);
+    var r = compute(S.amount, S.rate, S.brand, S.card, S.spread);
+
+    el.curCode.textContent = c.code;
+    el.unitLabel.textContent = c.unit + ' 기준';
+    el.rateUnit.textContent = '1 ' + c.code + ' = ? 원';
+    el.baseNote.textContent = S.amount.toLocaleString('ko-KR') + ' ' + c.code + ' × ' + S.rate.toLocaleString('ko-KR') + '원';
+    el.brandNote.textContent = pct(S.brand);
+    el.cardNote.textContent = pct(S.card);
+
+    el.total.innerHTML = R(r.total).toLocaleString('ko-KR') + '<small>원</small>';
+    el.totalSub.innerHTML = '수수료 <b>' + won(r.feeSum) + '</b> 포함 · 실효 수수료율 <b>' + pct(Math.round(r.effRate * 100) / 100) + '</b>';
+    el.base.textContent = won(r.base);
+    el.brandFee.textContent = won(r.brandFee);
+    el.cardFee.textContent = won(r.cardFee);
+    el.feeSum.textContent = won(r.feeSum);
+    el.effRate.textContent = pct(Math.round(r.effRate * 100) / 100);
+    el.total2.textContent = won(r.total);
+
+    renderCompare(r);
+    renderCash(r);
+  }
+
+  function renderCompare(base) {
+    var rows = PRESETS.map(function (p) {
+      var v = compute(S.amount, S.rate, p.brand, p.card, S.spread);
+      return { p: p, v: v };
+    });
+    var best = rows.reduce(function (a, b) { return b.v.total < a.v.total ? b : a; }, rows[0]);
+    el.cmpBody.innerHTML = rows.map(function (row) {
+      var isBest = row.v.total === best.v.total;
+      return '<tr' + (isBest ? ' class="best"' : '') + '>' +
+        '<td class="nm">' + row.p.name + (isBest ? '<span class="best-tag">최저</span>' : '') + '</td>' +
+        '<td>' + pct(row.p.brand + row.p.card) + '</td>' +
+        '<td>' + won(row.v.feeSum) + '</td>' +
+        '<td>' + won(row.v.total) + '</td>' +
+        '<td><button class="pick" type="button" data-id="' + row.p.id + '">적용</button></td>' +
+        '</tr>';
+    }).join('');
+    var gap = base.total - best.v.total;
+    el.cmpNote.innerHTML = (gap === 0
+      ? '지금 설정이 세 구성 중 가장 저렴합니다.'
+      : (gap > 0
+        ? '가장 저렴한 구성(' + best.p.name + ')보다 지금 설정이 <b>' + won(gap) + '</b> 더 비쌉니다.'
+        : '지금 설정이 가장 저렴한 구성(' + best.p.name + ')보다 <b>' + won(-gap) + '</b> 더 저렴합니다.'));
+  }
+
+  function renderCash(r) {
+    el.cashRate.textContent = '1 ' + S.cur + ' = ' + r.cashRate.toLocaleString('ko-KR', { maximumFractionDigits: 4 }) + '원';
+    el.cashNeed.textContent = won(r.cashNeed);
+    var d = r.diff;
+    el.cashDiff.textContent = (d > 0 ? '+' : d < 0 ? '−' : '') + won(Math.abs(d));
+    el.cashDiff.className = 'v' + (d > 0 ? ' minus' : '');
+    if (d > 0) {
+      el.verdict.textContent = '현금 환전이 ' + won(d) + ' 더 저렴해요 (카드가 ' + won(d) + ' 더 비쌉니다)';
+      el.verdict.className = 'verdict cashwin';
+    } else if (d < 0) {
+      el.verdict.textContent = '카드 결제가 ' + won(-d) + ' 더 저렴해요';
+      el.verdict.className = 'verdict';
+    } else {
+      el.verdict.textContent = '카드와 현금이 같은 금액이에요';
+      el.verdict.className = 'verdict';
+    }
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 1800);
+  }
+
+  function summary() {
+    var c = curOf(S.cur);
+    var r = compute(S.amount, S.rate, S.brand, S.card, S.spread);
+    return [
+      '해외결제 수수료 계산',
+      '결제 ' + S.amount.toLocaleString('ko-KR') + ' ' + c.code + ' × ' + S.rate.toLocaleString('ko-KR') + '원',
+      '원화 환산 ' + won(r.base),
+      '국제브랜드 ' + pct(S.brand) + ' = ' + won(r.brandFee),
+      '카드사 ' + pct(S.card) + ' = ' + won(r.cardFee),
+      '최종 청구액 ' + won(r.total) + ' (실효 ' + pct(Math.round(r.effRate * 100) / 100) + ')',
+      '현금 환전 시 ' + won(r.cashNeed) + ' (스프레드 ' + pct(S.spread) + ')'
+    ].join('\n');
+  }
+
+  function copy(text) {
+    function done() { toast('결과를 복사했어요'); }
+    function fail() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) done(); else toast('복사에 실패했어요');
+      } catch (e) { toast('복사에 실패했어요'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fail);
+    else fail();
+  }
+
+  function onEdit() {
+    readInputs();
+    save();
+    render();
+  }
+
+  el.currency.addEventListener('change', function () {
+    var prev = curOf(S.cur);
+    S.cur = el.currency.value;
+    var next = curOf(S.cur);
+    // 통화를 바꾸면 그 통화의 예시 환율로 (사용자가 직접 고친 뒤에도 예시값으로 리셋)
+    if (next.code !== prev.code) { S.rate = next.rate; el.rate.value = String(next.rate); }
+    save();
+    render();
+  });
+  [el.amount, el.rate, el.brand, el.cardFeeRate, el.spread].forEach(function (input) {
+    input.addEventListener('input', onEdit);
+    input.addEventListener('change', onEdit);
+  });
+  el.quick.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var mul = parseFloat(b.getAttribute('data-mul')) || 1;
+    var base = S.amount > 0 ? S.amount : 1;
+    S.amount = Math.round(base * mul * 100) / 100;
+    el.amount.value = String(S.amount);
+    save(); render();
+  });
+  el.cmpBody.addEventListener('click', function (e) {
+    var b = e.target.closest('.pick');
+    if (!b) return;
+    var id = b.getAttribute('data-id');
+    var p = PRESETS.filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    S.brand = p.brand; S.card = p.card;
+    syncInputs(); save(); render();
+    toast(p.name + ' 구성(%' + pct(p.brand + p.card) + ')을 적용했어요');
+  });
+  el.copyBtn.addEventListener('click', function () { copy(summary()); });
+  el.resetBtn.addEventListener('click', function () {
+    S = { cur: 'USD', amount: 200, rate: 1380, brand: 0.18, card: 1.2, spread: 1.75 };
+    syncInputs(); save(); render();
+    toast('처음 값으로 되돌렸어요');
+  });
+
+  /* 검증용 API */
+  window.FxFee = {
+    currencies: CURRENCIES,
+    presets: PRESETS,
+    compute: compute,
+    state: function () {
+      return { cur: S.cur, amount: S.amount, rate: S.rate, brand: S.brand, card: S.card, spread: S.spread };
+    },
+    set: function (patch) {
+      Object.keys(patch || {}).forEach(function (k) { if (k in S) S[k] = patch[k]; });
+      syncInputs(); save(); render();
+    },
+    summary: summary
+  };
+
+  fillCurrency();
+  load();
+  syncInputs();
+  render();
+})();
+</script>
+</body>
+</html>

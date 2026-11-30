@@ -24,6 +24,7 @@
     groupToggle: $('#groupToggle'),
     foldAll: $('#foldAllBtn'),
     layoutToggle: $('#layoutToggle'),
+    share: $('#shareView'),
     resultLine: $('#resultLine'),
     empty: $('#empty'),
     emptyDesc: $('#emptyDesc'),
@@ -112,6 +113,64 @@
     }
   }
 
+  /* ------------------------------ 보기 상태 해시 (2026-11-30 개선) ------------------------------
+     지금 보고 있는 검색어·분류·정렬·날짜별/보기 방식·즐겨찾기 상태를 주소 뒤(#)에 담아
+     '보기 공유'로 링크를 복사하면 받은 사람이 같은 화면으로 열 수 있다. 기본값은 해시에 넣지 않는다. */
+  var SORTS = ['new', 'old', 'name'];
+
+  function readHash() {
+    var h = String(location.hash || '').replace(/^#/, '');
+    var out = {};
+    if (!h) return out;
+    h.split('&').forEach(function (pair) {
+      var i = pair.indexOf('=');
+      if (i < 0) return;
+      var k = pair.slice(0, i);
+      var v = pair.slice(i + 1).replace(/\+/g, ' ');
+      try { v = decodeURIComponent(v); } catch (e) {}
+      out[k] = v;
+    });
+    return out;
+  }
+
+  /** 주소의 해시를 현재 필터 상태에 반영한다. */
+  function applyHash() {
+    var p = readHash();
+    if (typeof p.q === 'string') {
+      state.query = p.q;
+      el.search.value = p.q;
+      el.searchClear.hidden = !p.q;
+    }
+    if (p.cat && (p.cat === 'all' || state.categories.some(function (c) { return c.id === p.cat; }))) {
+      state.cat = p.cat;
+    }
+    if (p.sort && SORTS.indexOf(p.sort) !== -1) { state.sort = p.sort; el.sort.value = p.sort; }
+    if (p.fav === '1') state.favOnly = true;
+    if (p.day === '1') { state.group = true; saveView(); }
+    if (p.day === '0') { state.group = false; saveView(); }
+    if (p.layout === 'grid' || p.layout === 'list') { state.layout = p.layout; saveLayout(); applyLayout(); }
+  }
+
+  /** 현재 상태를 해시 문자열로 (모달이 열려 있으면 app=을 맨 앞에). */
+  function buildHash() {
+    var parts = [];
+    if (state.openSlug) parts.push('app=' + encodeURIComponent(state.openSlug));
+    if (state.query) parts.push('q=' + encodeURIComponent(state.query));
+    if (state.cat && state.cat !== 'all') parts.push('cat=' + encodeURIComponent(state.cat));
+    if (state.sort && state.sort !== 'new') parts.push('sort=' + state.sort);
+    if (state.favOnly) parts.push('fav=1');
+    if (state.group) parts.push('day=1');
+    if (state.layout === 'grid') parts.push('layout=grid');
+    return parts.join('&');
+  }
+
+  function syncHash() {
+    var h = buildHash();
+    var want = location.pathname + location.search + (h ? '#' + h : '');
+    if (want === location.pathname + location.search + location.hash) return;
+    try { history.replaceState(null, '', want); } catch (e) {}
+  }
+
   /* ------------------------------ 유틸 ------------------------------ */
   function esc(str) {
     return String(str == null ? '' : str).replace(/[&<>"']/g, function (c) {
@@ -183,10 +242,17 @@
           a.features = Array.isArray(a.features) ? a.features : [];
         });
         el.grid.setAttribute('aria-busy', 'false');
+        applyHash();
         renderChips();
         renderStats();
+        var hasApp = /#app=/.test(location.hash || '');
+        if (hasApp) deepLink();      // 먼저 모달을 열어 두어야 render 의 해시 동기화가 app=을 지우지 않는다
         render();
-        deepLink();
+        if (hasApp) {
+          var mm = /#app=([^&]+)/.exec(location.hash || '');
+          var cd = mm ? el.grid.querySelector('[data-slug="' + decodeURIComponent(mm[1]) + '"]') : null;
+          if (cd) cd.scrollIntoView({ block: 'center' });
+        }
       })
       .catch(function (err) {
         el.grid.setAttribute('aria-busy', 'false');
@@ -420,6 +486,7 @@
 
     // 모달이 열린 앱이 필터에서 사라졌다면 닫는다
     if (state.openSlug && !list.some(function (a) { return a.slug === state.openSlug; })) closeModal(true);
+    syncHash();
   }
 
   /* ------------------------------ 빈 결과 태그 추천 (2026-11-29 개선) ------------------------------ */
@@ -589,9 +656,7 @@
 
     el.modal.hidden = false;
     document.body.style.overflow = 'hidden';
-    if (!fromHash) {
-      try { history.replaceState(null, '', '#app=' + encodeURIComponent(a.slug)); } catch (e) {}
-    }
+    if (!fromHash) syncHash();
     el.modalClose.focus({ preventScroll: true });
   }
 
@@ -601,7 +666,7 @@
     document.body.style.overflow = '';
     state.openSlug = null;
     if (!silent) {
-      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      syncHash();
       if (state.lastFocus && document.contains(state.lastFocus)) state.lastFocus.focus({ preventScroll: true });
     }
   }
@@ -638,8 +703,8 @@
   }
 
   /* ------------------------------ 복사 ------------------------------ */
-  function copy(text) {
-    function done() { toast('링크를 복사했어요'); }
+  function copy(text, okMsg) {
+    function done() { toast(okMsg || '링크를 복사했어요'); }
     function fail() {
       // 클립보드 API가 막힌 환경(http·구형 브라우저) 대비
       try {
@@ -846,8 +911,17 @@
   }, { passive: true });
 
   window.addEventListener('hashchange', function () {
-    if (/^#app=/.test(location.hash)) deepLink();
-    else closeModal(true);
+    if (/^#app=/.test(location.hash)) { deepLink(); applyHash(); renderChips(); render(); return; }
+    closeModal(true);
+    applyHash();
+    renderChips();
+    render();
+  });
+
+  if (el.share) el.share.addEventListener('click', function () {
+    var h = buildHash().replace(/(^|&)app=[^&]*/, '').replace(/^&/, '');
+    var url = location.origin + location.pathname + (h ? '#' + h : '');
+    copy(url, h ? '이 보기 링크를 복사했어요' : '전체 보기 링크를 복사했어요');
   });
 
   applyLayout();

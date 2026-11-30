@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c1117">
+<title>스도쿠 — 3단계 난이도 · 메모 · 힌트</title>
+<meta name="description" content="1~9 숫자를 가로·세로·3×3 칸에 겹치지 않게 채우는 스도쿠. 쉬움·보통·어려움 3단계, 연필 메모, 힌트, 실행취소, 타이머와 난이도별 최고 기록까지 브라우저에서 바로. 설치·로그인 없이.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#0c1117; --card:#121b23; --cell:#0f1922; --line:rgba(255,255,255,.07);
+    --txt:#e8f1f8; --dim:#8fa3b3; --mid:#c3d2de;
+    --a:#a78bfa; --a2:#c4b5fd; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+    --grid:rgba(255,255,255,.13); --box:rgba(255,255,255,.32);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    min-height:100vh;color:var(--txt);line-height:1.55;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(820px 420px at 10% -10%,rgba(167,139,250,.16),transparent 62%),
+      radial-gradient(680px 380px at 100% 0%,rgba(56,189,248,.09),transparent 60%),
+      linear-gradient(180deg,#0c1117,#080d12);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:24px 14px 56px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  a.back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  a.back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .badge{font-size:11.5px;font-weight:800;letter-spacing:.04em;color:#e8ddff;
+    background:rgba(167,139,250,.14);border:1px solid rgba(167,139,250,.32);border-radius:999px;padding:5px 11px}
+  h1{font-size:clamp(23px,4.4vw,32px);letter-spacing:-.9px;margin:4px 0 6px}
+  h1 em{font-style:normal;color:var(--a2)}
+  .lede{color:var(--dim);font-size:13px;margin:0 0 16px;max-width:74ch}
+
+  .stage{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+  .stage>*{min-width:0}
+  @media(min-width:880px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,.86fr)}}
+
+  .panel{background:linear-gradient(180deg,#141e27,#101820);border:1px solid var(--line);
+    border-radius:18px;padding:14px}
+  .panel h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#7f93a3;margin:0 0 10px;font-weight:800}
+
+  /* ---- 상태 줄 ---- */
+  .stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .stat{flex:1 1 76px;min-width:76px;background:rgba(255,255,255,.035);border:1px solid var(--line);
+    border-radius:12px;padding:7px 10px}
+  .stat .k{font-size:10.5px;font-weight:800;letter-spacing:.05em;color:#7d92a2}
+  .stat .v{font-size:16px;font-weight:900;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+
+  /* ---- 보드 ---- */
+  .board{display:grid;grid-template-columns:repeat(9,1fr);border:2px solid var(--box);border-radius:12px;
+    overflow:hidden;background:var(--cell);max-width:460px;margin:0 auto;aspect-ratio:1/1;
+    touch-action:manipulation}
+  .cell{position:relative;display:grid;place-items:center;background:var(--cell);
+    border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);cursor:pointer;
+    font-size:clamp(15px,4.6vw,22px);font-weight:800;color:var(--a2);font-variant-numeric:tabular-nums;
+    transition:background .12s;user-select:none;-webkit-user-select:none}
+  .cell.br{border-right:2px solid var(--box)}
+  .cell.bb{border-bottom:2px solid var(--box)}
+  .cell:nth-child(9n){border-right:0}
+  .cell:nth-child(n+73){border-bottom:0}
+  .cell.given{color:#dfeaf3;font-weight:900;background:#16222c}
+  .cell.peer{background:rgba(167,139,250,.07)}
+  .cell.same{background:rgba(56,189,248,.12)}
+  .cell.sel{background:rgba(167,139,250,.26);box-shadow:inset 0 0 0 2px rgba(196,181,253,.7)}
+  .cell.bad{color:#fca5a5;background:rgba(248,113,113,.18)}
+  .cell.fresh{color:#86efac}
+  .cell.hint{color:#67e8f9}
+  .cell .notes{position:absolute;inset:1px;display:grid;grid-template-columns:repeat(3,1fr);
+    grid-template-rows:repeat(3,1fr);gap:0}
+  .cell .notes i{font-style:normal;font-size:clamp(7px,2.1vw,10px);font-weight:700;color:#93a7b7;
+    display:grid;place-items:center;line-height:1}
+  .cell.done-row,.cell.done-col,.cell.done-box{}
+
+  /* ---- 툴바 ---- */
+  .bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;justify-content:center}
+  .seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:11px;
+    background:rgba(255,255,255,.04)}
+  .seg button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--dim);
+    font:inherit;font-size:12px;font-weight:800;padding:6px 11px;border-radius:8px;cursor:pointer;white-space:nowrap}
+  .seg button[aria-pressed="true"]{background:rgba(167,139,250,.2);color:#f0e9ff;
+    box-shadow:inset 0 0 0 1px rgba(167,139,250,.4)}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:800;
+    border-radius:11px;padding:9px 13px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+    color:var(--txt);cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+  .btn:hover{background:rgba(255,255,255,.09)}
+  .btn:disabled{opacity:.42;cursor:default}
+  .btn.pri{background:linear-gradient(120deg,rgba(167,139,250,.95),rgba(125,211,252,.9));color:#150e2b;border-color:transparent}
+  .btn.pri:hover{filter:brightness(1.06)}
+  .btn[aria-pressed="true"]{background:rgba(56,189,248,.2);border-color:rgba(56,189,248,.5);color:#dbf4ff}
+
+  /* ---- 숫자 패드 ---- */
+  .pad{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin-top:12px}
+  .pad button{position:relative;appearance:none;font:inherit;font-size:clamp(15px,4vw,19px);font-weight:900;
+    padding:10px 0 12px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+    color:var(--a2);cursor:pointer;transition:background .13s,transform .1s;font-variant-numeric:tabular-nums}
+  .pad button:hover{background:rgba(167,139,250,.16)}
+  .pad button:active{transform:translateY(1px)}
+  .pad button .left{position:absolute;left:0;right:0;bottom:2px;font-size:9.5px;font-weight:800;
+    color:#7c92a2;letter-spacing:.02em}
+  .pad button.done{color:#5c6f7d;background:rgba(255,255,255,.02)}
+  .pad button.done .left{color:#4b5b67}
+
+  .msg{margin-top:11px;font-size:12.5px;font-weight:700;color:var(--mid);min-height:20px;text-align:center}
+  .msg.good{color:#86efac}
+  .msg.warn{color:#fcd34d}
+
+  /* ---- 오른쪽 패널 ---- */
+  .tips{margin:0;padding-left:18px;font-size:12.5px;color:#93a7b7;line-height:1.75}
+  .tips b{color:#cfdde8}
+  .tips li{margin-bottom:4px}
+  .kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;background:rgba(255,255,255,.08);
+    border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:#cfe0ec}
+  .best{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:2px}
+  .best th,.best td{padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06);text-align:right;
+    font-variant-numeric:tabular-nums}
+  .best th:first-child,.best td:first-child{text-align:left}
+  .best th{font-size:10.5px;color:#7d92a2;font-weight:800;letter-spacing:.03em;text-transform:uppercase}
+  .best td.nm{font-weight:800;color:#dbe9f3;white-space:nowrap}
+  .best tr.now td{color:#c4b5fd}
+  .winbox{margin-top:10px;border-radius:12px;padding:11px 13px;border:1px solid rgba(52,211,153,.35);
+    background:rgba(52,211,153,.1);font-size:12.5px;font-weight:700;color:#bbf7d0}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);opacity:0;pointer-events:none;
+    background:#1b1530;border:1px solid rgba(167,139,250,.45);color:#efe9ff;font-size:12.5px;font-weight:800;
+    padding:10px 16px;border-radius:999px;transition:opacity .18s,transform .18s;z-index:40;max-width:92vw}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:520px){
+    .pad button{padding:9px 0 12px}
+    .tips{font-size:12px}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="../index.html">← 2026-11-30 목록</a>
+    <span class="badge">게임 · 두뇌</span>
+  </div>
+  <h1>스도쿠 <em>3단계</em></h1>
+  <p class="lede">
+    가로 9칸 · 세로 9칸 · 3×3 상자에 1~9를 겹치지 않게 채우는 스도쿠입니다.
+    쉬움·보통·어려움 3단계에 <b>연필 메모</b>, <b>힌트</b>, <b>실행취소</b>, 난이도별 최고 기록까지 들어 있습니다.
+  </p>
+
+  <div class="stage">
+    <section class="panel" aria-labelledby="hBoard">
+      <h2 id="hBoard">보드</h2>
+      <div class="stats">
+        <div class="stat"><div class="k">시간</div><div class="v" id="timer">0:00</div></div>
+        <div class="stat"><div class="k">남은 칸</div><div class="v" id="left">–</div></div>
+        <div class="stat"><div class="k">틀린 칸</div><div class="v" id="wrong">0</div></div>
+        <div class="stat"><div class="k">힌트</div><div class="v" id="hints">0</div></div>
+      </div>
+
+      <div class="board" id="board" role="grid" aria-label="스도쿠 보드"></div>
+
+      <div class="bar">
+        <div class="seg" id="levels" role="group" aria-label="난이도">
+          <button type="button" data-level="easy" aria-pressed="true">쉬움</button>
+          <button type="button" data-level="mid" aria-pressed="false">보통</button>
+          <button type="button" data-level="hard" aria-pressed="false">어려움</button>
+        </div>
+        <button class="btn" id="newBtn" type="button">새 게임</button>
+        <button class="btn" id="noteBtn" type="button" aria-pressed="false" title="연필 메모 (M)">✏️ 메모</button>
+        <button class="btn" id="eraseBtn" type="button" title="지우기 (Backspace)">지우기</button>
+        <button class="btn" id="undoBtn" type="button" title="실행취소 (Ctrl+Z)">↶ 취소</button>
+        <button class="btn" id="hintBtn" type="button">💡 힌트</button>
+      </div>
+
+      <div class="pad" id="pad" role="group" aria-label="숫자 입력"></div>
+
+      <p class="msg" id="msg" role="status" aria-live="polite">칸을 고르고 숫자를 누르세요.</p>
+    </section>
+
+    <div>
+      <section class="panel" aria-labelledby="hBest">
+        <h2 id="hBest">최고 기록</h2>
+        <table class="best">
+          <thead><tr><th scope="col">난이도</th><th scope="col">빈칸</th><th scope="col">최고 시간</th></tr></thead>
+          <tbody id="bestBody"></tbody>
+        </table>
+        <div class="winbox" id="winBox" hidden></div>
+      </section>
+
+      <section class="panel" style="margin-top:16px" aria-labelledby="hHow">
+        <h2 id="hHow">하는 법 · 단축키</h2>
+        <ul class="tips" id="tips"></ul>
+        <p class="tips" style="padding-left:0;margin-top:10px">
+          <span class="kbd">←</span><span class="kbd">→</span><span class="kbd">↑</span><span class="kbd">↓</span> 이동 ·
+          <span class="kbd">1</span>~<span class="kbd">9</span> 입력 ·
+          <span class="kbd">M</span> 메모 ·
+          <span class="kbd">Backspace</span> 지우기 ·
+          <span class="kbd">Ctrl</span>+<span class="kbd">Z</span> 취소
+        </p>
+        <p class="tips" style="padding-left:0;color:#6d8494">
+          진행 상황은 이 브라우저에만 저장됩니다. 페이지를 닫아도 이어서 할 수 있어요.
+        </p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var SAVE_KEY = 'sudoku:save:v1';
+  var BEST_KEY = 'sudoku:best:v1';
+
+  /* 난이도 3단계 — blanks 는 목표 빈칸 수 */
+  var LEVELS = [
+    { id: 'easy', name: '쉬움', blanks: 40 },
+    { id: 'mid', name: '보통', blanks: 48 },
+    { id: 'hard', name: '어려움', blanks: 54 }
+  ];
+
+  var $ = function (s) { return document.querySelector(s); };
+  var el = {
+    board: $('#board'), levels: $('#levels'), pad: $('#pad'), msg: $('#msg'),
+    timer: $('#timer'), left: $('#left'), wrong: $('#wrong'), hints: $('#hints'),
+    newBtn: $('#newBtn'), noteBtn: $('#noteBtn'), eraseBtn: $('#eraseBtn'),
+    undoBtn: $('#undoBtn'), hintBtn: $('#hintBtn'), bestBody: $('#bestBody'),
+    winBox: $('#winBox'), tips: $('#tips'), toast: $('#toast')
+  };
+
+  /* ---------------- 난수 · 생성 ---------------- */
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffle(arr, rng) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  var ROW = [], COL = [], BOX = [];
+  (function () {
+    for (var i = 0; i < 81; i++) {
+      ROW.push(Math.floor(i / 9));
+      COL.push(i % 9);
+      BOX.push(Math.floor(i / 27) * 3 + Math.floor((i % 9) / 3));
+    }
+  })();
+
+  /** 비트마스크로 빠르게 세는 해 카운터 (limit 도달 시 중단). */
+  function countSolutions(grid, limit) {
+    var rows = new Array(9).fill(0), cols = new Array(9).fill(0), boxes = new Array(9).fill(0);
+    for (var i = 0; i < 81; i++) {
+      var v = grid[i];
+      if (!v) continue;
+      var bit = 1 << (v - 1);
+      if ((rows[ROW[i]] & bit) || (cols[COL[i]] & bit) || (boxes[BOX[i]] & bit)) return 0;
+      rows[ROW[i]] |= bit; cols[COL[i]] |= bit; boxes[BOX[i]] |= bit;
+    }
+    var count = 0;
+    function rec() {
+      if (count >= limit) return;
+      var best = -1, bestMask = 0, bestCount = 10;
+      for (var k = 0; k < 81; k++) {
+        if (grid[k]) continue;
+        var used = rows[ROW[k]] | cols[COL[k]] | boxes[BOX[k]];
+        var avail = (~used) & 0x1FF;
+        var n = 0, m = avail;
+        while (m) { n += m & 1; m >>= 1; }
+        if (n === 0) return;
+        if (n < bestCount) { bestCount = n; best = k; bestMask = avail; if (n === 1) break; }
+      }
+      if (best === -1) { count++; return; }
+      var mask = bestMask;
+      while (mask) {
+        var bit = mask & -mask;
+        mask ^= bit;
+        var v = 0, b = bit;
+        while (b > 1) { b >>= 1; v++; }
+        grid[best] = v + 1;
+        rows[ROW[best]] |= bit; cols[COL[best]] |= bit; boxes[BOX[best]] |= bit;
+        rec();
+        grid[best] = 0;
+        rows[ROW[best]] ^= bit; cols[COL[best]] ^= bit; boxes[BOX[best]] ^= bit;
+        if (count >= limit) return;
+      }
+    }
+    rec();
+    return count;
+  }
+
+  function makeSolution(rng) {
+    var grid = new Array(81).fill(0);
+    var rows = new Array(9).fill(0), cols = new Array(9).fill(0), boxes = new Array(9).fill(0);
+    function rec(i) {
+      if (i === 81) return true;
+      var order = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rng);
+      for (var n = 0; n < 9; n++) {
+        var v = order[n], bit = 1 << (v - 1);
+        if ((rows[ROW[i]] & bit) || (cols[COL[i]] & bit) || (boxes[BOX[i]] & bit)) continue;
+        grid[i] = v; rows[ROW[i]] |= bit; cols[COL[i]] |= bit; boxes[BOX[i]] |= bit;
+        if (rec(i + 1)) return true;
+        grid[i] = 0; rows[ROW[i]] ^= bit; cols[COL[i]] ^= bit; boxes[BOX[i]] ^= bit;
+      }
+      return false;
+    }
+    rec(0);
+    return grid;
+  }
+
+  /** 완성판에서 칸을 지워 유일해를 유지하는 퍼즐을 만든다. */
+  function makePuzzle(seed, level) {
+    var rng = mulberry32(seed >>> 0);
+    var solution = makeSolution(rng);
+    var puzzle = solution.slice();
+    var target = level.blanks;
+    var blanks = 0;
+    var order = [];
+    for (var i = 0; i < 41; i++) order.push(i);
+    shuffle(order, rng);
+    for (var k = 0; k < order.length && blanks < target; k++) {
+      var a = order[k], b = 80 - a;
+      if (!puzzle[a]) continue;
+      var add = (b === a) ? 1 : 2;
+      if (blanks + add > target) { if (b === a) continue; add = 1; b = a; }  // 남은 칸이 1개면 한 칸만
+      var va = puzzle[a], vb = puzzle[b];
+      puzzle[a] = 0;
+      if (b !== a) puzzle[b] = 0;
+      if (countSolutions(puzzle.slice(), 2) === 1) blanks += add;
+      else { puzzle[a] = va; if (b !== a) puzzle[b] = vb; }
+    }
+    if (blanks < target) {
+      var rest = [];
+      for (var j = 0; j < 81; j++) if (puzzle[j]) rest.push(j);
+      shuffle(rest, rng);
+      for (var m = 0; m < rest.length && blanks < target; m++) {
+        var idx = rest[m], v = puzzle[idx];
+        puzzle[idx] = 0;
+        if (countSolutions(puzzle.slice(), 2) === 1) blanks++;
+        else puzzle[idx] = v;
+      }
+    }
+    return { solution: solution, puzzle: puzzle, blanks: blanks };
+  }
+
+  /* ---------------- 상태 ---------------- */
+  var S = {
+    level: 'easy',
+    seed: 0,
+    puzzle: [], solution: [], grid: [], notes: [],
+    selected: -1,
+    noteMode: false,
+    hints: 0,
+    undo: [],
+    status: 'playing',
+    startedAt: 0,
+    elapsed: 0,
+    timer: null,
+    best: {}
+  };
+
+  function levelOf(id) {
+    for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === id) return LEVELS[i];
+    return LEVELS[0];
+  }
+
+  function fmtClock(sec) {
+    var s = Math.max(0, Math.floor(sec));
+    var m = Math.floor(s / 60);
+    return m + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function elapsedNow() {
+    if (S.status !== 'playing' || !S.startedAt) return S.elapsed;
+    return S.elapsed + (Date.now() - S.startedAt) / 1000;
+  }
+
+  function stopTimer() {
+    if (S.startedAt) { S.elapsed += (Date.now() - S.startedAt) / 1000; S.startedAt = 0; }
+    if (S.timer) { clearInterval(S.timer); S.timer = null; }
+  }
+
+  function startTimer() {
+    if (S.timer) clearInterval(S.timer);
+    S.startedAt = Date.now();
+    S.timer = setInterval(function () {
+      el.timer.textContent = fmtClock(elapsedNow());
+    }, 250);
+  }
+
+  function loadBest() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(BEST_KEY) || '{}');
+      S.best = (raw && typeof raw === 'object') ? raw : {};
+    } catch (e) { S.best = {}; }
+  }
+  function saveBest() {
+    try { localStorage.setItem(BEST_KEY, JSON.stringify(S.best)); } catch (e) {}
+  }
+
+  function saveGame() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        level: S.level, seed: S.seed,
+        puzzle: S.puzzle.join(''), solution: S.solution.join(''),
+        grid: S.grid.join(''), notes: S.notes.map(function (n) { return n.slice().sort().join(''); }),
+        elapsed: Math.round(elapsedNow() * 10) / 10, hints: S.hints, status: S.status
+      }));
+    } catch (e) {}
+  }
+
+  function restoreGame() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
+    if (!raw || !raw.puzzle || raw.puzzle.length !== 81 || !raw.grid || raw.grid.length !== 81) return false;
+    S.level = levelOf(raw.level).id;
+    S.seed = raw.seed || 0;
+    S.puzzle = raw.puzzle.split('').map(Number);
+    S.solution = (raw.solution || raw.puzzle).split('').map(Number);
+    S.grid = raw.grid.split('').map(Number);
+    S.notes = (raw.notes || []).slice(0, 81).map(function (s) { return String(s || '').split('').map(Number); });
+    while (S.notes.length < 81) S.notes.push([]);
+    S.hints = raw.hints || 0;
+    S.status = raw.status === 'won' ? 'won' : 'playing';
+    S.elapsed = Number(raw.elapsed) || 0;
+    S.undo = [];
+    return true;
+  }
+
+  /* ---------------- 렌더 ---------------- */
+  function buildBoard() {
+    var html = '';
+    for (var i = 0; i < 81; i++) {
+      var cls = 'cell';
+      if (i % 9 === 2 || i % 9 === 5) cls += ' br';
+      if (Math.floor(i / 9) === 2 || Math.floor(i / 9) === 5) cls += ' bb';
+      html += '<div class="' + cls + '" role="gridcell" tabindex="' + (i === 0 ? '0' : '-1') + '"' +
+        ' data-i="' + i + '" aria-label="' + (Math.floor(i / 9) + 1) + '행 ' + (i % 9 + 1) + '열"></div>';
+    }
+    el.board.innerHTML = html;
+  }
+
+  function render() {
+    var cells = el.board.children;
+    var sel = S.selected;
+    var selVal = sel >= 0 ? S.grid[sel] : 0;
+    for (var i = 0; i < 81; i++) {
+      var c = cells[i];
+      var v = S.grid[i];
+      var given = S.puzzle[i] !== 0;
+      var cls = 'cell';
+      if (i % 9 === 2 || i % 9 === 5) cls += ' br';
+      if (Math.floor(i / 9) === 2 || Math.floor(i / 9) === 5) cls += ' bb';
+      if (given) cls += ' given';
+      if (sel >= 0 && i !== sel) {
+        if (ROW[i] === ROW[sel] || COL[i] === COL[sel] || BOX[i] === BOX[sel]) cls += ' peer';
+        if (v && selVal && v === selVal) cls += ' same';
+      }
+      if (i === sel) cls += ' sel';
+      if (v && !given && v !== S.solution[i]) cls += ' bad';
+      if (v && !given && v === S.solution[i]) cls += ' fresh';
+      c.className = cls;
+      if (v) {
+        c.textContent = String(v);
+      } else if (S.notes[i] && S.notes[i].length) {
+        var n = S.notes[i];
+        var inner = '';
+        for (var d = 1; d <= 9; d++) inner += '<i>' + (n.indexOf(d) !== -1 ? d : '') + '</i>';
+        c.innerHTML = '<span class="notes" aria-hidden="true">' + inner + '</span>';
+      } else {
+        c.textContent = '';
+      }
+    }
+
+    var left = 0, wrong = 0;
+    for (var k = 0; k < 81; k++) {
+      if (!S.grid[k]) left++;
+      else if (!S.puzzle[k] && S.grid[k] !== S.solution[k]) wrong++;
+    }
+    el.left.textContent = String(left);
+    el.wrong.textContent = String(wrong);
+    el.hints.textContent = String(S.hints);
+    el.timer.textContent = fmtClock(elapsedNow());
+
+    renderPad();
+    renderBest();
+    el.noteBtn.setAttribute('aria-pressed', S.noteMode ? 'true' : 'false');
+    el.undoBtn.disabled = S.undo.length === 0;
+    el.hintBtn.disabled = S.status !== 'playing' || left === 0;
+    var lv = levelOf(S.level);
+    Array.prototype.forEach.call(el.levels.querySelectorAll('button'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-level') === lv.id ? 'true' : 'false');
+    });
+  }
+
+  function renderPad() {
+    var used = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (var i = 0; i < 81; i++) if (S.grid[i]) used[S.grid[i]]++;
+    var html = '';
+    for (var d = 1; d <= 9; d++) {
+      var rem = Math.max(0, 9 - used[d]);
+      html += '<button type="button" data-d="' + d + '"' + (rem === 0 ? ' class="done"' : '') +
+        ' aria-label="' + d + ' 입력">' + d + '<span class="left">' + (rem === 0 ? '완료' : rem + '개') + '</span></button>';
+    }
+    el.pad.innerHTML = html;
+  }
+
+  function renderBest() {
+    el.bestBody.innerHTML = LEVELS.map(function (l) {
+      var t = S.best[l.id];
+      return '<tr' + (l.id === S.level ? ' class="now"' : '') + '><td class="nm">' + l.name + '</td>' +
+        '<td>' + l.blanks + '</td><td>' + (typeof t === 'number' ? fmtClock(t) : '–') + '</td></tr>';
+    }).join('');
+  }
+
+  function renderTips() {
+    var b = LEVELS.map(function (l) { return l.name + ' ' + l.blanks + '빈칸'; }).join(' · ');
+    el.tips.innerHTML = [
+      '<li>빈칸 수: <b>' + b + '</b> — 숫자가 적을수록 어렵습니다.</li>',
+      '<li>같은 줄·같은 3×3 상자에 1~9가 한 번씩만 들어가야 합니다.</li>',
+      '<li><b>메모</b>를 켜고 숫자를 누르면 후보를 적어 둘 수 있습니다.</li>',
+      '<li>정답과 다른 숫자는 <b style="color:#fca5a5">빨간색</b>으로 표시됩니다.</li>',
+      '<li>힌트는 지금 고른 칸(없으면 첫 빈칸)을 정답으로 채웁니다.</li>'
+    ].join('');
+  }
+
+  /* ---------------- 조작 ---------------- */
+  function pushUndo() {
+    S.undo.push({
+      i: S.selected,
+      v: S.selected >= 0 ? S.grid[S.selected] : 0,
+      n: S.selected >= 0 ? S.notes[S.selected].slice() : []
+    });
+    if (S.undo.length > 200) S.undo.shift();
+  }
+
+  function select(i) {
+    S.selected = i;
+    var cells = el.board.children;
+    for (var k = 0; k < 81; k++) cells[k].setAttribute('tabindex', k === i ? '0' : '-1');
+    render();
+  }
+
+  function setMessage(text, cls) {
+    el.msg.textContent = text;
+    el.msg.className = 'msg' + (cls ? ' ' + cls : '');
+  }
+
+  function clearWin() {
+    el.winBox.hidden = true;
+    el.winBox.textContent = '';
+  }
+
+  function enter(i, d) {
+    if (i < 0 || S.status !== 'playing') return;
+    if (S.puzzle[i]) { setMessage('처음부터 주어진 숫자예요.', 'warn'); return; }
+    pushUndo();
+    if (S.noteMode) {
+      var arr = S.notes[i];
+      var k = arr.indexOf(d);
+      if (k === -1) arr.push(d); else arr.splice(k, 1);
+      arr.sort();
+      setMessage('메모를 ' + (k === -1 ? '적었어요' : '지웠어요') + '.');
+    } else {
+      S.grid[i] = S.grid[i] === d ? 0 : d;
+      S.notes[i] = [];
+      if (S.grid[i] && S.grid[i] !== S.solution[i]) setMessage('정답과 달라요 — 다시 확인해 보세요.', 'warn');
+      else setMessage('입력했어요.');
+    }
+    afterMove();
+  }
+
+  function erase() {
+    var i = S.selected;
+    if (i < 0 || S.status !== 'playing') return;
+    if (S.puzzle[i]) { setMessage('처음부터 주어진 숫자는 지울 수 없어요.', 'warn'); return; }
+    if (!S.grid[i] && !S.notes[i].length) { setMessage('지울 내용이 없어요.'); return; }
+    pushUndo();
+    S.grid[i] = 0;
+    S.notes[i] = [];
+    setMessage('지웠어요.');
+    afterMove();
+  }
+
+  function undo() {
+    if (!S.undo.length) return;
+    var u = S.undo.pop();
+    if (u.i < 0) return;
+    S.grid[u.i] = u.v;
+    S.notes[u.i] = u.n;
+    S.selected = u.i;
+    setMessage('되돌렸어요.');
+    afterMove();
+  }
+
+  function hint() {
+    if (S.status !== 'playing') return;
+    var i = S.selected;
+    if (i < 0 || S.grid[i] === S.solution[i]) {
+      i = -1;
+      for (var k = 0; k < 81; k++) if (!S.grid[k] || S.grid[k] !== S.solution[k]) { i = k; break; }
+    }
+    if (i < 0) return;
+    pushUndo();
+    S.selected = i;
+    S.grid[i] = S.solution[i];
+    S.notes[i] = [];
+    S.hints++;
+    setMessage('힌트로 ' + S.solution[i] + '을(를) 채웠어요. (누적 ' + S.hints + '회)');
+    afterMove();
+  }
+
+  function afterMove() {
+    render();
+    saveGame();
+    checkWin();
+  }
+
+  function checkWin() {
+    for (var i = 0; i < 81; i++) if (S.grid[i] !== S.solution[i]) return;
+    S.status = 'won';
+    stopTimer();
+    var t = elapsedNow();
+    var lv = levelOf(S.level);
+    var prev = S.best[lv.id];
+    var isBest = typeof prev !== 'number' || t < prev;
+    if (isBest) { S.best[lv.id] = Math.round(t * 10) / 10; saveBest(); }
+    el.winBox.hidden = false;
+    el.winBox.innerHTML = '🎉 완성! ' + lv.name + ' · ' + fmtClock(t) +
+      (S.hints ? ' · 힌트 ' + S.hints + '회' : ' · 힌트 없이') +
+      (isBest ? '<br>새 최고 기록이에요!' : '<br>최고 기록은 ' + fmtClock(prev) + '입니다.');
+    setMessage('모두 채웠어요! 🎉', 'good');
+    render();
+    toast('완성! ' + fmtClock(t));
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 1800);
+  }
+
+  function newGame(seed, levelId) {
+    stopTimer();
+    S.level = levelOf(levelId || S.level).id;
+    S.seed = (seed >>> 0) || (Date.now() >>> 0);
+    var made = makePuzzle(S.seed, levelOf(S.level));
+    S.puzzle = made.puzzle;
+    S.solution = made.solution;
+    S.grid = made.puzzle.slice();
+    S.notes = [];
+    for (var i = 0; i < 81; i++) S.notes.push([]);
+    S.selected = -1;
+    S.noteMode = false;
+    S.hints = 0;
+    S.undo = [];
+    S.status = 'playing';
+    S.elapsed = 0;
+    S.startedAt = 0;
+    clearWin();
+    startTimer();
+    setMessage(levelOf(S.level).name + ' · 빈칸 ' + made.blanks + '개 — 칸을 고르고 숫자를 누르세요.');
+    render();
+    saveGame();
+  }
+
+  /* ---------------- 이벤트 ---------------- */
+  el.board.addEventListener('click', function (e) {
+    var c = e.target.closest('.cell');
+    if (!c) return;
+    select(Number(c.getAttribute('data-i')));
+  });
+
+  el.pad.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var d = Number(b.getAttribute('data-d'));
+    if (S.selected < 0) { setMessage('먼저 칸을 고르세요.', 'warn'); return; }
+    enter(S.selected, d);
+  });
+
+  el.levels.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var id = b.getAttribute('data-level');
+    if (id === S.level && S.status === 'playing' && S.grid.some(function (v, i) { return v && v !== S.puzzle[i]; })) {
+      if (!window.confirm('난이도를 바꾸면 지금 게임이 사라집니다. 새 게임을 시작할까요?')) return;
+    }
+    newGame(0, id);
+  });
+
+  el.newBtn.addEventListener('click', function () { newGame(0, S.level); });
+  el.noteBtn.addEventListener('click', function () {
+    S.noteMode = !S.noteMode;
+    setMessage(S.noteMode ? '메모 모드 — 숫자가 후보로 들어갑니다.' : '입력 모드 — 숫자가 칸에 들어갑니다.');
+    render();
+  });
+  el.eraseBtn.addEventListener('click', erase);
+  el.undoBtn.addEventListener('click', undo);
+  el.hintBtn.addEventListener('click', hint);
+
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.ctrlKey || e.metaKey) {
+      if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); undo(); }
+      return;
+    }
+    if (e.key >= '1' && e.key <= '9') {
+      if (S.selected < 0) { setMessage('먼저 칸을 고르세요.', 'warn'); return; }
+      e.preventDefault();
+      enter(S.selected, Number(e.key));
+      return;
+    }
+    if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); erase(); return; }
+    if (e.key === 'm' || e.key === 'M') { e.preventDefault(); el.noteBtn.click(); return; }
+    var dir = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9 }[e.key];
+    if (dir !== undefined) {
+      e.preventDefault();
+      var cur = S.selected < 0 ? 0 : S.selected;
+      var next = cur + dir;
+      if (e.key === 'ArrowLeft' && cur % 9 === 0) next = cur;
+      if (e.key === 'ArrowRight' && cur % 9 === 8) next = cur;
+      if (next < 0 || next > 80) next = cur;
+      select(next);
+      el.board.children[next].focus();
+    }
+  });
+
+  /* 검증용 API */
+  window.Sudoku = {
+    levels: LEVELS,
+    newGame: function (seed, level) { newGame(seed, level); return Sudoku.state(); },
+    select: function (i) { select(i); },
+    input: function (d) { if (S.selected >= 0) enter(S.selected, d); },
+    erase: erase,
+    undo: undo,
+    hint: hint,
+    toggleNote: function (on) { S.noteMode = typeof on === 'boolean' ? on : !S.noteMode; render(); },
+    fillAll: function () {
+      for (var i = 0; i < 81; i++) if (!S.grid[i]) S.grid[i] = S.solution[i];
+      afterMove();
+    },
+    state: function () {
+      return {
+        level: S.level, seed: S.seed,
+        puzzle: S.puzzle.join(''), solution: S.solution.join(''), grid: S.grid.join(''),
+        blanks: S.puzzle.filter(function (v) { return v === 0; }).length,
+        empty: S.grid.filter(function (v) { return v === 0; }).length,
+        notes: S.notes.map(function (n) { return n.slice(); }),
+        selected: S.selected, noteMode: S.noteMode, hints: S.hints,
+        status: S.status, elapsed: Math.round(elapsedNow() * 10) / 10,
+        undo: S.undo.length, best: S.best
+      };
+    },
+    best: function () { return S.best; },
+    clearBest: function () { S.best = {}; saveBest(); render(); }
+  };
+
+  buildBoard();
+  renderTips();
+  loadBest();
+  if (!restoreGame()) newGame(0, 'easy');
+  else {
+    if (S.status === 'playing') startTimer();
+    setMessage(levelOf(S.level).name + ' · 이어서 하는 중입니다.');
+    render();
+  }
+})();
+</script>
+</body>
+</html>
