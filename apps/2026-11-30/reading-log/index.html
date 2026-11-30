@@ -50,9 +50,9 @@
 
   /* ---- 그래프 ---- */
   .chartwrap{margin-top:14px}
-  .chart-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .chart-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
   .chart-h b{font-size:12px;color:#a9c6b9;letter-spacing:.02em}
-  .chart-h span{font-size:11.5px;color:#6f8a7e;font-weight:700}
+  .chart-h span{font-size:11px;color:#6f8a7e;font-weight:700}
   .chart{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px;align-items:end;height:96px;
     padding-top:4px;border-bottom:1px solid rgba(255,255,255,.1)}
   .bar{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
@@ -63,7 +63,7 @@
     color:#8fb5a6;font-variant-numeric:tabular-nums}
   .bar.today .fill{background:linear-gradient(180deg,#faffc9,#86efac)}
   .xlabels{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px;margin-top:4px}
-  .xlabels span{font-size:9px;text-align:center;color:#5f7a6e;font-weight:700}
+  .xlabels span{font-size:9px;text-align:center;color:#5f7a6e;font-weight:700;font-variant-numeric:tabular-nums}
 
   /* ---- 목표 ---- */
   .goal{margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -118,9 +118,11 @@
     border-radius:16px;padding:13px 14px;min-width:0;overflow:hidden}
   .book::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,#5eead4)}
   .bhead{display:flex;gap:10px;align-items:flex-start}
-  .cover{width:38px;height:52px;border-radius:6px;flex:none;display:grid;place-items:center;font-size:18px;
-    background:color-mix(in srgb, var(--c,#5eead4) 22%, transparent);
-    border:1px solid color-mix(in srgb, var(--c,#5eead4) 45%, transparent)}
+  .cover{width:38px;height:52px;border-radius:6px;flex:none;display:grid;place-items:center;
+    font-size:16px;font-weight:900;color:var(--c,#5eead4);letter-spacing:-.5px;
+    background:linear-gradient(150deg,rgba(255,255,255,.09),rgba(255,255,255,.02));
+    border:1px solid color-mix(in srgb, var(--c,#5eead4) 42%, transparent);
+    box-shadow:inset 3px 0 0 color-mix(in srgb, var(--c,#5eead4) 65%, transparent)}
   .bmeta{flex:1;min-width:0}
   .btitle{font-size:14.5px;font-weight:900;letter-spacing:-.3px;margin:0 0 1px;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -380,7 +382,8 @@
     el.stStreakSub.textContent = st.streak >= 2 ? '연속 기록 중' : (st.streak ? '오늘도 화이팅' : '오늘부터 시작');
 
     renderChart(st);
-    el.chartSum.textContent = '합계 ' + fmt(st.chartSum) + '쪽';
+    el.chartSum.textContent = '합계 ' + fmt(st.chartSum) + '쪽 · ' + st.days[0].d.slice(5).replace('-', '/') +
+      '~' + st.days[13].d.slice(5).replace('-', '/');
     el.goalText.textContent = '이번 주 ' + fmt(st.weekPages) + ' / ' + fmt(st.goal) + '쪽 · ' + st.goalPct + '%';
     el.goalBar.style.width = st.goalPct + '%';
     el.goalInput.value = String(st.goal);
@@ -399,7 +402,7 @@
     }).join('');
     el.xlabels.innerHTML = st.days.map(function (d) {
       var p = d.d.split('-');
-      return '<span>' + (+p[1]) + '/' + (+p[2]) + '</span>';
+      return '<span title="' + d.d + '">' + (+p[2]) + '</span>';
     }).join('');
   }
 
@@ -430,7 +433,7 @@
     var remaining = total > 0 ? Math.max(0, total - cur) : 0;
     return '<article class="book" data-id="' + b.id + '" style="--c:' + b.color + '">' +
       '<div class="bhead">' +
-        '<div class="cover" aria-hidden="true">' + b.cover + '</div>' +
+        '<div class="cover" aria-hidden="true">' + esc(String(b.title).trim().charAt(0)) + '</div>' +
         '<div class="bmeta">' +
           '<h3 class="btitle" title="' + esc(b.title) + '">' + esc(b.title) + '</h3>' +
           '<div class="bauthor">' + (b.author ? esc(b.author) : '저자 미상') + '</div>' +
