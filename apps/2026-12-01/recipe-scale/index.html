@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12100d">
+<title>레시피 양 조절 계산기 — 인분·단위·계량 한 번에</title>
+<meta name="description" content="2인분 레시피를 5인분으로? 인분을 바꾸면 재료 양이 자동으로 다시 계산됩니다. 큰술·작은술·컵을 ml로, g·kg을 한눈에 환산하고 계량하기 편한 값으로 반올림해 주는 주방 계산기. 설치·로그인 없이 브라우저에서.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#12100d; --card:#1b1813; --card2:#15120e; --line:rgba(255,255,255,.10);
+    --txt:#f6efe3; --dim:#a99d8b; --mid:#d6c9b3;
+    --a:#fbbf24; --a2:#fb923c; --ok:#84cc16; --bad:#f87171;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(820px 420px at 4% -12%,rgba(251,191,36,.13),transparent 62%),
+      radial-gradient(760px 440px at 100% 0%,rgba(251,146,60,.10),transparent 60%),
+      linear-gradient(180deg,#12100d,#0b0907);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:26px 16px 64px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  a.back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  a.back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .badge{font-size:11.5px;font-weight:800;letter-spacing:.04em;color:#3a2a05;
+    background:linear-gradient(120deg,#fbbf24,#fb923c);border:1px solid rgba(251,191,36,.5);border-radius:999px;padding:5px 11px}
+  h1{font-size:clamp(24px,4.6vw,34px);letter-spacing:-.9px;margin:6px 0 7px}
+  h1 em{font-style:normal;color:var(--a)}
+  .lede{color:var(--dim);font-size:13.5px;margin:0 0 20px;max-width:78ch}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+  .layout>*{min-width:0}
+  @media(min-width:900px){.layout{grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr)}}
+  .card{background:linear-gradient(180deg,#1d1913,#16130f);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .card>h2{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#a2917a;margin:0 0 13px;font-weight:800}
+  .card+.card{margin-top:16px}
+
+  /* ---- 레시피 프리셋 ---- */
+  .presets{display:flex;gap:7px;flex-wrap:wrap}
+  .preset{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:800;
+    color:var(--mid);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:999px;
+    padding:7px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s,color .15s}
+  .preset:hover{border-color:rgba(251,191,36,.5);color:var(--txt)}
+  .preset[aria-pressed="true"]{background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.55);color:#ffe9b0}
+  .preset .em{font-size:14px}
+
+  /* ---- 인분 ---- */
+  .servings{display:grid;gap:10px;grid-template-columns:1fr auto 1fr;align-items:end;margin-top:14px}
+  .servings>*{min-width:0}
+  .field .k{display:block;font-size:12px;font-weight:800;color:#b7a893;margin-bottom:5px}
+  .stepper{display:flex;align-items:stretch;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0e0c09}
+  .stepper button{appearance:none;font:inherit;font-size:17px;font-weight:800;line-height:1;color:var(--mid);
+    background:transparent;border:0;width:36px;cursor:pointer;flex:none}
+  .stepper button:hover{background:rgba(251,191,36,.14);color:#ffe9b0}
+  .stepper input{flex:1 1 0;width:0;min-width:0;font:inherit;font-size:16px;font-weight:800;text-align:center;color:var(--txt);
+    background:#0e0c09;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);padding:10px 2px;outline:none;
+    font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+  .stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .stepper input:focus{box-shadow:inset 0 0 0 2px rgba(251,191,36,.35)}
+  .arrow{font-size:18px;color:var(--a);padding-bottom:12px;font-weight:800;text-align:center}
+  .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .quick button{appearance:none;font:inherit;font-size:11.5px;font-weight:800;color:var(--mid);
+    background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer}
+  .quick button:hover{border-color:rgba(251,191,36,.45);color:var(--txt);background:rgba(251,191,36,.1)}
+
+  .opt{display:flex;align-items:center;gap:9px;margin-top:13px;padding-top:13px;border-top:1px dashed rgba(255,255,255,.1)}
+  .opt input{appearance:none;-webkit-appearance:none;width:40px;height:22px;border-radius:999px;background:#2a251d;
+    border:1px solid var(--line);position:relative;cursor:pointer;flex:none;transition:background .16s}
+  .opt input:before{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+    background:#9b8c76;transition:transform .16s,background .16s}
+  .opt input:checked{background:rgba(251,191,36,.45);border-color:rgba(251,191,36,.6)}
+  .opt input:checked:before{transform:translateX(18px);background:#fff7e6}
+  .opt label{font-size:12.5px;font-weight:800;color:var(--mid);cursor:pointer}
+  .opt .hint{font-size:11.5px;color:#8a7d6b;font-weight:600;margin-left:auto;text-align:right}
+
+  /* ---- 재료 ---- */
+  .ing-head,.ing-row{display:grid;grid-template-columns:minmax(0,1fr) 84px 88px 86px 34px;gap:7px;align-items:center}
+  .ing-head{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#8a7d6b;
+    padding:0 2px 7px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:8px}
+  .ing-head span:nth-child(4),.ing-head span:nth-child(5){text-align:right}
+  .ing-row{padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.045)}
+  .ing-row:last-of-type{border-bottom:0}
+  .inp{width:100%;min-width:0;font:inherit;font-size:13.5px;font-weight:700;color:var(--txt);
+    background:#0e0c09;border:1px solid var(--line);border-radius:9px;padding:8px 9px;outline:none}
+  .inp:focus{border-color:rgba(251,191,36,.55);box-shadow:0 0 0 3px rgba(251,191,36,.1)}
+  .inp.num{text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+  .inp.num::-webkit-outer-spin-button,.inp.num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  select.inp{appearance:none;-webkit-appearance:none;text-align:center;font-weight:800;
+    background-image:linear-gradient(45deg,transparent 50%,#8a7d6b 50%),linear-gradient(135deg,#8a7d6b 50%,transparent 50%);
+    background-position:calc(100% - 13px) 52%,calc(100% - 9px) 52%;background-size:4px 4px,4px 4px;background-repeat:no-repeat;
+    padding-right:20px}
+  .out{text-align:right;font-size:14px;font-weight:900;color:#ffe9b0;font-variant-numeric:tabular-nums;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .out small{font-size:11.5px;font-weight:800;color:#a2917a;margin-left:2px}
+  .del{appearance:none;font:inherit;font-size:14px;line-height:1;color:#8a7d6b;background:transparent;border:1px solid transparent;
+    border-radius:8px;width:30px;height:30px;cursor:pointer;justify-self:end}
+  .del:hover{color:#fca5a5;border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.1)}
+  .rowbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;
+    border-radius:10px;padding:9px 13px;border:1px solid var(--line);color:var(--mid);background:rgba(255,255,255,.05);
+    display:inline-flex;align-items:center;gap:6px}
+  .btn:hover{border-color:rgba(255,255,255,.25);color:var(--txt)}
+  .btn-primary{border-color:rgba(251,191,36,.55);color:#3a2a05;background:linear-gradient(120deg,#fbbf24,#fb923c)}
+  .btn-primary:hover{color:#3a2a05;border-color:rgba(251,191,36,.8)}
+
+  /* ---- 결과 ---- */
+  .hero{background:linear-gradient(140deg,rgba(251,191,36,.16),rgba(251,146,60,.05) 62%,transparent);
+    border:1px solid rgba(251,191,36,.28);border-radius:15px;padding:15px 16px}
+  .hero-k{font-size:11.5px;font-weight:800;letter-spacing:.06em;color:#ffdf9a;margin-bottom:2px}
+  .hero-v{font-size:clamp(26px,6.4vw,36px);font-weight:900;letter-spacing:-1.2px;line-height:1.15;font-variant-numeric:tabular-nums}
+  .hero-v small{font-size:.46em;font-weight:800;color:#c6b294;letter-spacing:0;margin-left:3px}
+  .hero-sub{font-size:12.5px;color:#c0b09a;margin-top:5px}
+  .hero-sub b{color:#ffe9b0}
+  .tots{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+  .tot{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px 11px}
+  .tot .k{font-size:11px;font-weight:800;color:#9c8d79;display:block}
+  .tot .v{font-size:16px;font-weight:900;color:#f6efe3;font-variant-numeric:tabular-nums}
+  .tot .v small{font-size:11px;font-weight:800;color:#9c8d79;margin-left:2px}
+  .list{margin-top:14px;border-top:1px dashed rgba(255,255,255,.12);padding-top:11px}
+  .lrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:5px 0;font-size:13px;
+    border-bottom:1px solid rgba(255,255,255,.04)}
+  .lrow:last-child{border-bottom:0}
+  .lrow .k{color:#ddceb6;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lrow .k span{color:#8a7d6b;font-size:11px;font-weight:700;margin-left:5px}
+  .lrow .v{font-weight:900;color:#ffe9b0;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tip{font-size:11.5px;color:#8a7d6b;margin:12px 0 0;line-height:1.6}
+  .status{font-size:12px;font-weight:800;color:var(--ok);margin-top:9px;min-height:1.2em}
+  .status.bad{color:var(--bad)}
+  .cheat{margin-top:16px;padding-top:13px;border-top:1px dashed rgba(255,255,255,.12)}
+  .cheat-h{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#8a7d6b;margin:0 0 8px}
+  .cheat-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:12px}
+  .cheat-grid .c{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+  .cheat-grid .c b{color:#f6efe3;font-weight:800}
+  .cheat-grid .c span{color:#a2917a;font-weight:700;font-variant-numeric:tabular-nums}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);opacity:0;pointer-events:none;
+    background:#2b2418;border:1px solid rgba(251,191,36,.45);color:#ffe9b0;font-size:12.5px;font-weight:800;
+    padding:9px 16px;border-radius:999px;transition:opacity .2s,transform .2s;z-index:50;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:560px){
+    .ing-head{display:none}
+    .ing-row{grid-template-columns:minmax(0,1fr) 70px 78px 26px;grid-template-areas:"n n n d" "q u o d";gap:6px;
+      padding:10px 0;row-gap:7px}
+    .ing-row .i-name{grid-area:n}
+    .ing-row .i-qty{grid-area:q}
+    .ing-row .i-unit{grid-area:u}
+    .ing-row .out{grid-area:o;text-align:right;font-size:14.5px}
+    .ing-row .del{grid-area:d;height:100%;align-self:stretch}
+    .servings{grid-template-columns:1fr 1fr;gap:8px}
+    .arrow{display:none}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="../index.html">← 오늘의 3종</a>
+    <span class="badge">주방 · 레시피 계산</span>
+  </div>
+
+  <h1>레시피 <em>양 조절</em> 계산기</h1>
+  <p class="lede">
+    레시피는 2인분인데 손님은 5명. 인분만 바꾸면 재료 양이 다시 계산됩니다.
+    큰술·작은술·컵은 ml로, g·kg은 무게로 환산해 총량을 보여 주고, 계량컵에 담기 편한 값으로 반올림합니다.
+  </p>
+
+  <div class="layout">
+    <!-- ================= 왼쪽: 레시피 · 재료 ================= -->
+    <div>
+      <section class="card">
+        <h2>레시피</h2>
+        <div class="presets" id="presets" role="group" aria-label="예시 레시피"></div>
+
+        <div class="servings">
+          <div class="field">
+            <span class="k">레시피 인분</span>
+            <div class="stepper">
+              <button type="button" id="origMinus" aria-label="레시피 인분 줄이기">−</button>
+              <input id="orig" type="number" min="1" max="20" step="1" value="2" inputmode="numeric" aria-label="레시피 인분">
+              <button type="button" id="origPlus" aria-label="레시피 인분 늘리기">+</button>
+            </div>
+          </div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="field">
+            <span class="k">만들 인분</span>
+            <div class="stepper">
+              <button type="button" id="tgtMinus" aria-label="만들 인분 줄이기">−</button>
+              <input id="target" type="number" min="0.5" max="50" step="1" value="4" inputmode="numeric" aria-label="만들 인분">
+              <button type="button" id="tgtPlus" aria-label="만들 인분 늘리기">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="quick" id="quick">
+          <button type="button" data-mul="0.5">½배</button>
+          <button type="button" data-mul="1">같게</button>
+          <button type="button" data-mul="2">2배</button>
+          <button type="button" data-mul="3">3배</button>
+        </div>
+
+        <div class="opt">
+          <input id="nice" type="checkbox" checked>
+          <label for="nice">계량하기 편한 값으로</label>
+          <span class="hint" id="niceHint">¼·½ 단위 · g은 5단위</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>재료 <span id="ingCount" style="color:#8a7d6b;font-weight:700;letter-spacing:0;text-transform:none"></span></h2>
+        <div class="ing-head" aria-hidden="true">
+          <span>재료</span><span style="text-align:right">원래 양</span><span style="text-align:center">단위</span>
+          <span>바뀐 양</span><span></span>
+        </div>
+        <div id="rows"></div>
+        <div class="rowbar">
+          <button class="btn" type="button" id="addRow">+ 재료 추가</button>
+          <button class="btn" type="button" id="resetBtn">이 레시피 처음으로</button>
+        </div>
+        <p class="tip">단위를 바꾸면 같은 양을 다른 단위로 보여 줍니다. 예: 300 g → 0.3 kg, 2 큰술 → 30 ml.</p>
+      </section>
+    </div>
+
+    <!-- ================= 오른쪽: 결과 ================= -->
+    <section class="card">
+      <h2>바뀐 레시피</h2>
+      <div class="hero">
+        <div class="hero-k">배율</div>
+        <div class="hero-v" id="scaleVal">2<small>배</small></div>
+        <div class="hero-sub" id="scaleSub">2인분 → 4인분</div>
+      </div>
+
+      <div class="tots">
+        <div class="tot"><span class="k">총 액체</span><span class="v" id="totVol">0<small>ml</small></span></div>
+        <div class="tot"><span class="k">총 무게</span><span class="v" id="totWt">0<small>g</small></span></div>
+      </div>
+
+      <div class="list" id="scaledList" aria-label="바뀐 재료 양"></div>
+
+      <div class="rowbar">
+        <button class="btn btn-primary" type="button" id="copyBtn">레시피 문장 복사</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <p class="tip">
+        총 액체에는 컵·큰술·작은술·ml·L를 모두 ml로 더한 값이 들어갑니다. 기름·간장처럼 ml로 재는 재료를 합칠 때 쓰세요.
+      </p>
+
+      <div class="cheat">
+        <p class="cheat-h">계량 환산표</p>
+        <div class="cheat-grid" id="cheat"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ================= 데이터 ================= */
+  var UNITS = {
+    '큰술':  {cls:'vol', f:15},
+    '작은술':{cls:'vol', f:5},
+    '컵':    {cls:'vol', f:200},
+    'ml':    {cls:'vol', f:1},
+    'L':     {cls:'vol', f:1000},
+    'g':     {cls:'wt',  f:1},
+    'kg':    {cls:'wt',  f:1000},
+    '개':    {cls:'cnt', f:1},
+    '쪽':    {cls:'cnt', f:1},
+    '장':    {cls:'cnt', f:1},
+    '대':    {cls:'cnt', f:1},
+    '줌':    {cls:'cnt', f:1}
+  };
+  var UNIT_ORDER = ['큰술','작은술','컵','ml','L','g','kg','개','쪽','장','대','줌'];
+  var CNT_UNITS = ['개','쪽','장','대','줌'];
+
+  var PRESETS = [
+    {id:'kimchi', name:'김치찌개', em:'🍲', base:2, items:[
+      {name:'김치', qty:300, unit:'g'},
+      {name:'돼지고기', qty:200, unit:'g'},
+      {name:'두부', qty:150, unit:'g'},
+      {name:'대파', qty:1, unit:'대'},
+      {name:'고춧가루', qty:1, unit:'큰술'},
+      {name:'국간장', qty:1, unit:'큰술'},
+      {name:'다진 마늘', qty:1, unit:'작은술'},
+      {name:'물', qty:600, unit:'ml'}
+    ]},
+    {id:'curry', name:'기본 카레', em:'🍛', base:2, items:[
+      {name:'감자', qty:2, unit:'개'},
+      {name:'당근', qty:1, unit:'개'},
+      {name:'양파', qty:1, unit:'개'},
+      {name:'닭가슴살', qty:300, unit:'g'},
+      {name:'카레가루', qty:100, unit:'g'},
+      {name:'물', qty:700, unit:'ml'},
+      {name:'식용유', qty:2, unit:'큰술'}
+    ]},
+    {id:'pancake', name:'팬케이크', em:'🥞', base:2, items:[
+      {name:'밀가루', qty:200, unit:'g'},
+      {name:'우유', qty:200, unit:'ml'},
+      {name:'달걀', qty:2, unit:'개'},
+      {name:'설탕', qty:2, unit:'큰술'},
+      {name:'베이킹파우더', qty:1, unit:'작은술'},
+      {name:'버터', qty:30, unit:'g'}
+    ]}
+  ];
+
+  var KEY = 'recipe:v1';
+  var S = { preset:'kimchi', name:'김치찌개', orig:2, target:4, nice:true,
+            items:[], lastPreset:'kimchi' };
+
+  var $ = function(s){ return document.querySelector(s); };
+  var el = {
+    presets:$('#presets'), rows:$('#rows'), ingCount:$('#ingCount'),
+    orig:$('#orig'), target:$('#target'), nice:$('#nice'), niceHint:$('#niceHint'),
+    scaleVal:$('#scaleVal'), scaleSub:$('#scaleSub'), totVol:$('#totVol'), totWt:$('#totWt'),
+    scaledList:$('#scaledList'), status:$('#status'), toast:$('#toast'), copyBtn:$('#copyBtn'), cheat:$('#cheat')
+  };
+
+  /* ================= 숫자 유틸 (JS Math.round 와 같은 반올림) ================= */
+  function R(x){ return Math.floor(x + 0.5); }
+  function round2(x){ return R(x * 100) / 100; }
+
+  /** 소수 뒤 0 제거 + ¼·½·¾ 글자 표기 */
+  function fmtQty(v){
+    if (!isFinite(v)) return '0';
+    var r = round2(v);
+    if (Math.abs(r - Math.round(r)) < 1e-9) return String(Math.round(r));
+    var whole = Math.floor(r);
+    var frac = round2(r - whole);
+    var map = {0.25:'¼', 0.5:'½', 0.75:'¾'};
+    if (map[frac] !== undefined) return (whole ? String(whole) : '') + map[frac];
+    return String(r);
+  }
+
+  function fmtInt(n){ return String(R(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  /** 단위 성질 */
+  function ucls(u){ return (UNITS[u] || {cls:'cnt'}).cls; }
+
+  /** 계량하기 편한 값으로 반올림 — 큰 단위(kg·L)도 기준 단위(g·ml)에서 반올림해 0이 되지 않게 한다 */
+  function niceRound(v, unit){
+    var U = UNITS[unit] || {cls:'cnt', f:1};
+    var cls = U.cls, f = U.f || 1;
+    if (cls === 'cnt') return Math.floor(v * 2 + 0.5) / 2;       // 개수 0.5 단위
+    if (cls === 'wt') {                                          // g 기준 10g · 5g · 1g · 0.5g
+      var g = v * f;
+      var st = g >= 100 ? 10 : (g >= 20 ? 5 : (g >= 2 ? 1 : 0.5));
+      return round2(Math.floor(g / st + 0.5) * st / f);
+    }
+    if (unit === '큰술' || unit === '작은술' || unit === '컵') return Math.floor(v * 4 + 0.5) / 4;  // 1/4 단위
+    var ml = v * f;                                              // ml 기준 10 · 5 · 1
+    var ms = ml >= 100 ? 10 : (ml >= 20 ? 5 : 1);
+    return round2(Math.floor(ml / ms + 0.5) * ms / f);
+  }
+
+  /** 같은 성질의 단위 사이에서 양 보존 */
+  function convertQty(qty, from, to){
+    var a = UNITS[from], b = UNITS[to];
+    if (!a || !b || a.cls !== b.cls || a.cls === 'cnt') return qty;
+    return round2(qty * a.f / b.f);
+  }
+
+  /* ================= 저장 ================= */
+  function save(){
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        preset:S.preset, name:S.name, orig:S.orig, target:S.target, nice:S.nice, items:S.items
+      }));
+    } catch(e){}
+  }
+  function load(){
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!raw || !Array.isArray(raw.items) || !raw.items.length) return false;
+      S.preset = raw.preset || 'custom';
+      S.name = raw.name || '내 레시피';
+      S.orig = Math.max(1, Number(raw.orig) || 2);
+      S.target = Math.max(0.5, Number(raw.target) || 2);
+      S.nice = raw.nice !== false;
+      S.items = raw.items.filter(function(it){ return it && it.name != null; }).map(function(it){
+        return { name:String(it.name), qty:Number(it.qty) || 0, unit: UNITS[it.unit] ? it.unit : 'g' };
+      });
+      return S.items.length > 0;
+    } catch(e){ return false; }
+  }
+
+  function usePreset(id){
+    var p = null;
+    for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) p = PRESETS[i];
+    if (!p) return;
+    S.preset = p.id; S.name = p.name; S.orig = p.base; S.target = p.base * 2;
+    S.items = p.items.map(function(it){ return {name:it.name, qty:it.qty, unit:it.unit}; });
+    save(); paintPresets(); paintServings(); paintRows(); render();
+    say(p.name + ' 레시피 · ' + p.base + '인분 기준');
+  }
+
+  /* ================= 계산 ================= */
+  function scale(){ return S.orig > 0 ? S.target / S.orig : 1; }
+
+  function rows(){
+    var k = scale();
+    return S.items.map(function(it, i){
+      var cls = ucls(it.unit);
+      var raw = it.qty * k;
+      var val = S.nice ? niceRound(raw, it.unit) : round2(raw);
+      var f = (UNITS[it.unit] || {f:1}).f;
+      return {
+        i:i, name:it.name, unit:it.unit, cls:cls, orig:it.qty,
+        raw:raw, value:val, disp:fmtQty(val),
+        ml: cls === 'vol' ? val * f : null,
+        g:  cls === 'wt'  ? val * f : null
+      };
+    });
+  }
+
+  function totals(rs){
+    var vol = 0, wt = 0;
+    (rs || rows()).forEach(function(r){
+      if (r.ml != null) vol += r.ml;
+      if (r.g != null) wt += r.g;
+    });
+    return { vol: R(vol), wt: R(wt) };
+  }
+
+  function text(){
+    var rs = rows(), t = totals(rs);
+    var lines = [];
+    lines.push(S.name + ' · ' + fmtQty(S.orig) + '인분 → ' + fmtQty(S.target) + '인분 (' + fmtQty(round2(scale())) + '배)');
+    lines.push('');
+    rs.forEach(function(r){ lines.push('- ' + r.name + ' ' + r.disp + ' ' + r.unit); });
+    lines.push('');
+    lines.push('총 액체 ' + fmtInt(t.vol) + ' ml · 총 무게 ' + fmtInt(t.wt) + ' g');
+    return lines.join('\n');
+  }
+
+  /* ================= 그리기 ================= */
+  function paintPresets(){
+    el.presets.innerHTML = PRESETS.map(function(p){
+      return '<button type="button" class="preset" data-preset="' + p.id + '" aria-pressed="' +
+        (S.preset === p.id ? 'true' : 'false') + '"><span class="em" aria-hidden="true">' + p.em + '</span>' + p.name + '</button>';
+    }).join('') + '<button type="button" class="preset" data-preset="custom" aria-pressed="' +
+      (S.preset === 'custom' ? 'true' : 'false') + '"><span class="em" aria-hidden="true">✎</span>내 레시피</button>';
+  }
+
+  function paintServings(){
+    el.orig.value = String(S.orig);
+    el.target.value = String(S.target);
+    el.nice.checked = S.nice;
+    el.niceHint.textContent = S.nice ? '¼·½ 단위 · g은 5단위' : '계산값 그대로 (소수 2자리)';
+  }
+
+  function paintRows(){
+    el.rows.innerHTML = '';
+    var rs = rows();
+    rs.forEach(function(r){
+      var row = document.createElement('div');
+      row.className = 'ing-row';
+      row.innerHTML =
+        '<input class="inp i-name" type="text" data-i="' + r.i + '" data-f="name" value="" aria-label="재료 이름" maxlength="24">' +
+        '<input class="inp num i-qty" type="number" step="0.01" min="0" data-i="' + r.i + '" data-f="qty" value="" aria-label="원래 양" inputmode="decimal">' +
+        '<select class="inp i-unit" data-i="' + r.i + '" data-f="unit" aria-label="단위">' +
+          UNIT_ORDER.filter(function(u){ return UNITS[u].cls === r.cls; }).map(function(u){
+            return '<option value="' + u + '"' + (u === r.unit ? ' selected' : '') + '>' + u + '</option>';
+          }).join('') +
+        '</select>' +
+        '<div class="out" data-out="' + r.i + '" title="바뀐 양">' + r.disp + '<small>' + r.unit + '</small></div>' +
+        '<button class="del" type="button" data-del="' + r.i + '" aria-label="' + r.name + ' 빼기" title="재료 빼기">✕</button>';
+      row.querySelector('[data-f="name"]').value = r.name;
+      row.querySelector('[data-f="qty"]').value = String(r.orig);
+      el.rows.appendChild(row);
+    });
+    el.ingCount.textContent = '(' + rs.length + '가지)';
+  }
+
+  function render(){
+    var rs = rows(), t = totals(rs), k = round2(scale());
+    el.scaleVal.innerHTML = fmtQty(k) + '<small>배</small>';
+    el.scaleSub.textContent = fmtQty(S.orig) + '인분 → ' + fmtQty(S.target) + '인분';
+    el.totVol.innerHTML = fmtInt(t.vol) + '<small>ml</small>';
+    el.totWt.innerHTML = fmtInt(t.wt) + '<small>g</small>';
+    el.scaledList.innerHTML = rs.map(function(r){
+      var conv = '';
+      if (r.ml != null && r.unit !== 'ml') conv = fmtInt(r.ml) + 'ml';
+      else if (r.g != null && r.unit !== 'g') conv = fmtInt(r.g) + 'g';
+      return '<div class="lrow"><span class="k">' + esc(r.name) + (conv ? '<span>' + conv + '</span>' : '') + '</span>' +
+        '<span class="v">' + r.disp + ' ' + esc(r.unit) + '</span></div>';
+    }).join('') || '<div class="lrow"><span class="k">재료를 추가해 보세요</span></div>';
+  }
+
+  function refreshOut(){
+    var rs = rows();
+    rs.forEach(function(r){
+      var cell = el.rows.querySelector('[data-out="' + r.i + '"]');
+      if (cell) cell.innerHTML = r.disp + '<small>' + r.unit + '</small>';
+    });
+  }
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  var toastTimer = null;
+  function say(msg){
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.toast.classList.remove('show'); }, 1900);
+    el.status.textContent = msg;
+  }
+
+  function markCustom(){
+    if (S.preset !== 'custom') { S.preset = 'custom'; paintPresets(); }
+  }
+
+  /* ================= 이벤트 ================= */
+  el.presets.addEventListener('click', function(e){
+    var b = e.target.closest('[data-preset]');
+    if (!b) return;
+    var id = b.getAttribute('data-preset');
+    if (id === 'custom') {
+      S.preset = 'custom'; S.name = '내 레시피';
+      save(); paintPresets(); say('내 레시피 — 재료를 직접 채워 보세요');
+      return;
+    }
+    usePreset(id);
+  });
+
+  function step(field, delta){
+    if (field === 'orig') {
+      S.orig = Math.min(20, Math.max(1, R(S.orig + delta)));
+    } else {
+      S.target = Math.min(50, Math.max(0.5, R((S.target + delta) * 2) / 2));
+    }
+    save(); paintServings(); render();
+  }
+  $('#origMinus').addEventListener('click', function(){ step('orig', -1); });
+  $('#origPlus').addEventListener('click', function(){ step('orig', 1); });
+  $('#tgtMinus').addEventListener('click', function(){ step('target', -1); });
+  $('#tgtPlus').addEventListener('click', function(){ step('target', 1); });
+
+  el.orig.addEventListener('input', function(){
+    var v = Number(this.value);
+    if (v >= 1) { S.orig = Math.min(20, v); save(); render(); }
+  });
+  el.target.addEventListener('input', function(){
+    var v = Number(this.value);
+    if (v >= 0.5) { S.target = Math.min(50, v); save(); render(); }
+  });
+
+  $('#quick').addEventListener('click', function(e){
+    var b = e.target.closest('[data-mul]');
+    if (!b) return;
+    var m = Number(b.getAttribute('data-mul'));
+    S.target = Math.min(50, Math.max(0.5, round2(S.orig * m)));
+    save(); paintServings(); render();
+    say('만들 인분 ' + fmtQty(S.target) + '인분');
+  });
+
+  el.nice.addEventListener('change', function(){
+    S.nice = this.checked; save(); paintServings(); paintRows(); render();
+  });
+
+  el.rows.addEventListener('input', function(e){
+    var t = e.target;
+    var i = Number(t.getAttribute('data-i'));
+    var f = t.getAttribute('data-f');
+    if (!isFinite(i) || !f) return;
+    if (!S.items[i]) return;
+    if (f === 'name') S.items[i].name = t.value;
+    else if (f === 'qty') S.items[i].qty = Math.max(0, Number(t.value) || 0);
+    if (f !== 'unit') { markCustom(); save(); render(); }
+  });
+
+  el.rows.addEventListener('change', function(e){
+    var t = e.target;
+    if (t.getAttribute('data-f') !== 'unit') return;
+    var i = Number(t.getAttribute('data-i'));
+    if (!S.items[i]) return;
+    var old = S.items[i].unit, next = t.value;
+    if (UNITS[next]) {
+      S.items[i].qty = convertQty(S.items[i].qty, old, next);
+      S.items[i].unit = next;
+      markCustom(); save(); paintRows(); render();
+      say(S.items[i].name + ' ' + fmtQty(S.items[i].qty) + ' ' + next + '로 바꿨어요');
+    }
+  });
+
+  el.rows.addEventListener('click', function(e){
+    var b = e.target.closest('[data-del]');
+    if (!b) return;
+    var i = Number(b.getAttribute('data-del'));
+    S.items.splice(i, 1);
+    markCustom(); save(); paintRows(); render();
+    say('재료를 뺐어요');
+  });
+
+  $('#addRow').addEventListener('click', function(){
+    S.items.push({name:'', qty:1, unit:'g'});
+    markCustom(); save(); paintRows(); render();
+    var inputs = el.rows.querySelectorAll('[data-f="name"]');
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  });
+
+  $('#resetBtn').addEventListener('click', function(){
+    if (S.preset !== 'custom') { usePreset(S.preset); return; }
+    // 내 레시피는 빈 상태로
+    S.items = [{name:'재료', qty:1, unit:'g'}];
+    save(); paintRows(); render(); say('재료를 처음 상태로 되돌렸어요');
+  });
+
+  el.copyBtn.addEventListener('click', function(){
+    var t = text();
+    function done(){ say('레시피 문장을 복사했어요'); }
+    function fail(){
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = t; ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand('copy'); document.body.removeChild(ta);
+        if (ok) done(); else say('복사에 실패했어요');
+      } catch(err){ say('복사에 실패했어요'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fail);
+    else fail();
+  });
+
+  /* ================= 공개 API (검증·자동화용) ================= */
+  window.Recipe = {
+    units: UNITS,
+    unitOrder: UNIT_ORDER,
+    presets: PRESETS.map(function(p){ return p.id; }),
+    preset: function(id){ usePreset(id); },
+    state: function(){
+      return { preset:S.preset, name:S.name, orig:S.orig, target:S.target, nice:S.nice,
+        items:S.items.map(function(it){ return {name:it.name, qty:it.qty, unit:it.unit}; }),
+        scale: scale() };
+    },
+    set: function(o){
+      o = o || {};
+      if (o.orig != null) S.orig = Math.min(20, Math.max(1, Number(o.orig)));
+      if (o.target != null) S.target = Math.min(50, Math.max(0.5, Number(o.target)));
+      if (o.nice != null) S.nice = !!o.nice;
+      if (o.name != null) S.name = String(o.name);
+      save(); paintServings(); render();
+    },
+    rows: rows,
+    totals: function(){ return totals(); },
+    text: text,
+    add: function(it){
+      S.items.push({name:String((it && it.name) || ''), qty:Number(it && it.qty) || 0,
+        unit: (it && UNITS[it.unit]) ? it.unit : 'g'});
+      markCustom(); save(); paintRows(); render();
+    },
+    setUnit: function(i, u){
+      if (!S.items[i] || !UNITS[u]) return;
+      S.items[i].qty = convertQty(S.items[i].qty, S.items[i].unit, u);
+      S.items[i].unit = u;
+      markCustom(); save(); paintRows(); render();
+    },
+    niceRound: niceRound,
+    fmtQty: fmtQty,
+    convertQty: convertQty
+  };
+
+  /* ================= 계량 환산표 ================= */
+  var CHEAT = [
+    ['1 큰술', '15 ml'], ['1 작은술', '5 ml'],
+    ['1 컵', '200 ml'], ['종이컵', '180 ml'],
+    ['1 L', '1,000 ml'], ['1 kg', '1,000 g'],
+    ['1 근', '600 g'], ['1 돈', '3.75 g']
+  ];
+  function paintCheat(){
+    if (!el.cheat) return;
+    el.cheat.innerHTML = CHEAT.map(function(c){
+      return '<div class="c"><b>' + c[0] + '</b><span>' + c[1] + '</span></div>';
+    }).join('');
+  }
+
+  /* ================= 시작 ================= */
+  if (!load()) {
+    var p = PRESETS[0];
+    S.items = p.items.map(function(it){ return {name:it.name, qty:it.qty, unit:it.unit}; });
+    S.preset = p.id; S.name = p.name; S.orig = p.base; S.target = p.base * 2; S.nice = true;
+  }
+  paintPresets(); paintServings(); paintRows(); render(); paintCheat();
+})();
+</script>
+</body>
+</html>

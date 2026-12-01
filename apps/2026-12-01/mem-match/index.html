@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d0b16">
+<title>메모리 매칭 — 같은 그림 찾기 두뇌 게임</title>
+<meta name="description" content="카드를 뒤집어 같은 그림 두 장을 맞추는 기억력 게임. 쉬움 4×3·보통 4×4·어려움 5×4 세 단계, 이동 수·시간·콤보·등급과 난이도별 최고 기록, 힌트 3회, 키보드 조작. 설치·로그인 없이 브라우저에서.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#0d0b16; --card:#171327; --card2:#120f1e; --line:rgba(255,255,255,.10);
+    --txt:#efeaff; --dim:#a49bc4; --mid:#cbc3ea;
+    --a:#a78bfa; --a2:#38bdf8; --ok:#4ade80; --warn:#fbbf24; --bad:#fb7185;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(820px 420px at 8% -12%,rgba(167,139,250,.16),transparent 62%),
+      radial-gradient(720px 420px at 100% 0%,rgba(56,189,248,.10),transparent 60%),
+      linear-gradient(180deg,#0d0b16,#080611);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:26px 16px 64px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  a.back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  a.back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .badge{font-size:11.5px;font-weight:800;letter-spacing:.04em;color:#f0ebff;
+    background:rgba(167,139,250,.16);border:1px solid rgba(167,139,250,.36);border-radius:999px;padding:5px 11px}
+  h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.9px;margin:6px 0 7px}
+  h1 em{font-style:normal;color:var(--a)}
+  .lede{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:76ch}
+
+  .panel{background:linear-gradient(180deg,#181429,#120f1f);border:1px solid var(--line);border-radius:20px;padding:15px;
+    max-width:680px;margin:0 auto}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .bar>*{min-width:0}
+  .levels{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04)}
+  .levels button{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:800;color:var(--dim);
+    background:transparent;border:0;border-radius:9px;padding:7px 11px;cursor:pointer;white-space:nowrap;
+    display:inline-flex;align-items:center;gap:5px;transition:background .15s,color .15s}
+  .levels button small{font-size:10.5px;font-weight:800;opacity:.75}
+  .levels button:hover{color:var(--txt)}
+  .levels button[aria-pressed="true"]{background:rgba(167,139,250,.28);color:#f3eeff;box-shadow:inset 0 0 0 1px rgba(167,139,250,.5)}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;
+    border-radius:11px;padding:9px 13px;border:1px solid var(--line);color:var(--mid);background:rgba(255,255,255,.05);
+    display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:hover{border-color:rgba(255,255,255,.26);color:var(--txt)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn-primary{border-color:rgba(167,139,250,.55);color:#150f2b;background:linear-gradient(120deg,#a78bfa,#38bdf8)}
+  .btn-primary:hover{color:#150f2b;border-color:rgba(167,139,250,.85)}
+  .btn .n{font-size:11px;font-weight:900;background:rgba(0,0,0,.22);border-radius:999px;padding:1px 6px}
+
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:13px}
+  @media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
+  .stat{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0}
+  .stat .k{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#8b82ab;display:block;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat .v{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+  .stat .v small{font-size:11px;font-weight:800;color:#8b82ab;margin-left:2px}
+  .stat.hot .v{color:var(--warn)}
+
+  .board{display:grid;gap:8px;margin:0 auto;width:100%;max-width:100%}
+  .cellwrap{position:relative;perspective:700px}
+  .cell{appearance:none;-webkit-appearance:none;border:0;background:transparent;padding:0;width:100%;display:block;
+    aspect-ratio:1/1;cursor:pointer;position:relative;transform-style:preserve-3d;transition:transform .32s ease;
+    border-radius:14px}
+  .cell .face{position:absolute;inset:0;border-radius:14px;display:grid;place-items:center;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;font-size:clamp(20px,7.4vw,34px);line-height:1}
+  .cell .back{background:
+      radial-gradient(120% 120% at 26% 12%,rgba(167,139,250,.34),transparent 60%),
+      linear-gradient(160deg,#261f3f,#191331);
+    border:1px solid rgba(167,139,250,.3);color:#b6a6e8;font-size:clamp(15px,4.6vw,20px)}
+  .cell .front{background:linear-gradient(160deg,#241d3c,#1a1430);border:1px solid rgba(255,255,255,.14);
+    transform:rotateY(180deg)}
+  .cell.open{transform:rotateY(180deg)}
+  .cell.matched .front{background:linear-gradient(160deg,rgba(74,222,128,.22),rgba(56,189,248,.12));
+    border-color:rgba(74,222,128,.6);box-shadow:0 0 0 1px rgba(74,222,128,.35) inset,0 8px 22px -16px #4ade80}
+  .cell.matched{cursor:default}
+  .cell.wrong .front{border-color:rgba(251,113,133,.75);background:linear-gradient(160deg,rgba(251,113,133,.22),rgba(120,30,60,.2))}
+  .cell:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+  .cell:not(.matched):not(.open):hover .back{border-color:rgba(167,139,250,.7)}
+  .cell .tag{position:absolute;right:4px;bottom:3px;font-size:9.5px;font-weight:900;color:rgba(255,255,255,.45);
+    letter-spacing:.02em}
+
+  .banner{margin:14px auto 0;max-width:560px;border-radius:15px;padding:13px 15px;
+    background:linear-gradient(140deg,rgba(74,222,128,.16),rgba(56,189,248,.07) 70%,transparent);
+    border:1px solid rgba(74,222,128,.4);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .banner .grade{font-size:26px;font-weight:900;letter-spacing:-1px;color:#c9ffe0;width:44px;height:44px;flex:none;
+    display:grid;place-items:center;border-radius:12px;background:rgba(74,222,128,.18);border:1px solid rgba(74,222,128,.45)}
+  .banner .t{font-size:13.5px;font-weight:800;color:#e8fff2}
+  .banner .s{font-size:12px;color:#a9d9bf;font-weight:700}
+  .banner .new{font-size:10.5px;font-weight:900;letter-spacing:.06em;color:#0c1a12;background:#4ade80;
+    border-radius:999px;padding:2px 7px;margin-left:5px}
+  .tip{font-size:11.5px;color:#807797;margin:14px 0 0;line-height:1.7;text-align:center}
+  .tip kbd{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:5px;
+    padding:1px 5px;font-size:10.5px;font-family:inherit;font-weight:800;color:#cfc7e6}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);opacity:0;pointer-events:none;
+    background:#241d3a;border:1px solid rgba(167,139,250,.5);color:#efeaff;font-size:12.5px;font-weight:800;
+    padding:9px 16px;border-radius:999px;transition:opacity .2s,transform .2s;z-index:50;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:380px){
+    .levels{flex-wrap:wrap;max-width:100%}
+    .levels button{padding:6px 8px;font-size:11.5px}
+    .levels button small{font-size:9.5px}
+    .bar{gap:6px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    .cell{transform:none!important}
+    .cell .front{transform:none;opacity:0}
+    .cell.open .front{opacity:1}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="../index.html">← 오늘의 3종</a>
+    <span class="badge">게임 · 기억력</span>
+  </div>
+
+  <h1>메모리 <em>매칭</em></h1>
+  <p class="lede">
+    카드 두 장을 뒤집어 같은 그림을 맞추세요. 다 맞히면 끝이고, 적게 뒤집고 빨리 끝낼수록 높은 등급이 나옵니다.
+    판은 매번 새로 섞이지만 난이도별 최고 기록은 이 브라우저에 남습니다.
+  </p>
+
+  <div class="panel">
+    <div class="bar">
+      <div class="levels" id="levels" role="group" aria-label="난이도">
+        <button type="button" data-level="easy"><span aria-hidden="true">🌱</span>쉬움 <small>4×3</small></button>
+        <button type="button" data-level="normal"><span aria-hidden="true">🍀</span>보통 <small>4×4</small></button>
+        <button type="button" data-level="hard"><span aria-hidden="true">🔥</span>어려움 <small>5×4</small></button>
+      </div>
+      <button class="btn" type="button" id="hintBtn">💡 힌트 <span class="n" id="hintN">3</span></button>
+      <button class="btn btn-primary" type="button" id="newBtn">새 판</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span class="k">이동</span><span class="v" id="stMoves">0</span></div>
+      <div class="stat"><span class="k">시간</span><span class="v" id="stTime">0:00</span></div>
+      <div class="stat"><span class="k">콤보</span><span class="v" id="stCombo">0<small>연속</small></span></div>
+      <div class="stat"><span class="k">최고 기록</span><span class="v" id="stBest">–</span></div>
+    </div>
+
+    <div class="board" id="grid" role="grid" aria-label="카드 판"></div>
+
+    <div class="banner" id="banner" hidden>
+      <div class="grade" id="bGrade">S</div>
+      <div>
+        <div class="t" id="bTitle">모두 맞췄어요!</div>
+        <div class="s" id="bSub"></div>
+      </div>
+      <button class="btn" type="button" id="againBtn" style="margin-left:auto">한 판 더</button>
+    </div>
+
+    <p class="tip">
+      카드를 누르면 뒤집힙니다. 방향키로 카드를 옮기고 <kbd>Enter</kbd>로 뒤집을 수 있어요. 힌트는 한 판에 3번, 같은 그림 한 쌍을 잠깐 보여 줍니다.
+    </p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ================= 데이터 ================= */
+  var POOL = ['🍎','🍇','🍋','🍓','🥑','🍄','🌻','🐙','🦊','🚀','🐳','🌵'];
+  var LEVELS = {
+    easy:   {label:'쉬움',  cols:4, rows:3, pairs:6,  grid:'4×3'},
+    normal: {label:'보통',  cols:4, rows:4, pairs:8,  grid:'4×4'},
+    hard:   {label:'어려움', cols:5, rows:4, pairs:10, grid:'5×4'}
+  };
+  var BEST_KEY = 'memmatch:best:v1';
+  var PAIR_DELAY = 700;     // 서로 다른 두 장을 되돌리기까지
+  var HINT_SHOW = 1200;     // 힌트로 보여 주는 시간
+  var HINTS_PER_GAME = 3;
+
+  var S = {
+    level:'normal', seed:20261201, cards:[], first:null, lock:false,
+    moves:0, matched:0, combo:0, maxCombo:0, status:'ready', elapsed:0,
+    hints:HINTS_PER_GAME, best:loadBest(), timer:null, tickerOn:true, winNew:false
+  };
+
+  var $ = function(s){ return document.querySelector(s); };
+  var el = {
+    levels:$('#levels'), grid:$('#grid'), newBtn:$('#newBtn'), hintBtn:$('#hintBtn'), hintN:$('#hintN'),
+    stMoves:$('#stMoves'), stTime:$('#stTime'), stCombo:$('#stCombo'), stBest:$('#stBest'),
+    banner:$('#banner'), bGrade:$('#bGrade'), bTitle:$('#bTitle'), bSub:$('#bSub'), againBtn:$('#againBtn'),
+    toast:$('#toast')
+  };
+
+  /* ================= 유틸 ================= */
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return (((t ^ (t >>> 14)) >>> 0) / 4294967296);
+    };
+  }
+  function shuffle(arr, rnd){
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(rnd() * (i + 1));
+      var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    return arr;
+  }
+  function fmtTime(sec){
+    sec = Math.max(0, Math.round(sec));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function grade(moves, pairs){
+    if (!pairs) return 'C';
+    var r = moves / pairs;
+    if (r <= 1.4) return 'S';
+    if (r <= 1.7) return 'A';
+    if (r <= 2.1) return 'B';
+    return 'C';
+  }
+
+  function loadBest(){
+    try {
+      var raw = JSON.parse(localStorage.getItem(BEST_KEY) || '{}');
+      return (raw && typeof raw === 'object') ? raw : {};
+    } catch(e){ return {}; }
+  }
+  function saveBest(){
+    try { localStorage.setItem(BEST_KEY, JSON.stringify(S.best)); } catch(e){}
+  }
+  function better(a, b){   // a 가 b 보다 좋은 기록인가 (없으면 true)
+    if (!b) return true;
+    if (a.moves !== b.moves) return a.moves < b.moves;
+    return a.sec < b.sec;
+  }
+
+  var toastTimer = null;
+  function say(msg){
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.toast.classList.remove('show'); }, 1800);
+  }
+
+  /* ================= 판 만들기 ================= */
+  function buildDeck(seed, level){
+    var L = LEVELS[level];
+    var syms = shuffle(POOL.slice(), mulberry32(seed)).slice(0, L.pairs);
+    var deck = [];
+    for (var i = 0; i < L.pairs; i++) { deck.push(syms[i]); deck.push(syms[i]); }
+    shuffle(deck, mulberry32((seed ^ 0x9E3779B9) >>> 0));
+    return deck;
+  }
+
+  function newGame(seed, level){
+    if (level && LEVELS[level]) S.level = level;
+    S.seed = (seed == null ? Math.floor(Math.random() * 1e9) : seed) >>> 0;
+    var deck = buildDeck(S.seed, S.level);
+    S.cards = deck.map(function(sym, i){ return {i:i, sym:sym, flipped:false, matched:false}; });
+    S.first = null; S.lock = false;
+    S.moves = 0; S.matched = 0; S.combo = 0; S.maxCombo = 0;
+    S.status = 'ready'; S.elapsed = 0; S.hints = HINTS_PER_GAME; S.winNew = false;
+    el.banner.hidden = true;
+    paintLevels();
+    paintGrid();
+    paintStats();
+    startTicker();
+    return state();
+  }
+
+  function startTicker(){
+    stopTicker();
+    S.timer = setInterval(function(){
+      if (!S.tickerOn) return;
+      if (S.status === 'playing') { S.elapsed++; paintStats(); }
+    }, 1000);
+  }
+  function stopTicker(){ if (S.timer) { clearInterval(S.timer); S.timer = null; } }
+
+  /* ================= 그리기 ================= */
+  function paintLevels(){
+    var bs = el.levels.querySelectorAll('button[data-level]');
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-level') === S.level ? 'true' : 'false');
+    }
+  }
+
+  function paintGrid(){
+    var L = LEVELS[S.level];
+    el.grid.style.gridTemplateColumns = 'repeat(' + L.cols + ', minmax(0,1fr))';
+    el.grid.innerHTML = S.cards.map(function(c){
+      return '<div class="cellwrap" role="gridcell"><button class="cell" type="button" data-i="' + c.i + '"' +
+        ' aria-label="카드 ' + (c.i + 1) + '번' + (c.matched ? ' · 맞춤' : '') + '">' +
+        '<span class="face back" aria-hidden="true">✦</span>' +
+        '<span class="face front" aria-hidden="true">' + c.sym + '</span>' +
+        '</button></div>';
+    }).join('');
+  }
+
+  function paintCard(i){
+    var c = S.cards[i];
+    var b = el.grid.querySelector('[data-i="' + i + '"]');
+    if (!b) return;
+    b.classList.toggle('open', c.flipped || c.matched);
+    b.classList.toggle('matched', c.matched);
+  }
+
+  function paintStats(){
+    el.stMoves.textContent = String(S.moves);
+    el.stTime.textContent = fmtTime(S.elapsed);
+    el.stCombo.innerHTML = S.combo + '<small>연속</small>';
+    var b = S.best[S.level];
+    el.stBest.textContent = b ? (b.moves + '수 · ' + fmtTime(b.sec)) : '–';
+    el.stBest.title = b ? (LEVELS[S.level].label + ' 최고: ' + b.moves + '번 뒤집기, ' + fmtTime(b.sec)) : '아직 기록이 없어요';
+    el.hintN.textContent = String(S.hints);
+    el.hintBtn.disabled = S.hints <= 0 || S.status === 'won';
+  }
+
+  /* ================= 뒤집기 ================= */
+  function flip(i){
+    var c = S.cards[i];
+    if (!c || c.matched || c.flipped || S.lock || S.status === 'won') return false;
+    if (S.status === 'ready') { S.status = 'playing'; }
+
+    c.flipped = true;
+    paintCard(i);
+
+    if (S.first === null) { S.first = i; return true; }
+
+    var a = S.first;
+    S.first = null;
+    S.moves++;
+
+    if (S.cards[a].sym === c.sym) {
+      S.cards[a].matched = true; c.matched = true;
+      S.matched++;
+      S.combo++;
+      if (S.combo > S.maxCombo) S.maxCombo = S.combo;
+      paintCard(a); paintCard(i);
+      if (S.combo >= 2) say(S.combo + '연속!');
+      if (S.matched >= LEVELS[S.level].pairs) win();
+    } else {
+      // 서로 다른 그림 → 잠금 뒤 잠시 보여 주고 되돌린다
+      S.lock = true;
+      S.combo = 0;
+      var ab = el.grid.querySelector('[data-i="' + a + '"]');
+      var bb = el.grid.querySelector('[data-i="' + i + '"]');
+      if (ab) ab.classList.add('wrong');
+      if (bb) bb.classList.add('wrong');
+      setTimeout(function(){
+        if (ab) { ab.classList.remove('wrong'); }
+        if (bb) { bb.classList.remove('wrong'); }
+        S.cards[a].flipped = false; S.cards[i].flipped = false;
+        paintCard(a); paintCard(i);
+        S.lock = false;
+      }, PAIR_DELAY);
+    }
+    paintStats();
+    return true;
+  }
+
+  function win(){
+    S.status = 'won';
+    var sec = S.elapsed;
+    var g = grade(S.moves, LEVELS[S.level].pairs);
+    var rec = {moves:S.moves, sec:sec};
+    S.winNew = better(rec, S.best[S.level]);
+    if (S.winNew) { S.best[S.level] = rec; saveBest(); }
+
+    el.bGrade.textContent = g;
+    el.bTitle.textContent = '모두 맞췄어요!' + (S.winNew ? '<span class="new">최고 기록</span>' : '');
+    el.bSub.textContent = LEVELS[S.level].label + ' · ' + S.moves + '번 뒤집기 · ' + fmtTime(sec) +
+      ' · 최고 콤보 ' + S.maxCombo + (S.winNew ? '' : ' · 최고 ' + S.best[S.level].moves + '수');
+    el.banner.hidden = false;
+    paintStats();
+    say('등급 ' + g + ' — ' + S.moves + '수 · ' + fmtTime(sec));
+  }
+
+  function hint(){
+    if (S.hints <= 0) return false;
+    if (S.status === 'won') return false;
+    if (S.status === 'ready') S.status = 'playing';
+    var open = S.cards.filter(function(c){ return c.flipped && !c.matched; }).map(function(c){ return c.i; });
+    var pool = S.cards.filter(function(c){ return !c.matched && open.indexOf(c.i) === -1; });
+    if (pool.length < 2) return false;
+    var bySym = {};
+    for (var i = 0; i < pool.length; i++) {
+      var s = pool[i].sym;
+      if (!bySym[s]) bySym[s] = [];
+      bySym[s].push(pool[i].i);
+    }
+    var pickKey = null;
+    for (var k in bySym) { if (bySym[k].length >= 2) { pickKey = k; break; } }
+    if (pickKey === null) return false;
+
+    S.hints--;
+    var pair = bySym[pickKey].slice(0, 2);
+    pair.forEach(function(i){ S.cards[i].flipped = true; paintCard(i); });
+    paintStats();
+    setTimeout(function(){
+      pair.forEach(function(i){
+        if (!S.cards[i].matched) { S.cards[i].flipped = false; paintCard(i); }
+      });
+    }, HINT_SHOW);
+    say('같은 그림 한 쌍을 보여 줘요');
+    return true;
+  }
+
+  /* ================= 공개 API ================= */
+  window.MemMatch = {
+    levels: Object.keys(LEVELS),
+    levelInfo: function(){ return LEVELS; },
+    newGame: newGame,
+    flip: flip,
+    hint: hint,
+    deck: function(seed, level){ return buildDeck(seed, level); },
+    grade: grade,
+    fmtTime: fmtTime,
+    advance: function(sec){ if (S.status === 'playing') { S.elapsed += Number(sec) || 0; paintStats(); } },
+    auto: function(on){ S.tickerOn = !!on; },
+    best: function(){ return S.best; },
+    clearBest: function(){ S.best = {}; saveBest(); paintStats(); },
+    state: state
+  };
+
+  function state(){
+    return {
+      level:S.level, seed:S.seed, cols:LEVELS[S.level].cols, rows:LEVELS[S.level].rows,
+      pairs:LEVELS[S.level].pairs, moves:S.moves, matched:S.matched, matchedPairs:S.matched,
+      combo:S.combo, maxCombo:S.maxCombo, elapsed:S.elapsed, status:S.status,
+      hints:S.hints, grade: S.status === 'won' ? grade(S.moves, LEVELS[S.level].pairs) : null,
+      winNew:S.winNew, best:S.best[S.level] || null,
+      cards: S.cards.map(function(c){ return {i:c.i, sym:c.sym, flipped:c.flipped, matched:c.matched}; })
+    };
+  }
+
+  /* ================= 이벤트 ================= */
+  el.levels.addEventListener('click', function(e){
+    var b = e.target.closest('[data-level]');
+    if (!b) return;
+    var lv = b.getAttribute('data-level');
+    if (!LEVELS[lv]) return;
+    newGame(null, lv);
+    say(LEVELS[lv].label + ' · ' + LEVELS[lv].grid + ' ' + LEVELS[lv].pairs + '쌍');
+  });
+
+  el.newBtn.addEventListener('click', function(){ newGame(null); say('새 판을 섞었어요'); });
+  el.againBtn.addEventListener('click', function(){ newGame(null); });
+
+  el.hintBtn.addEventListener('click', function(){ hint(); });
+
+  el.grid.addEventListener('click', function(e){
+    var b = e.target.closest('.cell');
+    if (!b) return;
+    flip(Number(b.getAttribute('data-i')));
+  });
+
+  /* 방향키로 카드 이동 (열 수 기준) */
+  el.grid.addEventListener('keydown', function(e){
+    var b = e.target.closest('.cell');
+    if (!b) return;
+    var cols = LEVELS[S.level].cols;
+    var i = Number(b.getAttribute('data-i'));
+    var next = null;
+    if (e.key === 'ArrowRight') next = (i % cols === cols - 1) ? null : i + 1;
+    else if (e.key === 'ArrowLeft') next = (i % cols === 0) ? null : i - 1;
+    else if (e.key === 'ArrowDown') next = i + cols < S.cards.length ? i + cols : null;
+    else if (e.key === 'ArrowUp') next = i - cols >= 0 ? i - cols : null;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = S.cards.length - 1;
+    if (next === null) return;
+    e.preventDefault();
+    var nb = el.grid.querySelector('[data-i="' + next + '"]');
+    if (nb) nb.focus();
+  });
+
+  /* ================= 시작 ================= */
+  newGame(20261201, 'normal');
+  S.tickerOn = true;
+})();
+</script>
+</body>
+</html>

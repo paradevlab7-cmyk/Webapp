@@ -10,6 +10,8 @@
   var VIEW_KEY = 'portfolio:view:v1';
   var LAYOUT_KEY = 'portfolio:layout:v1';
   var FOLD_KEY = 'portfolio:collapsed:v1';
+  var RECENT_KEY = 'portfolio:recent:v1';
+  var RECENT_MAX = 4;
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
 
@@ -25,6 +27,9 @@
     foldAll: $('#foldAllBtn'),
     layoutToggle: $('#layoutToggle'),
     share: $('#shareView'),
+    recent: $('#recent'),
+    recentList: $('#recentList'),
+    recentClear: $('#recentClear'),
     resultLine: $('#resultLine'),
     empty: $('#empty'),
     emptyDesc: $('#emptyDesc'),
@@ -61,6 +66,7 @@
     group: loadView() === 'day',
     layout: loadLayout(),
     favs: loadFavs(),
+    recent: loadRecent(),
     collapsed: loadCollapsed(),
     lastFocus: null,
     openSlug: null
@@ -77,6 +83,17 @@
     try { localStorage.setItem(FAV_KEY, JSON.stringify(state.favs)); } catch (e) {}
   }
   function isFav(slug) { return state.favs.indexOf(slug) !== -1; }
+
+  /* 최근 본 앱 (portfolio:recent:v1) — 2026-12-01 개선 */
+  function loadRecent() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+      return Array.isArray(raw) ? raw.filter(function (s) { return typeof s === 'string'; }).slice(0, RECENT_MAX) : [];
+    } catch (e) { return []; }
+  }
+  function saveRecent() {
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(state.recent)); } catch (e) {}
+  }
 
   function loadView() {
     try { return localStorage.getItem(VIEW_KEY) === 'day' ? 'day' : 'grid'; } catch (e) { return 'grid'; }
@@ -248,6 +265,7 @@
         var hasApp = /#app=/.test(location.hash || '');
         if (hasApp) deepLink();      // 먼저 모달을 열어 두어야 render 의 해시 동기화가 app=을 지우지 않는다
         render();
+        renderRecent();
         if (hasApp) {
           var mm = /#app=([^&]+)/.exec(location.hash || '');
           var cd = mm ? el.grid.querySelector('[data-slug="' + decodeURIComponent(mm[1]) + '"]') : null;
@@ -593,6 +611,32 @@
     toast(open ? fmtDate(day) + ' 그룹을 펼쳤어요' : fmtDate(day) + ' 그룹을 접었어요');
   }
 
+  /* ------------------------------ 최근 본 앱 (2026-12-01 개선) ------------------------------
+     상세를 열어 본 앱을 최대 4개까지 기억해 두고, 목록 위에 바로 다시 열 수 있는 칩으로 보여 준다. */
+  function renderRecent() {
+    if (!el.recent || !el.recentList) return;
+    var list = state.recent.map(findApp).filter(function (a) { return !!a; });
+    if (!list.length) {
+      el.recent.hidden = true;
+      el.recentList.innerHTML = '';
+      return;
+    }
+    el.recent.hidden = false;
+    el.recentList.innerHTML = list.map(function (a) {
+      return '<button type="button" class="recent-chip" data-recent="' + esc(a.slug) + '"' +
+        ' title="' + esc(a.name + ' 상세 보기') + '" aria-label="' + esc(a.name + ' 상세 보기') + '">' +
+        '<span class="rc-ico" aria-hidden="true">' + esc(a.icon || '◈') + '</span>' +
+        '<span class="rc-name">' + esc(a.name) + '</span></button>';
+    }).join('');
+  }
+
+  function pushRecent(slug) {
+    if (!slug) return;
+    state.recent = [slug].concat(state.recent.filter(function (s) { return s !== slug; })).slice(0, RECENT_MAX);
+    saveRecent();
+    renderRecent();
+  }
+
   /* ------------------------------ 모달 ------------------------------ */
   function findApp(slug) {
     for (var i = 0; i < state.apps.length; i++) if (state.apps[i].slug === slug) return state.apps[i];
@@ -605,6 +649,7 @@
     var c = catOf(a.category);
     var accent = a.accent || 'var(--accent)';
 
+    pushRecent(slug);
     state.lastFocus = document.activeElement;
     state.openSlug = slug;
 
@@ -760,6 +805,19 @@
     applyLayout();
     render();
     toast(next === 'grid' ? '그리드로 봅니다 — 아이콘과 이름만' : '리스트로 봅니다 — 소개·태그까지');
+  });
+
+  if (el.recentList) el.recentList.addEventListener('click', function (e) {
+    var chip = e.target.closest('.recent-chip');
+    if (!chip) return;
+    openModal(chip.getAttribute('data-recent'));
+  });
+
+  if (el.recentClear) el.recentClear.addEventListener('click', function () {
+    state.recent = [];
+    saveRecent();
+    renderRecent();
+    toast('최근 본 앱 기록을 지웠어요');
   });
 
   el.favFilter.addEventListener('click', function () {
