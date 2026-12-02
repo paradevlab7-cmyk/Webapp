@@ -101,6 +101,7 @@
   footer a{color:#94a3b1}
   footer code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11.5px}
 </style>
+<script src="./lock.js"></script>
 <script>
   /* 첫 페인트 전에 보기 방식 결정 — 깜빡임 방지 */
   (function () {
@@ -113,15 +114,14 @@
 <body>
 <div class="wrap">
   <div class="topline">
+    <button type="button" class="lock-btn" data-lock-btn aria-label="지금 잠그기" title="지금 잠그기">🔒<span class="lb-txt"> 잠금</span></button>
     <a class="pf-badge" href="./portfolio/">✨ 포트폴리오 보기 <span class="arrow" aria-hidden="true">→</span></a>
     <a class="dash-badge" href="./perks/">🎁 체험단 대시보드 <span class="arrow" aria-hidden="true">→</span></a>
   </div>
   <header>
     <h1>매일 웹앱 3종</h1>
     <p class="sub">설치도 로그인도 없이 브라우저에서 바로 쓰는 웹앱 아카이브입니다. 매일 3개씩 새로 추가됩니다.</p>
-    <div class="chips">
-      <a class="chip" href="#d2026-12-02"><b>30</b>개 앱</a>
-      <a class="chip" href="#d2026-12-02"><b>10</b>일</a>
+    <div class="chips" id="chips">
       <span class="chip">외부 라이브러리 0개</span>
       <span class="chip">기록은 내 브라우저에만</span>
     </div>
@@ -135,247 +135,8 @@
     </div>
   </div>
 
-  <!-- DAYS:START — 새 날짜는 아래 형식으로 이 블록 안에 날짜 내림차순으로 추가 (허브·앱 링크·chip 개수도 함께 갱신) -->
-  <section class="day" id="d2026-12-02">
-    <h2><span class="d">2026-12-02</span><span class="n">D10 · 3개</span></h2>
-    <p class="note">할부·일시불 비교 · 2048 퍼즐 · 냉장고 재고 — 오늘은 "돈의 셈"과 "냉장고 정리".</p>
-    <div class="cards">
-      <a class="card" href="./apps/2026-12-02/installment-calc/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(52,211,153,.16)">💳</div>
-        <h3>할부·일시불 비교 계산기</h3>
-        <p class="tagline">개월 수별 월 납입액·총 수수료와 일시불 할인을 총액으로 비교</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card v" href="./apps/2026-12-02/puzzle-2048/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(167,139,250,.16)">🔢</div>
-        <h3>2048 숫자 퍼즐</h3>
-        <p class="tagline">밀고 합쳐 2048 — 되돌리기·최고 점수·같은 판 다시 시작</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card g" href="./apps/2026-12-02/fridge-tracker/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(163,230,53,.16)">🥬</div>
-        <h3>냉장고 재고·유통기한</h3>
-        <p class="tagline">D-day로 임박·만료를 알려 주고 소비·폐기까지 기록</p>
-        <span class="go">열어보기 →</span>
-      </a>
-    </div>
-  </section>
-  <section class="day" id="d2026-12-01">
-    <h2><span class="d">2026-12-01</span><span class="n">D9 · 3개</span></h2>
-    <p class="note">레시피 양 조절 · 메모리 매칭 · 회의 타임키퍼 — 오늘은 "주방의 셈"과 "회의의 시간".</p>
-    <div class="cards">
-      <a class="card" href="./apps/2026-12-01/recipe-scale/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(251,191,36,.16)">🥣</div>
-        <h3>레시피 양 조절 계산기</h3>
-        <p class="tagline">인분을 바꾸면 재료 양이 다시 계산되고, 단위도 ml·g으로 환산</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card v" href="./apps/2026-12-01/mem-match/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(167,139,250,.16)">🃏</div>
-        <h3>메모리 매칭</h3>
-        <p class="tagline">카드 두 장을 뒤집어 같은 그림 맞히기, 3단계와 최고 기록</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card g" href="./apps/2026-12-01/meeting-clock/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(34,211,238,.16)">⏱️</div>
-        <h3>회의 타임키퍼</h3>
-        <p class="tagline">안건별 남은 시간과 초과를 세고 회의록 요약까지 복사</p>
-        <span class="go">열어보기 →</span>
-      </a>
-    </div>
-  </section>
-  <section class="day" id="d2026-11-30">
-    <h2><span class="d">2026-11-30</span><span class="n">D8 · 3개</span></h2>
-    <p class="note">해외결제 수수료 · 스도쿠 · 독서 기록 — 오늘은 "돈 나가는 계산"과 "채우는 재미".</p>
-    <div class="cards">
-      <a class="card" href="./apps/2026-11-30/fx-fee/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(94,234,212,.16)">💳</div>
-        <h3>해외결제 수수료 계산기</h3>
-        <p class="tagline">외화 결제액·환율·수수료율로 원화 청구액과 카드·현금 비교</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card v" href="./apps/2026-11-30/sudoku/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(167,139,250,.16)">🔢</div>
-        <h3>스도쿠</h3>
-        <p class="tagline">유일해로 만든 퍼즐, 3단계 난이도에 메모·힌트·기록</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card g" href="./apps/2026-11-30/reading-log/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(134,239,172,.16)">📚</div>
-        <h3>독서 기록 대시보드</h3>
-        <p class="tagline">읽은 쪽·연속 독서일·14일 그래프·주간 목표</p>
-        <span class="go">열어보기 →</span>
-      </a>
-    </div>
-  </section>
-  <section class="day" id="d2026-11-29">
-    <h2><span class="d">2026-11-29</span><span class="n">D7 · 3개</span></h2>
-    <p class="note">퇴직금·연차수당 · 지뢰찾기 · 색상 대비 — 오늘은 "돈과 눈"을 챙기는 계산·게임·도구.</p>
-    <div class="cards">
-      <a class="card" href="./apps/2026-11-29/severance-pay/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(52,211,153,.16)">🧾</div>
-        <h3>퇴직금·연차수당 계산기</h3>
-        <p class="tagline">평균임금·통상임금으로 퇴직금과 남은 연차수당 계산</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card v" href="./apps/2026-11-29/minesweeper/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(167,139,250,.16)">💣</div>
-        <h3>지뢰찾기</h3>
-        <p class="tagline">첫 클릭은 안전한 3단계 지뢰찾기</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card g" href="./apps/2026-11-29/contrast-check/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(56,189,248,.16)">🎨</div>
-        <h3>색상 대비 검사기</h3>
-        <p class="tagline">글자·배경 색의 WCAG 대비율과 통과하는 색 제안</p>
-        <span class="go">열어보기 →</span>
-      </a>
-    </div>
-  </section>
-  <section class="day" id="d2026-11-28">
-    <h2><span class="d">2026-11-28</span><span class="n">D6 · 3개</span></h2>
-    <p class="note">실수령액 · 반응속도·기억력 · 마크다운 편집 — 오늘은 매달 확인하는 계산과 매일 쓰는 도구.</p>
-    <div class="cards">
-      <a class="card" href="./apps/2026-11-28/salary-net/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(94,234,212,.16)">💰</div>
-        <h3>연봉 실수령액 계산기</h3>
-        <p class="tagline">4대보험·소득세 빼고 통장에 들어오는 월 급여</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card v" href="./apps/2026-11-28/brain-bench/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(196,181,253,.16)">⚡</div>
-        <h3>반응속도·기억력 테스트</h3>
-        <p class="tagline">초록불 반응속도와 3×3 순서 기억으로 두뇌 점검</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card g" href="./apps/2026-11-28/md-studio/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(240,171,252,.16)">📝</div>
-        <h3>마크다운 스튜디오</h3>
-        <p class="tagline">왼쪽에 마크다운을 쓰면 오른쪽에 바로 문서로</p>
-        <span class="go">열어보기 →</span>
-      </a>
-    </div>
-  </section>
-  <section class="day" id="d2026-11-27">
-    <h2><span class="d">2026-11-27</span><span class="n">D5 · 3개</span></h2>
-    <p class="note">단위 환산 · 숫자 야구 · 할 일 매트릭스 — 오늘은 매일 꺼내 쓰는 변환·게임·정리 도구.</p>
-    <div class="cards">
-      <a class="card" href="./apps/2026-11-27/unit-convert/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(125,211,252,.16)">📐</div>
-        <h3>만능 단위 변환기</h3>
-        <p class="tagline">평·근·화씨까지 값 하나로 모든 단위 환산</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card v" href="./apps/2026-11-27/num-baseball/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(255,171,115,.16)">⚾</div>
-        <h3>숫자 야구 챌린지</h3>
-        <p class="tagline">스트라이크·볼 힌트로 1~9 숫자 맞히기</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card g" href="./apps/2026-11-27/eisenhower/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(182,227,107,.16)">🗂️</div>
-        <h3>아이젠하워 할 일 매트릭스</h3>
-        <p class="tagline">중요·긴급으로 나눠 오늘 할 일 정리</p>
-        <span class="go">열어보기 →</span>
-      </a>
-    </div>
-  </section>
-  <section class="day" id="d2026-11-26">
-    <h2><span class="d">2026-11-26</span><span class="n">D4 · 3개</span></h2>
-    <p class="note">전기요금 명세 · 성향 테스트 · 글자수 세기 — 오늘은 "매달·매번 확인하는" 계산과 도구.</p>
-    <div class="cards">
-      <a class="card" href="./apps/2026-11-26/power-bill/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(255,209,102,.16)">⚡</div>
-        <h3>전기요금 누진제 계산기</h3>
-        <p class="tagline">기본요금부터 부가세·기금까지 요금 명세로 계산</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card v" href="./apps/2026-11-26/balance-pick/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(183,156,255,.16)">⚖️</div>
-        <h3>밸런스 성향 테스트</h3>
-        <p class="tagline">둘 중 하나만 고르는 16문항, 4축 16유형</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card g" href="./apps/2026-11-26/char-count/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(94,233,166,.16)">🔤</div>
-        <h3>글자수·바이트 카운터</h3>
-        <p class="tagline">공백 포함·제외 · 한글 2byte · 원고지까지</p>
-        <span class="go">열어보기 →</span>
-      </a>
-    </div>
-  </section>
-  <section class="day" id="d2026-11-25">
-    <h2><span class="d">2026-11-25</span><span class="n">D3 · 3개</span></h2>
-    <p class="note">대출 상환 비교 · 타자 연습 · 이미지 도구 — 오늘은 "직접 쓰는" 실용 3종.</p>
-    <div class="cards">
-      <a class="card" href="./apps/2026-11-25/loan-compare/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(97,168,255,.16)">🏦</div>
-        <h3>대출 상환 비교 계산기</h3>
-        <p class="tagline">세 가지 상환 방식과 중도상환 효과를 한 번에</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card v" href="./apps/2026-11-25/type-race/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(177,155,255,.16)">📝</div>
-        <h3>타자 속도 챌린지</h3>
-        <p class="tagline">한국어·영문 타수와 정확도를 재는 15초·30초·60초</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card g" href="./apps/2026-11-25/img-resize/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(255,184,107,.16)">🖼️</div>
-        <h3>이미지 리사이즈·압축</h3>
-        <p class="tagline">브라우저에서만 줄이고 JPEG·PNG·WebP로 변환</p>
-        <span class="go">열어보기 →</span>
-      </a>
-    </div>
-  </section>
-  <section class="day" id="d2026-11-24">
-    <h2><span class="d">2026-11-24</span><span class="n">D2 · 3개</span></h2>
-    <p class="note">모임 정산 · 초성 퀴즈 · 집중 타이머 — 매일 쓰는 도구 위주로.</p>
-    <div class="cards">
-      <a class="card" href="./apps/2026-11-24/split-bill/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(94,233,166,.14)">🧾</div>
-        <h3>N빵 정산기</h3>
-        <p class="tagline">항목마다 참여자가 달라도 최소 송금으로 정산</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card v" href="./apps/2026-11-24/chosung-quiz/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(169,155,255,.16)">ㄱ</div>
-        <h3>초성 퀴즈</h3>
-        <p class="tagline">속담·사자성어를 초성만 보고 맞히기</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card g" href="./apps/2026-11-24/focus-pomodoro/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(255,184,107,.16)">⏳</div>
-        <h3>집중 타이머</h3>
-        <p class="tagline">25분 집중 · 백색소음 · 집중 시간 기록</p>
-        <span class="go">열어보기 →</span>
-      </a>
-    </div>
-  </section>
-  <section class="day" id="d2026-11-23">
-    <h2><span class="d">2026-11-23</span><span class="n">D1 · 3개</span></h2>
-    <p class="note">계산기 · 두뇌게임 · 생활금융 — 첫 배포분.</p>
-    <div class="cards">
-      <a class="card" href="./apps/2026-11-23/calorie-coach/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(94,233,166,.14)">🥗</div>
-        <h3>칼로리 코치</h3>
-        <p class="tagline">하루 목표 kcal·단백질 계산 + 식단 기록</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card v" href="./apps/2026-11-23/rps-mind/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(139,123,255,.16)">🧠</div>
-        <h3>패턴 읽는 AI</h3>
-        <p class="tagline">내 습관을 학습하는 AI와 가위바위보</p>
-        <span class="go">열어보기 →</span>
-      </a>
-      <a class="card g" href="./apps/2026-11-23/subs-dashboard/" target="_blank" rel="noopener">
-        <div class="ico" style="background:rgba(43,143,101,.18)">💸</div>
-        <h3>구독 지옥 대시보드</h3>
-        <p class="tagline">흩어진 구독료를 한 장에, 월·연 환산</p>
-        <span class="go">열어보기 →</span>
-      </a>
-    </div>
-  </section>
+  <!-- DAYS:START — 날짜별 목록은 hub.enc.json 을 복호화해 이 컨테이너에 그린다(평문 마스터는 워크스페이스) -->
+  <div id="days"></div>
   <!-- DAYS:END -->
 
   <footer>
@@ -408,6 +169,79 @@
       document.documentElement.dataset.layout = v;
       paint(v);
     });
+  })();
+</script>
+<script>
+  /* ---- 잠금 해제 후 hub.enc.json 의 날짜별 앱 목록을 그린다 ---- */
+  (function () {
+    var days = document.getElementById('days');
+    var chips = document.getElementById('chips');
+
+    function el(tag, cls, text) {
+      var n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    }
+
+    function render(data) {
+      var list = Array.isArray(data && data.days) ? data.days : [];
+      var total = 0;
+      var frag = document.createDocumentFragment();
+      list.forEach(function (day) {
+        var apps = Array.isArray(day.apps) ? day.apps : [];
+        total += apps.length;
+        var sec = el('section', 'day');
+        sec.id = 'd' + day.date;
+        var h2 = el('h2');
+        h2.appendChild(el('span', 'd', day.date));
+        if (day.badge) h2.appendChild(el('span', 'n', day.badge));
+        sec.appendChild(h2);
+        if (day.note) sec.appendChild(el('p', 'note', day.note));
+        var cards = el('div', 'cards');
+        apps.forEach(function (a) {
+          var card = el('a', 'card' + (a.variant ? ' ' + a.variant : ''));
+          card.href = a.href;
+          card.target = '_blank';
+          card.rel = 'noopener';
+          var ico = el('div', 'ico', a.icon || '•');
+          if (a.style) ico.setAttribute('style', a.style);
+          card.appendChild(ico);
+          card.appendChild(el('h3', null, a.name));
+          card.appendChild(el('p', 'tagline', a.tagline || ''));
+          card.appendChild(el('span', 'go', '열어보기 →'));
+          cards.appendChild(card);
+        });
+        sec.appendChild(cards);
+        frag.appendChild(sec);
+      });
+      days.innerHTML = '';
+      days.appendChild(frag);
+
+      if (chips) {
+        var first = list.length ? '#' + 'd' + list[0].date : '#';
+        var c1 = el('a', 'chip'); c1.href = first;
+        c1.appendChild(el('b', null, String(total))); c1.appendChild(document.createTextNode('개 앱'));
+        var c2 = el('a', 'chip'); c2.href = first;
+        c2.appendChild(el('b', null, String(list.length))); c2.appendChild(document.createTextNode('일'));
+        chips.insertBefore(c2, chips.firstChild);
+        chips.insertBefore(c1, chips.firstChild);
+      }
+      document.documentElement.setAttribute('data-hub-ready', '1');
+
+      if (location.hash && /^#d\d{4}-\d{2}-\d{2}$/.test(location.hash)) {
+        var t = document.getElementById(location.hash.slice(1));
+        if (t) t.scrollIntoView({ block: 'start' });
+      } else {
+        window.scrollTo(0, 0);
+      }
+    }
+
+    WebappLock.unlock({
+      enc: './hub.enc.json',
+      title: '매일 웹앱 3종',
+      subtitle: '숫자 비밀번호를 입력하면 날짜별 앱 목록이 열립니다.'
+    }).then(render).catch(function () { /* 잠금 화면이 사유를 안내한다 */ });
   })();
 </script>
 </body>

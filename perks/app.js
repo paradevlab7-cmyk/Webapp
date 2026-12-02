@@ -1,5 +1,5 @@
 /* 체험단·설문 누적 대시보드 — app.js
-   데이터: ./data.json (유일한 소스) · 사용자 기록: localStorage
+   데이터: ./data.enc.json (PIN 으로 복호화) · 사용자 기록: localStorage
    외부 라이브러리 없음. */
 (function () {
   "use strict";
@@ -594,11 +594,11 @@
     });
     bind();
 
-    fetch("./data.json", { cache: "no-cache" })
-      .then(function (r) {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
-      })
+    WebappLock.unlock({
+      enc: "./data.enc.json",
+      title: "체험단·설문 누적 대시보드",
+      subtitle: "숫자 비밀번호를 입력하면 누적 내역이 열립니다."
+    })
       .then(function (d) {
         state.data = d;
         state.items = (d.items || []).map(function (it) {
@@ -612,7 +612,7 @@
       })
       .catch(function (err) {
         $("#subline").textContent = "데이터를 불러오지 못했습니다 (" + err.message + ")";
-        $("#list").innerHTML = '<div class="empty"><b>data.json 을 불러오지 못했습니다</b>파일 경로를 확인해 주세요.</div>';
+        $("#list").innerHTML = '<div class="empty"><b>암호화된 데이터(data.enc.json)를 열지 못했습니다</b>비밀번호를 다시 확인해 주세요.</div>';
       });
   }
 

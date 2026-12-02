@@ -1,6 +1,6 @@
 /* ==========================================================================
    매일 만드는 웹앱 — 포트폴리오 (app.js)
-   데이터: apps.json · 저장: localStorage · 외부 라이브러리 0
+   데이터: apps.enc.json (PIN 으로 복호화) · 저장: localStorage · 외부 라이브러리 0
    ========================================================================== */
 (function () {
   'use strict';
@@ -244,12 +244,11 @@
   /* ------------------------------ 데이터 ------------------------------ */
   function load() {
     el.grid.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
-    var url = 'apps.json';
-    fetch(url, { cache: 'no-cache' })
-      .then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      })
+    WebappLock.unlock({
+      enc: 'apps.enc.json',
+      title: '매일 만드는 웹앱 — 포트폴리오',
+      subtitle: '숫자 비밀번호를 입력하면 앱 목록이 열립니다.'
+    })
       .then(function (data) {
         state.meta = data.meta || {};
         state.categories = Array.isArray(data.categories) ? data.categories : [];
