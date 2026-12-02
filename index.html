@@ -15,7 +15,15 @@
       radial-gradient(900px 480px at 100% 0%,rgba(139,123,255,.15),transparent 58%),linear-gradient(180deg,#0d1117,#0a0e13);
     -webkit-font-smoothing:antialiased;line-height:1.6}
   .wrap{max-width:920px;margin:0 auto;padding:46px 18px 70px}
-  .topline{display:flex;justify-content:flex-end;margin-bottom:22px}
+  .topline{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+  a.dash-badge{display:inline-flex;align-items:center;gap:8px;text-decoration:none;
+    background:linear-gradient(120deg,rgba(139,123,255,.16),rgba(94,233,166,.14));
+    border:1px solid rgba(155,140,255,.38);border-radius:999px;padding:8px 15px;
+    font-size:13px;font-weight:800;color:#e6e2ff;letter-spacing:-.2px;
+    box-shadow:0 12px 28px -22px #9b8cff;transition:transform .16s,border-color .16s,box-shadow .2s}
+  a.dash-badge:hover{transform:translateY(-2px);border-color:rgba(155,140,255,.7);box-shadow:0 18px 34px -22px #9b8cff}
+  a.dash-badge .arrow{transition:transform .18s;color:#c9c0ff}
+  a.dash-badge:hover .arrow{transform:translateX(3px)}
   a.pf-badge{display:inline-flex;align-items:center;gap:8px;text-decoration:none;
     background:linear-gradient(120deg,rgba(94,233,166,.16),rgba(139,123,255,.18));
     border:1px solid rgba(94,233,166,.35);border-radius:999px;padding:8px 15px;
@@ -106,6 +114,7 @@
 <div class="wrap">
   <div class="topline">
     <a class="pf-badge" href="./portfolio/">✨ 포트폴리오 보기 <span class="arrow" aria-hidden="true">→</span></a>
+    <a class="dash-badge" href="./perks/">🎁 체험단 대시보드 <span class="arrow" aria-hidden="true">→</span></a>
   </div>
   <header>
     <h1>매일 웹앱 3종</h1>

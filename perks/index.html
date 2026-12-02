@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0f14">
+<title>체험단·설문 누적 대시보드</title>
+<meta name="description" content="지금까지 신청한 체험단·설문·카드 무TM 이벤트의 참여·당첨·결과대기·미참여 내역을 한 화면에서 관리하는 대시보드.">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a class="back" href="../index.html">← 웹앱 아카이브</a>
+    <div class="top-actions">
+      <div class="seg" role="group" aria-label="보기 방식">
+        <button type="button" data-view="list" aria-pressed="true">☰ 리스트</button>
+        <button type="button" data-view="grid" aria-pressed="false">▦ 카드</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="다크·라이트 테마 전환" title="테마 전환">☀️</button>
+    </div>
+  </div>
+
+  <header>
+    <h1>체험단·설문 누적 대시보드</h1>
+    <p class="sub" id="subline">불러오는 중…</p>
+  </header>
+
+  <section class="kpi" id="kpi" aria-label="누적 지표"></section>
+
+  <section class="ratio" aria-label="전체 비율">
+    <div class="ratio-bar" id="ratioBar" role="img" aria-label="참여·미참여 비율"></div>
+    <div class="ratio-legend" id="ratioLegend"></div>
+  </section>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="내역 구분"></nav>
+
+  <div class="toolbar" role="group" aria-label="필터와 검색">
+    <div class="group">
+      <p class="glabel">카테고리</p>
+      <div class="chips" id="catChips" role="group" aria-label="카테고리 필터"></div>
+    </div>
+    <div class="group">
+      <p class="glabel">미참여 사유</p>
+      <div class="chips" id="reasonChips" role="group" aria-label="미참여 사유 필터"></div>
+    </div>
+    <div class="controls">
+      <label class="search">
+        <span class="ic" aria-hidden="true">🔍</span>
+        <input type="search" id="q" placeholder="제목·기관·경품·메모 검색" aria-label="검색" autocomplete="off">
+      </label>
+      <label class="switch" title="마감일이 지난 미참여 건을 목록에서 숨깁니다">
+        <input type="checkbox" id="hideClosed" checked>
+        <span>마감 제외</span>
+      </label>
+      <select class="sort" id="sort" aria-label="정렬">
+        <option value="recent">최신순</option>
+        <option value="deadline">마감임박순</option>
+        <option value="announce">발표일순</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="meta-line">
+    <span id="resultCount" aria-live="polite"></span>
+    <span id="activeFilters"></span>
+  </div>
+
+  <div id="list" class="cards"></div>
+  <button type="button" class="more" id="moreBtn" hidden>더 보기</button>
+
+  <footer>
+    <div class="foot-actions">
+      <button type="button" class="btn primary" id="exportBtn">⬇ 결과 기록 백업(JSON)</button>
+      <button type="button" class="btn" id="importBtn">⬆ 백업 가져오기</button>
+      <input type="file" id="importFile" accept="application/json,.json" class="sr-only">
+    </div>
+    <p id="footNote"></p>
+  </footer>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <button type="button" class="modal-backdrop" id="modalBackdrop" aria-label="닫기"></button>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="modalCard">
+    <div class="modal-head">
+      <h2 id="mTitle">상세</h2>
+      <button type="button" class="close" id="modalClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-meta" id="mMeta"></div>
+    <dl class="dl" id="mDetails"></dl>
+    <div class="mark-box" id="markBox">
+      <h3>당첨·후기 기록 (내 기기에만 저장)</h3>
+      <div class="mark-btns" id="markBtns" role="group" aria-label="결과 기록">
+        <button type="button" data-mark="won">🏆 당첨</button>
+        <button type="button" data-mark="lost">미당첨</button>
+        <button type="button" data-mark="reviewed">📝 후기완료</button>
+        <button type="button" data-mark="clear">기록 지우기</button>
+      </div>
+      <div class="mark-memo">
+        <input type="text" id="memo" placeholder="한 줄 메모 (예: 문자로 당첨 안내 12/4)" aria-label="한 줄 메모">
+        <button type="button" id="memoSave">메모 저장</button>
+      </div>
+      <p class="mark-hint">기록은 이 브라우저에만 저장됩니다. 백업 파일로 다른 기기에 옮길 수 있습니다.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="./app.js"></script>
+</body>
+</html>
