@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11130f">
+<title>냉장고 재고·유통기한 관리 — D-day로 버리기 전에</title>
+<meta name="description" content="냉장고·냉동실·팬트리에 있는 식재료를 등록하면 유통기한 D-day를 자동으로 세어 임박·만료를 표시합니다. 임박한 것부터 정렬하고, 먹거나 버린 것을 기록해 이번 달 소비·폐기까지 볼 수 있는 주방 재고 관리 도구.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#11130f; --card:#1a1d15; --card2:#15180f; --line:rgba(255,255,255,.10);
+    --txt:#f2f6e9; --dim:#a6b09a; --mid:#d3dcc6;
+    --a:#a3e635; --a2:#34d399; --warn:#fbbf24; --bad:#fb7185; --ok:#86efac;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(820px 420px at 4% -12%,rgba(163,230,53,.13),transparent 62%),
+      radial-gradient(760px 440px at 100% 0%,rgba(52,211,153,.10),transparent 60%),
+      linear-gradient(180deg,#11130f,#0a0c08);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:26px 16px 64px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  a.back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  a.back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .badge{font-size:11.5px;font-weight:800;letter-spacing:.04em;color:#1a2606;
+    background:linear-gradient(120deg,#a3e635,#34d399);border:1px solid rgba(163,230,53,.5);border-radius:999px;padding:5px 11px}
+  h1{font-size:clamp(24px,4.6vw,34px);letter-spacing:-.9px;margin:6px 0 7px}
+  h1 em{font-style:normal;color:var(--a)}
+  .lede{color:var(--dim);font-size:13.5px;margin:0 0 20px;max-width:80ch}
+
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:16px}
+  .stat{background:linear-gradient(180deg,#1a1d15,#14170f);border:1px solid var(--line);border-radius:14px;padding:10px 11px}
+  .stat .k{display:block;font-size:10.5px;font-weight:800;letter-spacing:.03em;color:#93a087}
+  .stat .v{display:block;font-size:20px;font-weight:900;letter-spacing:-.6px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .stat .s{display:block;font-size:10.5px;color:#7f8c74;margin-top:1px}
+  .stat.bad .v{color:var(--bad)} .stat.warn .v{color:var(--warn)} .stat.ok .v{color:var(--ok)}
+
+  .card{background:linear-gradient(180deg,#1a1d15,#15180f);border:1px solid var(--line);border-radius:18px;padding:15px}
+  .card+.card{margin-top:14px}
+  .card>h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#93a087;margin:0 0 12px;font-weight:800}
+
+  .form{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+  .form .f{display:grid;gap:4px;min-width:0}
+  .form label{font-size:10.5px;font-weight:800;letter-spacing:.03em;color:#93a087}
+  .form input,.form select{font:inherit;font-size:13px;font-weight:700;color:var(--txt);background:#0e100b;
+    border:1px solid var(--line);border-radius:10px;padding:9px 10px;outline:none;width:100%;min-width:0;-webkit-appearance:none;appearance:none}
+  .form input:focus,.form select:focus{box-shadow:inset 0 0 0 2px rgba(163,230,53,.35)}
+  .form input[type="date"]{color-scheme:dark}
+  .form .add{appearance:none;font:inherit;font-size:13px;font-weight:900;border:0;border-radius:10px;padding:10px 16px;
+    cursor:pointer;color:#1a2606;background:linear-gradient(120deg,#a3e635,#34d399);white-space:nowrap}
+  .form .add:hover{filter:brightness(1.06)}
+
+  .ctrls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:13px}
+  .search{display:flex;align-items:center;gap:7px;flex:1 1 190px;min-width:0;background:#0e100b;
+    border:1px solid var(--line);border-radius:11px;padding:0 10px}
+  .search input{flex:1 1 0;width:0;min-width:0;font:inherit;font-size:13px;color:var(--txt);background:transparent;
+    border:0;padding:9px 0;outline:none}
+  .search .ic{color:#7f8c74;font-size:13px;flex:none}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{appearance:none;font:inherit;font-size:11.5px;font-weight:800;color:var(--mid);
+    background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:999px;padding:6px 11px;cursor:pointer}
+  .chip:hover{border-color:rgba(163,230,53,.45);color:var(--txt)}
+  .chip[aria-pressed="true"]{background:rgba(163,230,53,.16);border-color:rgba(163,230,53,.55);color:#e9ffc4}
+  .tools{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+  .tools button{appearance:none;font:inherit;font-size:11.5px;font-weight:800;color:#b8c2ac;background:transparent;
+    border:1px solid var(--line);border-radius:999px;padding:6px 11px;cursor:pointer}
+  .tools button:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+
+  .list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+  .item{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:11px;align-items:center;
+    background:#14170f;border:1px solid var(--line);border-radius:13px;padding:10px 12px}
+  .item[data-badge="expired"]{border-color:rgba(251,113,133,.4);background:linear-gradient(90deg,rgba(251,113,133,.09),rgba(20,23,15,.9))}
+  .item[data-badge="soon"]{border-color:rgba(251,191,36,.35);background:linear-gradient(90deg,rgba(251,191,36,.07),rgba(20,23,15,.9))}
+  .dot{width:9px;height:9px;border-radius:50%;flex:none;background:#4b5544}
+  .item[data-badge="expired"] .dot{background:var(--bad);box-shadow:0 0 10px rgba(251,113,133,.7)}
+  .item[data-badge="soon"] .dot{background:var(--warn);box-shadow:0 0 10px rgba(251,191,36,.6)}
+  .item[data-badge="ok"] .dot{background:var(--ok)}
+  .main{min-width:0}
+  .nm{display:block;font-size:14.5px;font-weight:900;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:#93a087;margin-top:2px}
+  .pill{font-size:10.5px;font-weight:800;border-radius:999px;padding:1px 7px;border:1px solid var(--line);color:#b8c2ac}
+  .pill.fridge{color:#a5f3fc;border-color:rgba(34,211,238,.35);background:rgba(34,211,238,.08)}
+  .pill.freezer{color:#bfdbfe;border-color:rgba(96,165,250,.35);background:rgba(96,165,250,.08)}
+  .pill.room{color:#fde68a;border-color:rgba(251,191,36,.32);background:rgba(251,191,36,.07)}
+  .exp{text-align:right;flex:none}
+  .dday{display:block;font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+  .item[data-badge="expired"] .dday{color:#fda4af}
+  .item[data-badge="soon"] .dday{color:#fcd34d}
+  .item[data-badge="ok"] .dday{color:#bef264}
+  .exp .d{display:block;font-size:10.5px;color:#7f8c74;font-variant-numeric:tabular-nums}
+  .ops{display:flex;gap:5px;flex:none}
+  .ops button{appearance:none;font:inherit;font-size:11px;font-weight:800;border-radius:9px;padding:6px 9px;cursor:pointer;
+    border:1px solid var(--line);background:rgba(255,255,255,.04);color:#c6d0ba;white-space:nowrap}
+  .ops button.c:hover{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.12);color:#d1fae5}
+  .ops button.w:hover{border-color:rgba(251,113,133,.5);background:rgba(251,113,133,.12);color:#ffe4e6}
+
+  .empty{padding:26px 10px;text-align:center;color:#93a087;font-size:13px}
+  .empty .big{font-size:26px;display:block;margin-bottom:6px}
+  .footline{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;
+    margin-top:12px;font-size:11.5px;color:#7f8c74}
+  .footline .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .footline button{appearance:none;font:inherit;font-size:11.5px;font-weight:800;color:#b8c2ac;background:transparent;
+    border:1px solid var(--line);border-radius:999px;padding:6px 11px;cursor:pointer}
+  .footline button:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+
+  .tips{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:12px;color:#b8c2ac;line-height:1.65}
+  .tips li{padding-left:17px;position:relative}
+  .tips li:before{content:"·";position:absolute;left:6px;top:-2px;color:var(--a);font-weight:900;font-size:15px}
+
+  footer{margin-top:24px;text-align:center;color:#77836c;font-size:11.5px;line-height:1.9}
+  footer a{color:#a6b09a}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);opacity:0;pointer-events:none;
+    background:#f4ffe4;color:#1a2606;font-size:12.5px;font-weight:800;border-radius:999px;padding:9px 16px;
+    transition:opacity .18s,transform .18s;z-index:60;max-width:88vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media(max-width:820px){
+    .form{grid-template-columns:minmax(0,1fr) minmax(0,.6fr) minmax(0,.9fr) minmax(0,1fr)}
+    .form .add{grid-column:1/-1}
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media(max-width:520px){
+    .item{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"dot main exp" "ops ops ops";gap:8px}
+    .dot{grid-area:dot;align-self:center}
+    .main{grid-area:main}
+    .exp{grid-area:exp}
+    .ops{grid-area:ops;justify-content:flex-end}
+    .form{grid-template-columns:1fr 1fr}
+    .form .f.name{grid-column:1/-1}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <span class="badge">D10 · 일상 도구</span>
+  </div>
+
+  <h1>냉장고, <em>버리기 전에</em> 먹기</h1>
+  <p class="lede">냉장·냉동·실온에 있는 식재료를 등록하면 유통기한까지 남은 날(D-day)을 자동으로 세어 임박한 것부터 보여 줍니다. 먹은 것과 버린 것을 기록해 이번 달 소비·폐기까지 한눈에 확인하세요.</p>
+
+  <section class="stats" aria-label="재고 요약">
+    <div class="stat"><span class="k">재고 품목</span><span class="v" id="stTotal">0</span><span class="s" id="stTotalSub">등록된 식재료</span></div>
+    <div class="stat bad"><span class="k">만료</span><span class="v" id="stExpired">0</span><span class="s">유통기한 지남</span></div>
+    <div class="stat warn"><span class="k">임박</span><span class="v" id="stSoon">0</span><span class="s">D-3 이내</span></div>
+    <div class="stat ok"><span class="k">이번 달 소비·폐기</span><span class="v" id="stMonth">0·0</span><span class="s" id="stMonthSub">먹음 · 버림</span></div>
+  </section>
+
+  <section class="card" aria-label="식재료 추가">
+    <h2>식재료 넣기</h2>
+    <div class="form">
+      <div class="f name"><label for="nName">이름</label><input id="nName" type="text" placeholder="예: 두부" autocomplete="off" maxlength="24"></div>
+      <div class="f"><label for="nQty">수량</label><input id="nQty" type="number" inputmode="decimal" min="0.1" step="0.1" value="1"></div>
+      <div class="f"><label for="nUnit">단위</label><select id="nUnit"></select></div>
+      <div class="f"><label for="nStore">보관</label><select id="nStore"></select></div>
+      <div class="f"><label for="nExp">유통기한</label><input id="nExp" type="date"></div>
+      <button class="add" id="addBtn" type="button">추가</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="재고 목록">
+    <h2>냉장고 안</h2>
+    <div class="ctrls">
+      <div class="search">
+        <span class="ic" aria-hidden="true">⌕</span>
+        <input id="q" type="search" placeholder="이름으로 찾기" aria-label="식재료 검색" autocomplete="off">
+      </div>
+      <div class="chips" id="filters" role="group" aria-label="필터">
+        <button class="chip" type="button" data-f="all" aria-pressed="true">전체</button>
+        <button class="chip" type="button" data-f="soon">임박</button>
+        <button class="chip" type="button" data-f="expired">만료</button>
+        <button class="chip" type="button" data-f="fridge">냉장</button>
+        <button class="chip" type="button" data-f="freezer">냉동</button>
+        <button class="chip" type="button" data-f="room">실온</button>
+      </div>
+      <div class="tools">
+        <button id="demoBtn" type="button">예시 채우기</button>
+        <button id="clearBtn" type="button">전체 비우기</button>
+      </div>
+    </div>
+
+    <ul class="list" id="list"></ul>
+    <div class="empty" id="empty" hidden>
+      <span class="big" aria-hidden="true">🧺</span>
+      <span id="emptyTxt">아직 등록한 식재료가 없어요.</span>
+    </div>
+
+    <div class="footline">
+      <span id="line">–</span>
+      <span class="acts">
+        <button id="copyJson" type="button">JSON 복사</button>
+        <button id="copySum" type="button">요약 복사</button>
+      </span>
+    </div>
+  </section>
+
+  <section class="card" aria-label="사용 안내">
+    <h2>이렇게 쓰면 좋아요</h2>
+    <ul class="tips">
+      <li><b>D-day</b>는 오늘을 기준으로 유통기한까지 남은 날입니다. 0일이면 오늘까지, 음수면 지난 날수만큼 <b>만료</b>로 표시합니다.</li>
+      <li><b>임박</b>은 3일 이내(오늘 포함) 남은 품목입니다. 임박한 것부터 위에 정렬됩니다.</li>
+      <li>먹은 것은 <b>소비</b>, 상해서 버린 것은 <b>폐기</b>로 기록하면 이번 달 숫자에 반영됩니다.</li>
+      <li>모든 기록은 이 브라우저에만 저장되고 서버로 보내지 않습니다. 다른 기기와는 자동으로 동기화되지 않습니다.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>설치·로그인 없이 브라우저에서 바로. 기록은 이 기기에만 저장됩니다.</p>
+    <p><a href="../../">← 매일 만드는 웹앱 아카이브</a></p>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  var KEY = 'fridge:v1';
+  var UNITS = ['개', '팩', '봉지', '모', '통', '병', 'g', 'ml'];
+  var STORES = [
+    { id: 'fridge', label: '냉장' },
+    { id: 'freezer', label: '냉동' },
+    { id: 'room', label: '실온' }
+  ];
+  var SOON_DAYS = 3;
+
+  var S = {
+    items: [],
+    log: [],
+    nextId: 1,
+    filter: 'all',
+    query: '',
+    today: null   // 'YYYY-MM-DD' — 비어 있으면 오늘 날짜
+  };
+
+  var $ = function(sel){ return document.querySelector(sel); };
+  var el = {
+    stTotal: $('#stTotal'), stTotalSub: $('#stTotalSub'),
+    stExpired: $('#stExpired'), stSoon: $('#stSoon'),
+    stMonth: $('#stMonth'), stMonthSub: $('#stMonthSub'),
+    nName: $('#nName'), nQty: $('#nQty'), nUnit: $('#nUnit'), nStore: $('#nStore'), nExp: $('#nExp'),
+    addBtn: $('#addBtn'), q: $('#q'), filters: $('#filters'), list: $('#list'),
+    empty: $('#empty'), emptyTxt: $('#emptyTxt'), line: $('#line'),
+    demoBtn: $('#demoBtn'), clearBtn: $('#clearBtn'), copyJson: $('#copyJson'), copySum: $('#copySum'),
+    toast: $('#toast')
+  };
+  var toastTimer = null;
+
+  function say(msg){
+    if (!el.toast) return;
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.toast.classList.remove('show'); }, 1900);
+  }
+
+  /* ================= 날짜 ================= */
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function toISO(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function todayStr(){
+    if (S.today) return S.today;
+    return toISO(new Date());
+  }
+  function parseISO(iso){
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    if (!m) return null;
+    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+  /** 유통기한까지 남은 날 (음수 = 지난 날) */
+  function dday(exp, base){
+    var t = parseISO(base || todayStr());
+    var e = parseISO(exp);
+    if (t == null || e == null) return null;
+    return Math.round((e - t) / 86400000);
+  }
+  function badgeOf(exp, base){
+    var d = dday(exp, base);
+    if (d == null) return 'ok';
+    if (d < 0) return 'expired';
+    if (d <= SOON_DAYS) return 'soon';
+    return 'ok';
+  }
+  function ddayText(exp, base){
+    var d = dday(exp, base);
+    if (d == null) return '–';
+    if (d < 0) return 'D+' + Math.abs(d);
+    if (d === 0) return 'D-DAY';
+    return 'D-' + d;
+  }
+  function shortDate(iso){
+    var m = /^\d{4}-(\d{2})-(\d{2})$/.exec(iso || '');
+    return m ? m[1] + '.' + m[2] : '–';
+  }
+  function addDays(days, base){
+    var t = parseISO(base || todayStr());
+    var d = new Date(t + days * 86400000);
+    return toISO(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  }
+
+  /* ================= 목록·통계 ================= */
+  function storeLabel(id){
+    for (var i = 0; i < STORES.length; i++) if (STORES[i].id === id) return STORES[i].label;
+    return id;
+  }
+
+  /** 필터·검색을 적용하고 유통기한이 가까운 순으로 정렬한다. */
+  function visible(){
+    var base = todayStr();
+    var q = S.query.trim().toLowerCase();
+    var list = S.items.filter(function(it){
+      if (q && it.name.toLowerCase().indexOf(q) < 0) return false;
+      var b = badgeOf(it.exp, base);
+      if (S.filter === 'expired') return b === 'expired';
+      if (S.filter === 'soon') return b === 'soon';
+      if (S.filter === 'fridge' || S.filter === 'freezer' || S.filter === 'room') return it.store === S.filter;
+      return true;
+    });
+    list.sort(function(a, b){
+      var da = dday(a.exp, base), db = dday(b.exp, base);
+      if (da !== db) return da - db;
+      return a.name.localeCompare(b.name, 'ko');
+    });
+    return list;
+  }
+
+  function stats(){
+    var base = todayStr();
+    var expired = 0, soon = 0;
+    S.items.forEach(function(it){
+      var b = badgeOf(it.exp, base);
+      if (b === 'expired') expired++;
+      else if (b === 'soon') soon++;
+    });
+    var month = base.slice(0, 7);
+    var consumed = 0, discarded = 0;
+    S.log.forEach(function(l){
+      if (String(l.date || '').slice(0, 7) !== month) return;
+      if (l.type === 'consumed') consumed++;
+      else if (l.type === 'discarded') discarded++;
+    });
+    return {
+      total: S.items.length, expired: expired, soon: soon, ok: S.items.length - expired - soon,
+      consumed: consumed, discarded: discarded, month: month
+    };
+  }
+
+  /* ================= 그리기 ================= */
+  function paintStats(){
+    var s = stats();
+    el.stTotal.textContent = s.total;
+    el.stTotalSub.textContent = s.total ? '임박·만료 포함' : '등록된 식재료';
+    el.stExpired.textContent = s.expired;
+    el.stSoon.textContent = s.soon;
+    el.stMonth.textContent = s.consumed + '·' + s.discarded;
+    el.stMonthSub.textContent = s.consumed + '개 먹음 · ' + s.discarded + '개 버림';
+  }
+
+  function paintList(){
+    var base = todayStr();
+    var list = visible();
+    el.list.innerHTML = list.map(function(it){
+      var b = badgeOf(it.exp, base);
+      return '<li class="item" data-id="' + it.id + '" data-badge="' + b + '">' +
+        '<span class="dot" aria-hidden="true"></span>' +
+        '<div class="main">' +
+          '<b class="nm">' + esc(it.name) + '</b>' +
+          '<span class="meta">' +
+            '<span class="pill ' + it.store + '">' + storeLabel(it.store) + '</span>' +
+            '<span>' + fmtQty(it.qty) + ' ' + esc(it.unit) + '</span>' +
+            '<span>· ' + statusWord(b) + '</span>' +
+          '</span>' +
+        '</div>' +
+        '<div class="exp"><span class="dday">' + ddayText(it.exp, base) + '</span>' +
+          '<span class="d">' + shortDate(it.exp) + '</span></div>' +
+        '<div class="ops">' +
+          '<button class="c" type="button" data-act="consume">소비</button>' +
+          '<button class="w" type="button" data-act="discard">폐기</button>' +
+        '</div>' +
+      '</li>';
+    }).join('');
+
+    var total = S.items.length;
+    if (!list.length) {
+      el.empty.hidden = false;
+      el.emptyTxt.textContent = total ? '조건에 맞는 식재료가 없어요. 필터를 바꿔 보세요.' : '아직 등록한 식재료가 없어요. 위에서 추가하거나 예시를 채워 보세요.';
+    } else {
+      el.empty.hidden = true;
+    }
+    var soon = stats().soon;
+    el.line.innerHTML = '<b>' + list.length + '</b>개 표시 · 임박 <b>' + soon + '</b>개 · 오늘 ' + todayStr();
+  }
+
+  function statusWord(b){
+    return b === 'expired' ? '만료' : b === 'soon' ? '임박' : '여유';
+  }
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function fmtQty(q){
+    var n = Number(q);
+    if (!isFinite(n)) return '0';
+    return (Math.round(n * 100) / 100).toLocaleString('ko-KR');
+  }
+
+  function paintFilters(){
+    var btns = el.filters.querySelectorAll('.chip');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-f') === S.filter ? 'true' : 'false');
+    }
+  }
+
+  function paint(){ paintStats(); paintFilters(); paintList(); }
+
+  /* ================= 저장 ================= */
+  function save(){
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ items: S.items, log: S.log.slice(-300), nextId: S.nextId }));
+    } catch (e) {}
+  }
+  function load(){
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!raw || !Array.isArray(raw.items)) return false;
+      S.items = raw.items.filter(function(it){
+        return it && it.id != null && typeof it.name === 'string' && it.exp;
+      }).map(function(it){
+        return { id: Number(it.id), name: String(it.name), qty: Number(it.qty) || 1,
+          unit: UNITS.indexOf(it.unit) >= 0 ? it.unit : '개',
+          store: STORES.some(function(s){ return s.id === it.store; }) ? it.store : 'fridge',
+          exp: String(it.exp) };
+      });
+      S.log = Array.isArray(raw.log) ? raw.log : [];
+      var mx = 0;
+      S.items.forEach(function(it){ if (it.id > mx) mx = it.id; });
+      S.nextId = Math.max(Number(raw.nextId) || 1, mx + 1);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ================= 조작 ================= */
+  function addItem(o){
+    o = o || {};
+    var name = String(o.name == null ? '' : o.name).trim();
+    if (!name) return null;
+    var exp = o.exp;
+    var p = parseISO(exp);
+    if (p == null) return null;
+    var it = {
+      id: S.nextId++,
+      name: name.slice(0, 24),
+      qty: Math.max(0.1, Math.round((Number(o.qty) || 1) * 100) / 100),
+      unit: UNITS.indexOf(o.unit) >= 0 ? o.unit : '개',
+      store: STORES.some(function(s){ return s.id === o.store; }) ? o.store : 'fridge',
+      exp: String(exp)
+    };
+    S.items.push(it);
+    save(); paint();
+    return it.id;
+  }
+
+  function takeOut(id, type){
+    var idx = -1;
+    for (var i = 0; i < S.items.length; i++) if (S.items[i].id === Number(id)) { idx = i; break; }
+    if (idx < 0) return null;
+    var it = S.items.splice(idx, 1)[0];
+    S.log.push({ type: type, name: it.name, qty: it.qty, unit: it.unit, date: todayStr() });
+    if (S.log.length > 300) S.log = S.log.slice(-300);
+    save(); paint();
+    return it;
+  }
+
+  /* ================= 요약·복사 ================= */
+  function jsonText(){
+    return JSON.stringify(S.items.map(function(it){
+      return { name: it.name, qty: it.qty, unit: it.unit, store: storeLabel(it.store), exp: it.exp, dday: dday(it.exp) };
+    }), null, 2);
+  }
+
+  function summaryText(){
+    var base = todayStr();
+    var s = stats();
+    var list = visible();
+    var lines = ['냉장고 재고 · ' + base];
+    lines.push('총 ' + s.total + '개 품목 · 만료 ' + s.expired + ' · 임박 ' + s.soon + ' · 여유 ' + s.ok);
+    if (list.length) {
+      lines.push('—');
+      list.forEach(function(it){
+        lines.push('· ' + it.name + ' ' + fmtQty(it.qty) + it.unit + ' (' + storeLabel(it.store) + ', ' +
+          it.exp + ', ' + ddayText(it.exp, base) + ' ' + statusWord(badgeOf(it.exp, base)) + ')');
+      });
+    } else {
+      lines.push('표시할 품목이 없습니다.');
+    }
+    lines.push('—');
+    lines.push('이번 달 소비 ' + s.consumed + ' · 폐기 ' + s.discarded);
+    return lines.join('\n');
+  }
+
+  function copy(text, okMsg){
+    function done(){ say(okMsg); }
+    function fail(){
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand('copy'); document.body.removeChild(ta);
+        if (ok) done(); else say('복사에 실패했어요');
+      } catch (e) { say('복사에 실패했어요'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fail);
+    else fail();
+  }
+
+  /* ================= 예시 데이터 ================= */
+  function demo(){
+    var base = todayStr();
+    S.items = [];
+    S.log = [];
+    S.nextId = 1;
+    var rows = [
+      { name: '우유', qty: 1, unit: '팩', store: 'fridge', exp: addDays(-1, base) },
+      { name: '두부', qty: 1, unit: '모', store: 'fridge', exp: addDays(2, base) },
+      { name: '대파', qty: 1, unit: '개', store: 'fridge', exp: addDays(0, base) },
+      { name: '달걀', qty: 10, unit: '개', store: 'fridge', exp: addDays(21, base) },
+      { name: '김치', qty: 1, unit: '통', store: 'fridge', exp: addDays(30, base) },
+      { name: '냉동만두', qty: 1, unit: '봉지', store: 'freezer', exp: addDays(90, base) },
+      { name: '사과', qty: 3, unit: '개', store: 'room', exp: addDays(5, base) }
+    ];
+    rows.forEach(function(r){ addItem(r); });
+    save(); paint();
+  }
+
+  /* ================= 이벤트 ================= */
+  (function initSelects(){
+    el.nUnit.innerHTML = UNITS.map(function(u){ return '<option value="' + u + '">' + u + '</option>'; }).join('');
+    el.nStore.innerHTML = STORES.map(function(s){ return '<option value="' + s.id + '">' + s.label + '</option>'; }).join('');
+    el.nExp.value = addDays(7);
+  })();
+
+  el.addBtn.addEventListener('click', function(){
+    var id = addItem({ name: el.nName.value, qty: el.nQty.value, unit: el.nUnit.value, store: el.nStore.value, exp: el.nExp.value });
+    if (id == null) { say('이름과 유통기한을 넣어 주세요'); return; }
+    var left = dday(el.nExp.value);
+    el.nName.value = '';
+    el.nQty.value = '1';
+    el.nExp.value = addDays(7);
+    el.nName.focus();
+    say('넣었어요 — 유통기한까지 ' + left + '일');
+  });
+  el.nName.addEventListener('keydown', function(e){ if (e.key === 'Enter') el.addBtn.click(); });
+
+  el.list.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-act]');
+    if (!b) return;
+    var li = b.closest('.item');
+    if (!li) return;
+    var id = li.getAttribute('data-id');
+    var act = b.getAttribute('data-act');
+    var it = takeOut(id, act === 'consume' ? 'consumed' : 'discarded');
+    if (it) say(it.name + ' ' + (act === 'consume' ? '먹은 것으로 기록했어요' : '버린 것으로 기록했어요'));
+  });
+
+  el.filters.addEventListener('click', function(e){
+    var b = e.target.closest('[data-f]');
+    if (!b) return;
+    S.filter = b.getAttribute('data-f');
+    paint();
+  });
+
+  el.q.addEventListener('input', function(){
+    S.query = this.value;
+    paintList();
+  });
+
+  el.demoBtn.addEventListener('click', function(){
+    demo();
+    say('예시 식재료 7개를 채웠어요');
+  });
+
+  el.clearBtn.addEventListener('click', function(){
+    if (this.getAttribute('data-armed') !== '1') {
+      this.setAttribute('data-armed', '1');
+      this.textContent = '한 번 더 누르면 비움';
+      say('한 번 더 누르면 전부 지워요');
+      var self = this;
+      setTimeout(function(){
+        if (self.getAttribute('data-armed') === '1') { self.removeAttribute('data-armed'); self.textContent = '전체 비우기'; }
+      }, 4000);
+      return;
+    }
+    this.removeAttribute('data-armed');
+    this.textContent = '전체 비우기';
+    S.items = []; S.log = []; S.nextId = 1;
+    save(); paint();
+    say('재고를 모두 비웠어요');
+  });
+
+  el.copyJson.addEventListener('click', function(){ copy(jsonText(), '재고를 JSON으로 복사했어요'); });
+  el.copySum.addEventListener('click', function(){ copy(summaryText(), '재고 요약을 복사했어요'); });
+
+  /* ================= 공개 API (검증·자동화용) ================= */
+  window.Fridge = {
+    state: function(){
+      return { today: todayStr(), filter: S.filter, query: S.query,
+        items: S.items.map(function(it){ return { id: it.id, name: it.name, qty: it.qty, unit: it.unit, store: it.store, exp: it.exp, dday: dday(it.exp), badge: badgeOf(it.exp) }; }),
+        stats: stats() };
+    },
+    add: addItem,
+    consume: function(id){ return takeOut(id, 'consumed'); },
+    discard: function(id){ return takeOut(id, 'discarded'); },
+    list: function(){
+      return visible().map(function(it){ return { id: it.id, name: it.name, exp: it.exp, dday: dday(it.exp), badge: badgeOf(it.exp), store: it.store }; });
+    },
+    dday: dday,
+    badge: badgeOf,
+    ddayText: ddayText,
+    setToday: function(iso){ S.today = iso || null; paint(); },
+    setFilter: function(f){ S.filter = f; paint(); },
+    setQuery: function(q){ S.query = String(q || ''); paint(); },
+    demo: demo,
+    clearAll: function(){ S.items = []; S.log = []; S.nextId = 1; save(); paint(); },
+    resetLog: function(){ S.log = []; save(); paint(); },
+    stats: stats,
+    json: jsonText,
+    summary: summaryText,
+    units: UNITS.slice(),
+    stores: STORES.map(function(s){ return s.id; })
+  };
+
+  /* ================= 시작 ================= */
+  if (!load()) { demo(); }
+  paint();
+})();
+</script>
+</body>
+</html>

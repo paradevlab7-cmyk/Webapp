@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11130f">
+<title>2026-12-02 웹앱 3종 — 할부·일시불 비교 계산기 · 2048 퍼즐 · 냉장고 재고 관리</title>
+<meta name="description" content="할부와 일시불 중 어느 쪽이 유리한지 총 수수료까지 계산하는 카드 계산기, 같은 숫자를 합쳐 2048을 만드는 퍼즐, 유통기한 D-day로 냉장고 재고를 관리하는 도구 — 설치 없이 바로 쓰는 웹앱 3종.">
+<style>
+  :root{--bg:#11130f;--card:#1a1d15;--line:rgba(255,255,255,.10);--txt:#f2f6e9;--dim:#a6b09a;
+    --a:#34d399;--v:#a78bfa;--g:#a3e635}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1000px 500px at 8% -10%,rgba(52,211,153,.14),transparent 60%),
+      radial-gradient(900px 480px at 100% 0%,rgba(167,139,250,.14),transparent 58%),
+      radial-gradient(800px 460px at 50% 110%,rgba(163,230,53,.10),transparent 60%),
+      linear-gradient(180deg,#11130f,#0a0c08);
+    -webkit-font-smoothing:antialiased;line-height:1.6}
+  .wrap{max-width:1000px;margin:0 auto;padding:34px 18px 66px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .pf{text-decoration:none;font-size:12.5px;font-weight:800;color:#e9ffc4;
+    background:linear-gradient(120deg,rgba(163,230,53,.18),rgba(52,211,153,.16));
+    border:1px solid rgba(163,230,53,.36);border-radius:999px;padding:6px 13px}
+  h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:14px;margin:0 0 26px}
+  .cards{display:grid;gap:14px}
+  @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
+  a.card{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,#1d2117,#161a11);
+    border:1px solid var(--line);border-radius:18px;padding:19px;
+    transition:transform .15s,border-color .15s,box-shadow .2s}
+  a.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.22);box-shadow:0 20px 40px -26px #000}
+  .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+  .card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.3px}
+  .tagline{color:var(--dim);font-size:13px;margin:0 0 12px;min-height:2.6em}
+  .feat{list-style:none;padding:0;margin:0 0 14px;font-size:12.5px;color:#cfd8c3;display:grid;gap:5px}
+  .feat li:before{content:"✓";color:var(--a);margin-right:6px;font-weight:700}
+  .card.v .feat li:before{color:var(--v)}
+  .card.g .feat li:before{color:var(--g)}
+  .go{font-size:13px;font-weight:800;color:#6ee7b7}
+  .card.v .go{color:#ddd6fe}
+  .card.g .go{color:var(--g)}
+  .note{margin-top:24px;font-size:12.5px;color:#7f8c74;text-align:center;line-height:1.8}
+  .note code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <a class="pf" href="../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <h1>오늘 만든 웹앱 3종</h1>
+  <p class="sub">2026-12-02 · 설치·로그인 없이 브라우저에서 바로 동작합니다. 모든 기록은 내 기기에만 저장됩니다.</p>
+  <div class="cards">
+    <a class="card" href="./installment-calc/index.html">
+      <div class="ico" style="background:rgba(52,211,153,.16)">💳</div>
+      <h2>할부·일시불 비교 계산기</h2>
+      <p class="tagline">할부로 살까, 할인받고 일시불로 살까 — 총액으로 비교</p>
+      <ul class="feat">
+        <li>월 납입액·총 수수료·실효 수수료율</li>
+        <li>무이자/유이자, 개월 수별 표</li>
+        <li>일시불 즉시할인과 차액 비교</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card v" href="./puzzle-2048/index.html">
+      <div class="ico" style="background:rgba(167,139,250,.16)">🔢</div>
+      <h2>2048 숫자 퍼즐</h2>
+      <p class="tagline">같은 숫자를 밀어 합쳐 2048 타일을 만드는 퍼즐</p>
+      <ul class="feat">
+        <li>방향키·WASD·스와이프 조작</li>
+        <li>한 수 되돌리기 · 최고 점수 저장</li>
+        <li>시드로 같은 판 다시 시작</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card g" href="./fridge-tracker/index.html">
+      <div class="ico" style="background:rgba(163,230,53,.16)">🥬</div>
+      <h2>냉장고 재고·유통기한</h2>
+      <p class="tagline">유통기한 D-day로 임박한 식재료부터 확인하는 주방 도구</p>
+      <ul class="feat">
+        <li>냉장·냉동·실온 보관별 재고</li>
+        <li>임박·만료 배지와 가까운 순 정렬</li>
+        <li>소비·폐기 기록, 이번 달 통계</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+  </div>
+  <p class="note">
+    순수 HTML/CSS/JS 단일 파일 · 외부 라이브러리·웹폰트 0개 · <code>localStorage</code>로만 저장<br>
+    앱 폴더: <code>installment-calc/</code> · <code>puzzle-2048/</code> · <code>fridge-tracker/</code>
+  </p>
+</div>
+</body>
+</html>

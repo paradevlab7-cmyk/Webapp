@@ -133,7 +133,7 @@
   /* ------------------------------ 보기 상태 해시 (2026-11-30 개선) ------------------------------
      지금 보고 있는 검색어·분류·정렬·날짜별/보기 방식·즐겨찾기 상태를 주소 뒤(#)에 담아
      '보기 공유'로 링크를 복사하면 받은 사람이 같은 화면으로 열 수 있다. 기본값은 해시에 넣지 않는다. */
-  var SORTS = ['new', 'old', 'name'];
+  var SORTS = ['new', 'old', 'name', 'fav'];
 
   function readHash() {
     var h = String(location.hash || '').replace(/^#/, '');
@@ -372,6 +372,11 @@
       return matches(a, toks);
     });
     list.sort(function (a, b) {
+      // 즐겨찾기 먼저 (2026-12-02 개선) — 그 안에서는 최신순, 같은 날은 이름순
+      if (state.sort === 'fav') {
+        var fa = isFav(a.slug) ? 1 : 0, fb = isFav(b.slug) ? 1 : 0;
+        if (fa !== fb) return fb - fa;
+      }
       if (state.sort === 'name') return a.name.localeCompare(b.name, 'ko');
       var da = a.date || '', db = b.date || '';
       if (da === db) return a.name.localeCompare(b.name, 'ko');
@@ -484,7 +489,8 @@
       el.resultLine.innerHTML = '<b>' + list.length + '</b>개 앱 · ' + esc(label) +
         (state.favOnly ? ' · 즐겨찾기' : '') +
         (state.query ? ' · “' + esc(state.query) + '” 검색' : '') +
-        ' · ' + (state.sort === 'name' ? '이름순' : state.sort === 'old' ? '오래된순' : '최신순') +
+        ' · ' + (state.sort === 'name' ? '이름순' : state.sort === 'old' ? '오래된순' :
+          state.sort === 'fav' ? '즐겨찾기 먼저' : '최신순') +
         (state.group ? ' · 날짜별' : '') +
         (state.layout === 'grid' ? ' · 그리드 보기' : ' · 리스트 보기');
     } else {
