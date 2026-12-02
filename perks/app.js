@@ -181,6 +181,11 @@
       }
       var ar = (a.applied_at || a.discovered_at || ""), br = (b.applied_at || b.discovered_at || "");
       if (ar !== br) return ar < br ? 1 : -1;
+      // 같은 날짜면 내가 참여한 건을 먼저 보여 준다
+      var w = { won: 0, lost: 1, applied: 2, pending_result: 3, not_participated: 4 };
+      var aw = w[effStatus(a)] == null ? 9 : w[effStatus(a)];
+      var bw = w[effStatus(b)] == null ? 9 : w[effStatus(b)];
+      if (aw !== bw) return aw - bw;
       return a.title < b.title ? -1 : 1;
     });
     return arr;
