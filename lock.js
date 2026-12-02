@@ -164,7 +164,7 @@
           '<label class="weblock-pinwrap">' +
             '<span class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">숫자 비밀번호</span>' +
             '<input class="weblock-pin" type="password" inputmode="numeric" pattern="[0-9]*" ' +
-              'maxlength="6" autocomplete="one-time-code" spellcheck="false" ' +
+              'maxlength="8" autocomplete="one-time-code" spellcheck="false" ' +
               'aria-label="숫자 비밀번호" placeholder="숫자 비밀번호">' +
             '<button class="weblock-eye" type="button" aria-label="비밀번호 보기" aria-pressed="false">👁</button>' +
           '</label>' +
@@ -261,6 +261,9 @@
       }
 
       var pinInput = overlay.querySelector('.weblock-pin');
+      // 암호 파일에 기록된 비밀번호 자릿수에 맞춘다(자릿수 변경 시 자동 반영)
+      var plen = Number(opts._env && opts._env.plen) || 0;
+      if (plen > 0 && plen <= 16) pinInput.maxLength = plen;
       setTimeout(function () { try { pinInput.focus(); } catch (e) {} }, 30);
     });
   }
