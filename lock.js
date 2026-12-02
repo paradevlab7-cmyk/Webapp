@@ -164,7 +164,7 @@
           '<label class="weblock-pinwrap">' +
             '<span class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">숫자 비밀번호</span>' +
             '<input class="weblock-pin" type="password" inputmode="numeric" pattern="[0-9]*" ' +
-              'maxlength="6" autocomplete="current-password" spellcheck="false" ' +
+              'maxlength="6" autocomplete="one-time-code" spellcheck="false" ' +
               'aria-label="숫자 비밀번호" placeholder="숫자 비밀번호">' +
             '<button class="weblock-eye" type="button" aria-label="비밀번호 보기" aria-pressed="false">👁</button>' +
           '</label>' +
