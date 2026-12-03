@@ -114,13 +114,13 @@
 
   .side{display:grid;gap:14px}
   .side .card{padding:16px}
-  .heat{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;margin-top:4px}
+  .heat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:4px;padding:2px}
   .cell{min-width:0;min-height:0;aspect-ratio:1/1;border-radius:5px;background:rgba(255,255,255,.06);position:relative}
   .cell.l1{background:rgba(74,222,139,.28)}
   .cell.l2{background:rgba(74,222,139,.55)}
   .cell.l3{background:rgba(74,222,139,.85)}
   .cell.none{background:rgba(255,255,255,.04)}
-  .cell.today{outline:1.5px solid #7dd3fc;outline-offset:1px}
+  .cell.is-today{outline:1.5px solid #7dd3fc;outline-offset:1px}
   .heat-legend{display:flex;justify-content:space-between;font-size:9.5px;color:var(--dim2);margin-top:6px}
   .kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
   .kpi div{background:#08130f;border:1px solid var(--line);border-radius:11px;padding:8px 9px}
@@ -373,7 +373,7 @@
       var done=(state.logs[d]||[]).filter(function(id){ return act.some(function(m){ return m.id===id; }); }).length;
       var ratio=act.length?done/act.length:null;
       var cell=document.createElement("div");
-      cell.className="cell"+(ratio===null?" none":ratio>=1?" l3":ratio>=0.5?" l2":ratio>0?" l1":"")+(d===t?" today":"");
+      cell.className="cell"+(ratio===null?" none":ratio>=1?" l3":ratio>=0.5?" l2":ratio>0?" l1":"")+(d===t?" is-today":"");
       cell.title=d+" · "+(act.length?done+"/"+act.length+" ("+Math.round(ratio*100)+"%)":"등록 없음");
       cell.setAttribute("data-date",d);
       cell.setAttribute("data-done",act.length?done:"");

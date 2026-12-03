@@ -34,8 +34,8 @@
 
   .modes{display:flex;gap:6px;background:rgba(0,0,0,.3);border:1px solid var(--line);
     border-radius:14px;padding:5px;margin-bottom:16px;flex-wrap:wrap}
-  .modes button{flex:1 1 140px;appearance:none;border:0;background:transparent;color:var(--dim);
-    font:inherit;font-size:12.5px;font-weight:800;padding:9px 6px;border-radius:10px;cursor:pointer;
+  .modes button{flex:1 1 0;min-width:0;white-space:nowrap;appearance:none;border:0;background:transparent;color:var(--dim);
+    font:inherit;font-size:11.5px;font-weight:800;padding:9px 4px;border-radius:10px;cursor:pointer;
     transition:background .15s,color .15s}
   .modes button[aria-selected="true"]{background:linear-gradient(120deg,rgba(192,132,252,.32),rgba(255,122,184,.24));
     color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
@@ -195,7 +195,7 @@
 
       <div class="hands">
         <div class="hand you" id="handYou">
-          <div class="emoji" id="emojiYou">✊</div>
+          <div class="emoji" id="emojiYou">✊️</div>
           <div class="lbl">나</div>
         </div>
         <div class="mid">
@@ -203,7 +203,7 @@
           <div class="verdict" id="verdict" role="status" aria-live="polite">준비!</div>
         </div>
         <div class="hand" id="handAi">
-          <div class="emoji" id="emojiAi">✊</div>
+          <div class="emoji" id="emojiAi">✊️</div>
           <div class="lbl" id="aiName">상대</div>
         </div>
       </div>
@@ -217,8 +217,8 @@
 
       <div class="picks" role="group" aria-label="손 선택">
         <button type="button" class="pick" data-move="0" aria-label="가위"><span class="e">✌️</span><span class="t">가위</span><span class="k">1</span></button>
-        <button type="button" class="pick" data-move="1" aria-label="바위"><span class="e">✊</span><span class="t">바위</span><span class="k">2</span></button>
-        <button type="button" class="pick" data-move="2" aria-label="보"><span class="e">✋</span><span class="t">보</span><span class="k">3</span></button>
+        <button type="button" class="pick" data-move="1" aria-label="바위"><span class="e">✊️</span><span class="t">바위</span><span class="k">2</span></button>
+        <button type="button" class="pick" data-move="2" aria-label="보"><span class="e">✋️</span><span class="t">보</span><span class="k">3</span></button>
       </div>
 
       <div class="status">
@@ -271,7 +271,7 @@
 (function(){
   "use strict";
   /* 0=가위 1=바위 2=보 — a가 b를 이기면 (a-b+3)%3 === 1 */
-  var HANDS=[{e:"✌️",n:"가위"},{e:"✊",n:"바위"},{e:"✋",n:"보"}];
+  var HANDS=[{e:"✌️",n:"가위"},{e:"✊️",n:"바위"},{e:"✋️",n:"보"}];
   var STRATS={random:"랜덤",counter:"카운터",pattern:"패턴 예측"};
   var ORDER=["random","counter","pattern"];
   var MODES={bo5:"5판 3선승",endless:"무한 대전",cup:"8강 토너먼트"};

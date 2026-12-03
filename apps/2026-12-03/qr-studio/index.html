@@ -207,8 +207,8 @@
         <legend>오류정정 수준</legend>
         <div class="ecc" id="eccGroup">
           <label><input type="radio" name="ecc" value="L"><b>L</b><span>7% 복원</span></label>
-          <label><input type="radio" name="ecc" value="M" checked><b>M</b><span>15% 복원</span></label>
-          <label><input type="radio" name="ecc" value="Q"><b>Q</b><span>25% 복원</span></label>
+          <label><input type="radio" name="ecc" value="M"><b>M</b><span>15% 복원</span></label>
+          <label><input type="radio" name="ecc" value="Q" checked><b>Q</b><span>25% 복원</span></label>
           <label><input type="radio" name="ecc" value="H"><b>H</b><span>30% 복원</span></label>
         </div>
       </fieldset>
@@ -242,7 +242,7 @@
         </div>
         <div class="meta" style="margin-top:14px">
           <div class="meta-row"><span>버전 · 모듈</span><b id="mVer">—</b></div>
-          <div class="meta-row"><span>오류정정</span><b id="mEcc">M · 15%</b></div>
+          <div class="meta-row"><span>오류정정</span><b id="mEcc">Q · 25%</b></div>
           <div class="meta-row"><span>담긴 바이트</span><b id="mBytes">0 B</b></div>
           <div class="bar" aria-hidden="true"><i id="mBar"></i></div>
           <div class="note" id="mCap">—</div>
@@ -565,7 +565,7 @@
 
   /* ============================================================ 상태·화면 */
   var $=function(id){ return document.getElementById(id); };
-  var state={type:"url", ecc:"M", size:8, fg:"#101828", bg:"#FFFFFF", text:"", ssid:"", pass:"", sec:"WPA", hidden:false,
+  var state={type:"url", ecc:"Q", size:8, fg:"#101828", bg:"#FFFFFF", text:"", ssid:"", pass:"", sec:"WPA", hidden:false,
     name:"", tel:"", email:"", org:"", title:"", site:""};
   var STORE="qrStudio:v1";
   var current=null, lastPayload="", lastTitle="qr";
@@ -665,7 +665,7 @@
     $("mVer").textContent="v"+res.version+" · "+res.size+"×"+res.size;
     $("mEcc").textContent=state.ecc+" · "+({L:"7",M:"15",Q:"25",H:"30"})[state.ecc]+"%";
     $("mBytes").textContent=bytes+" B";
-    $("mBar").className=use>85?"warn":"";
+    $("mBar").className=use>92?"warn":"";
     $("mBar").style.width=Math.min(100,use)+"%";
     $("mCap").textContent=bytes+"바이트 / "+cap+"바이트 사용 ("+use+"%) · 여백 4모듈 포함";
     $("dlPng").removeAttribute("aria-disabled");
@@ -807,7 +807,7 @@
     }else toast("이 브라우저는 붙여넣기를 지원하지 않습니다");
   });
   on("resetAll","click",function(){
-    state={type:"url",ecc:"M",size:8,fg:"#101828",bg:"#FFFFFF",text:"",ssid:"",pass:"",sec:"WPA",hidden:false,
+    state={type:"url",ecc:"Q",size:8,fg:"#101828",bg:"#FFFFFF",text:"",ssid:"",pass:"",sec:"WPA",hidden:false,
       name:"",tel:"",email:"",org:"",title:"",site:""};
     syncInputs(); save(); render(); toast("처음 상태로 되돌렸어요");
   });
