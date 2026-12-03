@@ -448,11 +448,21 @@ html[data-theme="light"] .icon-btn .ico-moon{opacity:0;transform:rotate(60deg) s
 .daygroup{margin:0 0 30px}
 .daygroup:last-child{margin-bottom:0}
 .daygroup-head{
-  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
-  margin:0 0 12px;padding:0 2px 9px;
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;position:relative;
+  margin:0 0 12px;padding:0 2px 9px 10px;
   width:100%;text-align:left;font:inherit;color:inherit;
   background:none;border:0;border-bottom:1px solid var(--line);
   cursor:pointer;border-radius:8px 8px 0 0;
+}
+/* 그날의 대표 분류 색 — 헤더 왼쪽 막대 (2026-12-03 개선) */
+.daygroup-head:before{
+  content:"";position:absolute;left:0;top:3px;bottom:9px;width:3px;border-radius:2px;
+  background:var(--dg-tint,var(--accent));opacity:.85;
+}
+.daygroup-head[aria-expanded="false"]:before{opacity:.45}
+/* 최신 날짜 그룹은 옅은 틴트로 한 번 더 강조 */
+.daygroup.is-latest .daygroup-head{
+  background:linear-gradient(90deg,color-mix(in srgb,var(--dg-tint,var(--accent)) 12%,transparent),transparent 72%);
 }
 .daygroup-head:hover{border-bottom-color:var(--line-2,#333)}
 .daygroup-head:hover .dg-date{color:var(--accent,#5ee9a6)}
@@ -472,9 +482,9 @@ html[data-theme="light"] .icon-btn .ico-moon{opacity:0;transform:rotate(60deg) s
 .dg-date{font-size:14.5px;font-weight:800;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
 .dg-rel{font-size:11.5px;color:var(--dim-2)}
 .dg-n{
-  margin-left:auto;font-size:11px;font-weight:800;color:var(--accent);
-  background:color-mix(in srgb, var(--accent) 12%, transparent);
-  border:1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  margin-left:auto;font-size:11px;font-weight:800;color:var(--dg-tint,var(--accent));
+  background:color-mix(in srgb, var(--dg-tint,var(--accent)) 12%, transparent);
+  border:1px solid color-mix(in srgb, var(--dg-tint,var(--accent)) 34%, transparent);
   border-radius:999px;padding:2px 9px;
 }
 .daygroup-cards{display:grid;grid-template-columns:1fr;gap:14px}
@@ -488,6 +498,13 @@ html[data-theme="light"] .icon-btn .ico-moon{opacity:0;transform:rotate(60deg) s
 }
 .dg-cat .ic{font-size:10.5px;line-height:1}
 .dg-cat .n{font-size:9.5px;font-weight:800;color:var(--dim-2);font-variant-numeric:tabular-nums}
+/* 그날의 대표 분류 칩은 색 테두리로 구분 */
+.dg-cat.top{
+  color:var(--txt, #eee);
+  border-color:color-mix(in srgb,var(--dg-tint,var(--accent)) 55%, transparent);
+  background:color-mix(in srgb,var(--dg-tint,var(--accent)) 14%, var(--surface));
+}
+.dg-cat.top .n{color:var(--dg-tint,var(--accent))}
 @media(max-width:560px){
   .dg-cats{order:5;flex-basis:100%}
 }

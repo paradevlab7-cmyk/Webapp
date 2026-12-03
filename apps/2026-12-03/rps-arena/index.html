@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#140d1c">
+<title>가위바위보 토너먼트 — 3선승·무한 대전·8강</title>
+<meta name="description" content="5판 3선승, 무한 대전, 8강 토너먼트로 즐기는 가위바위보. 랜덤·카운터·패턴 예측 AI와 붙고 콤보·승률 기록은 내 브라우저에만 저장됩니다.">
+<style>
+  :root{
+    --bg:#140d1c;--panel:#1d1428;--panel2:#170f20;--line:rgba(255,255,255,.10);
+    --txt:#f6f0ff;--dim:#b4a7c8;--dim2:#82739b;
+    --p:#c084fc;--pink:#ff7ab8;--gold:#ffd166;--win:#5ee9a6;--lose:#ff8095;--draw:#9fb0c9;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 8% -10%,rgba(192,132,252,.22),transparent 62%),
+      radial-gradient(760px 460px at 100% 4%,rgba(255,122,184,.16),transparent 60%),
+      radial-gradient(700px 460px at 50% 112%,rgba(94,233,166,.10),transparent 62%),
+      linear-gradient(180deg,#140d1c,#0d0813);
+    -webkit-font-smoothing:antialiased;line-height:1.6}
+  .wrap{max-width:1020px;margin:0 auto;padding:30px 16px 58px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .tag{font-size:11.5px;font-weight:800;color:#ffd9ef;background:rgba(255,122,184,.12);
+    border:1px solid rgba(255,122,184,.3);border-radius:999px;padding:5px 12px}
+  h1{font-size:clamp(23px,4.6vw,32px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 20px;max-width:640px}
+
+  .modes{display:flex;gap:6px;background:rgba(0,0,0,.3);border:1px solid var(--line);
+    border-radius:14px;padding:5px;margin-bottom:16px;flex-wrap:wrap}
+  .modes button{flex:1 1 140px;appearance:none;border:0;background:transparent;color:var(--dim);
+    font:inherit;font-size:12.5px;font-weight:800;padding:9px 6px;border-radius:10px;cursor:pointer;
+    transition:background .15s,color .15s}
+  .modes button[aria-selected="true"]{background:linear-gradient(120deg,rgba(192,132,252,.32),rgba(255,122,184,.24));
+    color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+  .modes button:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+
+  .layout{display:grid;gap:16px}
+  @media(min-width:900px){.layout{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);align-items:start}}
+  .card{background:linear-gradient(180deg,rgba(31,22,42,.97),rgba(21,14,30,.97));
+    border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 28px 60px -44px #000}
+
+  .arena-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .who{font-size:11.5px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .score{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
+  .score .me,.score .ai{font-size:26px;font-weight:900;letter-spacing:-1px}
+  .score .me{color:var(--win)}
+  .score .ai{color:var(--lose)}
+  .score .vs{font-size:11px;font-weight:900;color:var(--dim2)}
+  .score .goal{font-size:10.5px;color:var(--dim2);font-weight:800;margin-left:2px}
+  .pips{display:flex;gap:5px;justify-content:center;margin:2px 0 14px}
+  .pip{width:100%;max-width:22px;height:6px;border-radius:999px;background:rgba(255,255,255,.10)}
+  .pip.w{background:var(--win)}
+  .pip.l{background:var(--lose)}
+  .pip.d{background:var(--draw)}
+
+  .hands{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;
+    background:radial-gradient(320px 180px at 50% 6%,rgba(192,132,252,.16),transparent 70%);
+    border:1px solid var(--line);border-radius:18px;padding:18px 10px;position:relative;overflow:hidden}
+  .hand{display:grid;place-items:center;gap:6px;min-height:132px}
+  .hand .emoji{font-size:58px;line-height:1;filter:drop-shadow(0 12px 18px rgba(0,0,0,.5));
+    transition:transform .12s ease}
+  .hand .lbl{font-size:11.5px;font-weight:800;color:var(--dim)}
+  .hand.you .emoji{color:var(--win)}
+  .hand.shake .emoji{animation:shake .42s ease}
+  .hand.reveal .emoji{animation:pop .28s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes shake{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-9px) rotate(-6deg)}
+    50%{transform:translateY(2px) rotate(4deg)}75%{transform:translateY(-6px) rotate(-3deg)}}
+  @keyframes pop{0%{transform:scale(.74)}60%{transform:scale(1.1)}100%{transform:scale(1)}}
+  .mid{display:grid;place-items:center;gap:4px;min-width:64px}
+  .mid .x{font-size:12px;font-weight:900;color:var(--dim2)}
+  .verdict{font-size:12px;font-weight:900;letter-spacing:.02em;text-align:center;min-height:1.2em}
+  .verdict.w{color:var(--win)}.verdict.l{color:var(--lose)}.verdict.d{color:var(--draw)}
+  .ai-line{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;
+    font-size:11.5px;color:var(--dim2);font-weight:700;flex-wrap:wrap}
+  .ai-line b{color:#f0d7ff}
+  .difficulty{display:inline-flex;gap:2px;background:rgba(0,0,0,.3);border:1px solid var(--line);
+    border-radius:999px;padding:2px 4px}
+  .difficulty span{font-size:9.5px;font-weight:900;padding:2px 6px;border-radius:999px;color:var(--dim2)}
+  .difficulty span.on{color:#1a0f24;background:var(--p);}
+
+  .picks{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:16px}
+  .pick{appearance:none;border:1px solid var(--line);border-radius:16px;background:#120c1c;color:var(--txt);
+    font:inherit;padding:13px 4px 10px;cursor:pointer;display:grid;place-items:center;gap:3px;
+    transition:transform .12s,border-color .15s,background .15s}
+  .pick .e{font-size:30px;line-height:1.1}
+  .pick .t{font-size:13px;font-weight:900}
+  .pick .k{font-size:9.5px;font-weight:800;color:var(--dim2);letter-spacing:.08em}
+  .pick:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.3);background:#191026}
+  .pick:active{transform:translateY(0)}
+  .pick:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+  .pick[disabled]{opacity:.45;cursor:default;transform:none}
+  .pick:nth-child(1):hover{border-color:rgba(94,233,166,.55)}
+  .pick:nth-child(2):hover{border-color:rgba(192,132,252,.6)}
+  .pick:nth-child(3):hover{border-color:rgba(255,209,102,.6)}
+
+  .status{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;
+    font-size:12px;color:var(--dim);min-height:1.6em}
+  .combo{font-size:11px;font-weight:900;color:#1b1024;background:linear-gradient(120deg,var(--gold),#ff9f6b);
+    border-radius:999px;padding:3px 10px;opacity:0;transform:scale(.9);transition:opacity .18s,transform .18s}
+  .combo.on{opacity:1;transform:scale(1)}
+  .inline-btn{appearance:none;border:1px solid var(--line);background:#120c1c;color:var(--dim);
+    font:inherit;font-size:11.5px;font-weight:800;padding:6px 11px;border-radius:9px;cursor:pointer}
+  .inline-btn:hover{color:var(--txt);border-color:rgba(255,255,255,.3)}
+  .inline-btn:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+
+  .side{display:grid;gap:14px}
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+  .stat{background:#120c1c;border:1px solid var(--line);border-radius:12px;padding:9px 6px;text-align:center}
+  .stat b{display:block;font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+  .stat span{font-size:10px;font-weight:800;color:var(--dim2);letter-spacing:.04em}
+  .stat.w b{color:var(--win)}.stat.l b{color:var(--lose)}.stat.d b{color:var(--draw)}
+  .rate{margin-top:2px}
+  .rate-head{display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:var(--dim2);margin-bottom:5px}
+  .rate-head b{color:var(--txt);font-variant-numeric:tabular-nums}
+  .bar{height:7px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,var(--win),#a7f3d0);transition:width .3s}
+  .h-head{display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px}
+  .h-head h2{font-size:12.5px;font-weight:900;letter-spacing:.04em;color:var(--dim);margin:0}
+  .hist{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:268px;overflow:auto}
+  .hist li{display:flex;align-items:center;gap:8px;background:#120c1c;border:1px solid var(--line);
+    border-radius:10px;padding:7px 9px;font-size:11.5px;color:var(--dim)}
+  .hist li .r{font-weight:900;width:14px;text-align:center}
+  .hist li.w .r{color:var(--win)}.hist li.l .r{color:var(--lose)}.hist li.d .r{color:var(--draw)}
+  .hist li .moves{margin-left:auto;font-size:12px;color:#e6d8f6;letter-spacing:.06em}
+  .hist li .mode{font-size:9.5px;font-weight:800;color:var(--dim2);border:1px solid var(--line);
+    border-radius:999px;padding:1px 6px}
+  .empty-h{font-size:11.5px;color:var(--dim2);padding:10px 2px;line-height:1.7}
+
+  /* 8강 토너먼트 */
+  .bracket{display:none;gap:10px;margin-top:16px}
+  .bracket.on{display:grid}
+  .bracket h2{font-size:12.5px;font-weight:900;letter-spacing:.04em;color:var(--dim);margin:0 0 2px}
+  .rounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
+  @media(max-width:640px){.rounds{grid-template-columns:1fr;gap:10px}}
+  .round{display:grid;gap:7px}
+  .round h3{font-size:10px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0}
+  .match{background:#120c1c;border:1px solid var(--line);border-radius:10px;padding:6px 8px;display:grid;gap:2px}
+  .match.live{border-color:rgba(255,122,184,.6);box-shadow:0 0 0 1px rgba(255,122,184,.25) inset}
+  .match.done{opacity:.92}
+  .match .slot{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--dim)}
+  .match .slot b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .match .slot .sc{font-variant-numeric:tabular-nums;font-weight:900;color:var(--dim2)}
+  .match .slot.win b{color:var(--win)}
+  .match .slot.win .sc{color:var(--win)}
+  .match .slot.lose b{color:var(--dim2)}
+  .match .slot.me b{color:#ffe7f6}
+  .champ{margin-top:10px;text-align:center;font-size:12.5px;font-weight:900;color:var(--gold);min-height:1.3em}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,18px);opacity:0;pointer-events:none;
+    background:#f6efff;color:#160d20;font-size:12.5px;font-weight:900;padding:9px 16px;border-radius:999px;
+    box-shadow:0 16px 40px -18px #000;transition:opacity .2s,transform .2s;z-index:30}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .hint{margin-top:14px;font-size:11px;color:var(--dim2);line-height:1.75}
+  .hint kbd{font-family:inherit;font-size:10px;font-weight:900;background:rgba(255,255,255,.08);
+    border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <span class="tag">가위 · 바위 · 보 · 토너먼트</span>
+  </div>
+  <h1>가위바위보 토너먼트</h1>
+  <p class="sub">5판 3선승으로 짧게, 무한 대전으로 길게, 8강 토너먼트로 진짜 대회처럼. AI는 랜덤·카운터·패턴 예측 세 가지 전략으로 나옵니다.</p>
+
+  <div class="modes" role="tablist" aria-label="경기 방식">
+    <button type="button" role="tab" data-mode="bo5" aria-selected="true">5판 3선승</button>
+    <button type="button" role="tab" data-mode="endless" aria-selected="false">무한 대전</button>
+    <button type="button" role="tab" data-mode="cup" aria-selected="false">8강 토너먼트</button>
+  </div>
+
+  <div class="layout">
+    <section class="card">
+      <div class="arena-top">
+        <div>
+          <div class="who">나 <span id="myName">YOU</span></div>
+        </div>
+        <div class="score" aria-live="polite">
+          <span class="me" id="scoreMe">0</span>
+          <span class="vs">:</span>
+          <span class="ai" id="scoreAi">0</span>
+          <span class="goal" id="goalTxt">3선승</span>
+        </div>
+      </div>
+      <div class="pips" id="pips" aria-hidden="true"></div>
+
+      <div class="hands">
+        <div class="hand you" id="handYou">
+          <div class="emoji" id="emojiYou">✊</div>
+          <div class="lbl">나</div>
+        </div>
+        <div class="mid">
+          <div class="x">VS</div>
+          <div class="verdict" id="verdict" role="status" aria-live="polite">준비!</div>
+        </div>
+        <div class="hand" id="handAi">
+          <div class="emoji" id="emojiAi">✊</div>
+          <div class="lbl" id="aiName">상대</div>
+        </div>
+      </div>
+
+      <div class="ai-line">
+        <span>AI 전략</span>
+        <b id="stratName">패턴 예측</b>
+        <span class="difficulty" aria-hidden="true"><span data-d="random">랜덤</span><span data-d="counter">카운터</span><span data-d="pattern">패턴</span></span>
+        <button type="button" class="inline-btn" id="stratBtn">전략 바꾸기</button>
+      </div>
+
+      <div class="picks" role="group" aria-label="손 선택">
+        <button type="button" class="pick" data-move="0" aria-label="가위"><span class="e">✌️</span><span class="t">가위</span><span class="k">1</span></button>
+        <button type="button" class="pick" data-move="1" aria-label="바위"><span class="e">✊</span><span class="t">바위</span><span class="k">2</span></button>
+        <button type="button" class="pick" data-move="2" aria-label="보"><span class="e">✋</span><span class="t">보</span><span class="k">3</span></button>
+      </div>
+
+      <div class="status">
+        <span id="statusTxt">손을 선택하세요.</span>
+        <span style="display:flex;gap:6px;align-items:center">
+          <span class="combo" id="combo">🔥 연속 0승</span>
+          <button type="button" class="inline-btn" id="newMatch">새 경기</button>
+        </span>
+      </div>
+
+      <div class="bracket" id="bracket">
+        <h2>8강 대진표</h2>
+        <div class="rounds">
+          <div class="round"><h3>8강</h3><div id="r0"></div></div>
+          <div class="round"><h3>4강</h3><div id="r1"></div></div>
+          <div class="round"><h3>결승</h3><div id="r2"></div></div>
+        </div>
+        <div class="champ" id="champ"></div>
+      </div>
+      <p class="hint">키보드 <kbd>1</kbd> 가위 · <kbd>2</kbd> 바위 · <kbd>3</kbd> 보 · <kbd>N</kbd> 새 경기. 모든 기록은 이 기기의 브라우저에만 저장됩니다.</p>
+    </section>
+
+    <aside class="side">
+      <div class="card">
+        <div class="stat-grid">
+          <div class="stat w"><b id="stW">0</b><span>승</span></div>
+          <div class="stat l"><b id="stL">0</b><span>패</span></div>
+          <div class="stat d"><b id="stD">0</b><span>무</span></div>
+        </div>
+        <div class="rate">
+          <div class="rate-head"><span>승률 (무승부 제외)</span><b id="rateTxt">—</b></div>
+          <div class="bar" aria-hidden="true"><i id="rateBar"></i></div>
+        </div>
+        <div class="rate" style="margin-top:12px">
+          <div class="rate-head"><span>최고 연속 승</span><b id="bestTxt">0</b></div>
+        </div>
+        <div class="h-head">
+          <h2>최근 기록</h2>
+          <button type="button" class="inline-btn" id="resetStats">기록 지우기</button>
+        </div>
+        <ul class="hist" id="hist"></ul>
+        <div class="empty-h" id="histEmpty">아직 기록이 없습니다. 첫 판을 시작해 보세요.</div>
+      </div>
+    </aside>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  /* 0=가위 1=바위 2=보 — a가 b를 이기면 (a-b+3)%3 === 1 */
+  var HANDS=[{e:"✌️",n:"가위"},{e:"✊",n:"바위"},{e:"✋",n:"보"}];
+  var STRATS={random:"랜덤",counter:"카운터",pattern:"패턴 예측"};
+  var ORDER=["random","counter","pattern"];
+  var MODES={bo5:"5판 3선승",endless:"무한 대전",cup:"8강 토너먼트"};
+  var NAMES=["번개손","그림자","바위왕","가위귀","천재 보","랜덤봇","예측가"];
+
+  var STORE="rpsArena:v1";
+  var state={
+    mode:"bo5", strategy:"pattern",
+    stats:{w:0,l:0,d:0}, best:0, combo:0,
+    history:[],
+    match:{w:0,l:0,d:0,over:false},
+    tourney:null
+  };
+  var busy=false;
+
+  function $(id){ return document.getElementById(id); }
+  function rnd(n){ return Math.floor(Math.random()*n); }
+  function beats(a,b){ return (a-b+3)%3===1; }
+
+  /* ---------- AI ---------- */
+  function mostFrequent(moves){
+    if(!moves.length) return -1;
+    var counts=[0,0,0], last=[-1,-1,-1];
+    for(var i=0;i<moves.length;i++){ counts[moves[i]]++; last[moves[i]]=i; }
+    var best=-1, bc=-1, bl=-1;
+    for(var m=0;m<3;m++){
+      if(counts[m]>bc || (counts[m]===bc && last[m]>bl)){ best=m; bc=counts[m]; bl=last[m]; }
+    }
+    return best;
+  }
+  function predictNext(moves){
+    if(moves.length<2) return -1;
+    var lastMove=moves[moves.length-1], table=[[0,0,0],[0,0,0],[0,0,0]], seen=[-1,-1,-1];
+    for(var i=1;i<moves.length;i++){
+      if(moves[i-1]===lastMove){ table[lastMove][moves[i]]++; seen[moves[i]]=i; }
+    }
+    var best=-1, bc=0, bl=-1;
+    for(var m=0;m<3;m++){
+      if(table[lastMove][m]>bc || (table[lastMove][m]===bc && table[lastMove][m]>0 && seen[m]>bl)){
+        best=m; bc=table[lastMove][m]; bl=seen[m];
+      }
+    }
+    return bc>0?best:-1;
+  }
+  function aiPick(strategy, moves){
+    if(strategy==="random") return rnd(3);
+    if(strategy==="counter"){
+      var f=mostFrequent(moves);
+      return f<0?rnd(3):(f+1)%3;
+    }
+    var p=predictNext(moves);
+    if(p<0){ var f2=mostFrequent(moves); return f2<0?rnd(3):(f2+1)%3; }
+    return (p+1)%3;
+  }
+
+  /* ---------- 저장 ---------- */
+  function save(){
+    try{
+      localStorage.setItem(STORE, JSON.stringify({
+        mode:state.mode, strategy:state.strategy, stats:state.stats,
+        best:state.best, history:state.history.slice(0,40)
+      }));
+    }catch(e){}
+  }
+  function load(){
+    try{
+      var o=JSON.parse(localStorage.getItem(STORE)||"null");
+      if(!o) return;
+      if(o.stats&&typeof o.stats.w==="number") state.stats=o.stats;
+      if(o.best) state.best=o.best;
+      if(o.history&&o.history.length) state.history=o.history;
+      if(o.strategy&&STRATS[o.strategy]) state.strategy=o.strategy;
+      if(o.mode&&MODES[o.mode]) state.mode=o.mode;
+    }catch(e){}
+  }
+
+  /* ---------- 화면 ---------- */
+  function toast(msg){
+    var el=$("toast"); el.textContent=msg; el.classList.add("show");
+    clearTimeout(toast._t); toast._t=setTimeout(function(){ el.classList.remove("show"); },1700);
+  }
+  function setEmoji(el, move){ el.textContent=HANDS[move].e; }
+
+  function updateStats(){
+    $("stW").textContent=state.stats.w; $("stL").textContent=state.stats.l; $("stD").textContent=state.stats.d;
+    var decided=state.stats.w+state.stats.l;
+    var rate=decided?state.stats.w/decided*100:0;
+    $("rateTxt").textContent=decided?rate.toFixed(1)+"%":"—";
+    $("rateBar").style.width=(decided?rate:0)+"%";
+    $("bestTxt").textContent=state.best;
+    $("combo").textContent="🔥 연속 "+state.combo+"승";
+    $("combo").className="combo"+(state.combo>=2?" on":"");
+    renderHistory();
+  }
+  function renderHistory(){
+    var ul=$("hist"); ul.innerHTML="";
+    if(!state.history.length){ $("histEmpty").hidden=false; return; }
+    $("histEmpty").hidden=true;
+    state.history.slice(0,12).forEach(function(h){
+      var li=document.createElement("li");
+      li.className=h.r;
+      var mark=h.r==="w"?"승":h.r==="l"?"패":"무";
+      li.innerHTML='<span class="r">'+mark+'</span><span class="moves">'+HANDS[h.p].e+' vs '+HANDS[h.a].e+
+        '</span><span class="mode">'+MODES[h.mode]+'</span>';
+      ul.appendChild(li);
+    });
+  }
+  function renderScore(){
+    var t=state.tourney;
+    if(state.mode==="cup" && t){
+      var m=currentCupMatch();
+      $("scoreMe").textContent=m?m.pw:0; $("scoreAi").textContent=m?m.pl:0;
+      $("goalTxt").textContent="2선승";
+    }else if(state.mode==="bo5"){
+      $("scoreMe").textContent=state.match.w; $("scoreAi").textContent=state.match.l;
+      $("goalTxt").textContent="3선승";
+    }else{
+      $("scoreMe").textContent=state.stats.w; $("scoreAi").textContent=state.stats.l;
+      $("goalTxt").textContent="무한";
+    }
+    var pips=$("pips"); pips.innerHTML="";
+    if(state.mode==="endless"){
+      for(var i=0;i<3;i++){
+        var p=document.createElement("span"); p.className="pip";
+        pips.appendChild(p);
+      }
+      return;
+    }
+    var goal=state.mode==="cup"?2:3;
+    var pm=state.mode==="cup"?(state.tourney?currentCupMatch():null):state.match;
+    var pw=state.mode==="cup"?(pm?pm.pw:0):(pm?pm.w:0);
+    var pl=state.mode==="cup"?(pm?pm.pl:0):(pm?pm.l:0);
+    for(var j=0;j<goal;j++){ var a=document.createElement("span"); a.className="pip"+(j<pw?" w":""); pips.appendChild(a); }
+    for(var k=0;k<goal;k++){ var b=document.createElement("span"); b.className="pip"+(k<pl?" l":""); pips.appendChild(b); }
+  }
+
+  function updateModes(){
+    document.querySelectorAll(".modes button").forEach(function(b){
+      b.setAttribute("aria-selected", b.getAttribute("data-mode")===state.mode?"true":"false");
+    });
+    $("stratName").textContent=STRATS[state.strategy];
+    document.querySelectorAll(".difficulty span").forEach(function(s){
+      s.className=s.getAttribute("data-d")===state.strategy?"on":"";
+    });
+    $("bracket").className="bracket"+(state.mode==="cup"?" on":"");
+    $("aiName").textContent=state.mode==="cup"?cupOpponentName():NAMES[0];
+  }
+
+  /* ---------- 경기 ---------- */
+  function roundResult(p,a){ return p===a?"d":(beats(p,a)?"w":"l"); }
+
+  function play(playerMove){
+    if(busy) return;
+    if(state.mode==="bo5" && state.match.over) return;
+    if(state.mode==="cup" && (!state.tourney || !currentCupMatch() || currentCupMatch().over)) return;
+    busy=true;
+    // history는 최신 먼저 저장 → AI에는 오래된 순으로 전달
+    var chrono=state.history.slice(0,60).map(function(h){ return h.p; }).reverse();
+    chrono.push(playerMove);
+    var ai=aiPick(state.strategy, chrono.slice(0,-1));
+
+    [["handYou","shake"],["handAi","shake"]].forEach(function(pair){
+      $(pair[0]).classList.remove("reveal");
+      $(pair[0]).classList.add("shake");
+    });
+    $("verdict").textContent="...";
+    $("verdict").className="verdict";
+    document.querySelectorAll(".pick").forEach(function(b){ b.disabled=true; });
+
+    setTimeout(function(){
+      ["handYou","handAi"].forEach(function(id){ $(id).classList.remove("shake"); });
+      setEmoji($("emojiYou"), playerMove); setEmoji($("emojiAi"), ai);
+      $("handYou").classList.add("reveal"); $("handAi").classList.add("reveal");
+
+      var r=roundResult(playerMove, ai);
+      $("verdict").textContent=r==="w"?"이겼다!":r==="l"?"졌다…":"비겼다";
+      $("verdict").className="verdict "+r;
+
+      state.history.unshift({p:playerMove,a:ai,r:r,mode:state.mode,at:Date.now()});
+      if(state.history.length>60) state.history.length=60;
+      state.stats[r]++;
+
+      if(r==="w"){ state.combo++; if(state.combo>state.best) state.best=state.combo; }
+      else if(r==="l") state.combo=0;
+
+      if(state.mode==="bo5"){
+        if(r!=="d") state.match[r]++;
+        if(state.match.w>=3 || state.match.l>=3){
+          state.match.over=true;
+          $("statusTxt").textContent=state.match.w>=3?"🏆 3선승! 이번 경기 승리":"😢 상대가 3승, 이번 경기 패배";
+          toast(state.match.w>=3?"경기 승리!":"경기 패배");
+        }else{
+          $("statusTxt").textContent="나 "+state.match.w+" : "+state.match.l+" 상대 · "+
+            (3-Math.max(state.match.w,state.match.l))+"승 남음";
+        }
+      }else if(state.mode==="cup"){
+        var m=currentCupMatch();
+        if(r==="w") m.pw++; else if(r==="l") m.pl++;
+        var oppName=m.a==="나"?m.b:m.a;
+        if(m.pw>=2 || m.pl>=2){
+          m.over=true;
+          m.winner = m.pw>=2 ? (m.a==="나"?"a":"b") : (m.a==="나"?"b":"a");
+          $("statusTxt").textContent=m.pw>=2?"다음 라운드로 진출!":"토너먼트에서 탈락했습니다.";
+          if(m.round<2 && m.pw>=2) setTimeout(advanceCup,420);
+          if(m.round===2 && m.pw>=2) $("champ").textContent="🏆 우승! 8강 토너먼트 챔피언";
+          if(m.pl>=2){ $("champ").textContent=m.round===0?"8강 탈락":m.round===1?"4강 탈락":"준우승"; }
+          renderBracket(); renderScore();
+        }else{
+          $("statusTxt").textContent=["8강","4강","결승"][m.round]+" · 나 "+m.pw+" : "+m.pl+" "+oppName+" · 2선승";
+        }
+      }else{
+        $("statusTxt").textContent="무한 대전 "+state.stats.w+"승 "+state.stats.l+"패 "+state.stats.d+"무";
+      }
+
+      updateStats(); renderScore(); save();
+      busy=false;
+      if(!(state.mode==="bo5"&&state.match.over)&&!(state.mode==="cup"&&currentCupMatch()&&currentCupMatch().over)){
+        document.querySelectorAll(".pick").forEach(function(b){ b.disabled=false; });
+      }
+    },430);
+  }
+
+  function resetMatch(){
+    state.match={w:0,l:0,d:0,over:false};
+    $("verdict").textContent="준비!"; $("verdict").className="verdict";
+    setEmoji($("emojiYou"),1); setEmoji($("emojiAi"),1);
+    $("statusTxt").textContent="손을 선택하세요.";
+    document.querySelectorAll(".pick").forEach(function(b){ b.disabled=false; });
+    renderScore();
+  }
+
+  /* ---------- 8강 토너먼트 ---------- */
+  var CUP_NAMES=["나","번개손","그림자","바위왕","가위귀","천재 보","랜덤봇","예측가"];
+  function cupOpponentName(){
+    var m=currentCupMatch();
+    return m ? (m.a==="나"?m.b:m.a) : "—";
+  }
+  function newCup(){
+    var ms=[];
+    for(var i=0;i<4;i++){
+      var a=CUP_NAMES[i*2], b=CUP_NAMES[i*2+1];
+      ms.push({round:0,slot:i,a:a,b:b,sa:0,sb:0,pw:0,pl:0,over:false,winner:null,
+        ai:(a==="나"||b==="나")?"me":"ai"});
+    }
+    state.tourney={matches:ms,round:0};
+    ms.forEach(function(m){ if(m.ai!=="me") simulateCup(m); });
+    renderBracket();
+    var mine=currentCupMatch();
+    if(mine) $("statusTxt").textContent="8강 · 나 0 : 0 "+(mine.a==="나"?mine.b:mine.a)+" · 2선승";
+    $("aiName").textContent=cupOpponentName();
+    $("champ").textContent="";
+    $("verdict").textContent="준비!"; $("verdict").className="verdict";
+    setEmoji($("emojiYou"),1); setEmoji($("emojiAi"),1);
+    renderScore();
+  }
+  function simulateCup(m){
+    var w=0,l=0;
+    while(w<2&&l<2){
+      var r=roundResult(rnd(3),rnd(3));
+      if(r==="w")w++; else if(r==="l")l++;
+    }
+    m.sa=w>=2?w:l; m.sb=w>=2?l:w;
+    m.over=true; m.winner=w>=2?"a":"b";
+  }
+  function currentCupMatch(){
+    if(!state.tourney) return null;
+    return state.tourney.matches.filter(function(m){ return !m.over && m.ai==="me"; })[0] || null;
+  }
+  function advanceCup(){
+    var t=state.tourney;
+    if(t.round>=2) return;
+    var nextRound=t.round+1;
+    var prev=t.matches.filter(function(m){ return m.round===t.round; });
+    var winners=prev.map(function(m){ return m.winner==="a"?m.a:m.b; });
+    for(var i=0;i<winners.length;i+=2){
+      var a=winners[i], b=winners[i+1];
+      t.matches.push({round:nextRound,slot:i/2,a:a,b:b,sa:0,sb:0,pw:0,pl:0,over:false,winner:null,
+        ai:(a==="나"||b==="나")?"me":"ai"});
+    }
+    t.round=nextRound;
+    t.matches.filter(function(m){ return m.round===nextRound&&!m.over&&m.ai!=="me"; }).forEach(simulateCup);
+    var mine=currentCupMatch();
+    if(mine) $("statusTxt").textContent=["8강","4강","결승"][nextRound]+" · 나 0 : 0 "+(mine.a==="나"?mine.b:mine.a)+" · 2선승";
+    $("aiName").textContent=cupOpponentName();
+    renderBracket(); renderScore();
+  }
+  function renderBracket(){
+    var t=state.tourney;
+    if(!t){ ["r0","r1","r2"].forEach(function(id){ $(id).innerHTML=""; }); return; }
+    for(var r=0;r<3;r++){
+      var box=$("r"+r); box.innerHTML="";
+      t.matches.filter(function(m){ return m.round===r; }).forEach(function(m){
+        var div=document.createElement("div");
+        div.className="match"+(m.over?" done":"")+(m.ai==="me"&&!m.over?" live":"");
+        var aMe=m.a==="나", bMe=m.b==="나", sa, sb;
+        if(aMe){ sa=m.pw; sb=m.pl; }
+        else if(bMe){ sa=m.pl; sb=m.pw; }
+        else { sa=m.sa; sb=m.sb; }
+        function slot(name,score,win,lose,me){
+          return '<div class="slot'+(win?" win":"")+(lose?" lose":"")+(me?" me":"")+'"><b>'+name+'</b><span class="sc">'+score+'</span></div>';
+        }
+        var aWin=m.over&&m.winner==="a", bWin=m.over&&m.winner==="b";
+        div.innerHTML=slot(m.a,sa,aWin,m.over&&!aWin,aMe)+slot(m.b,sb,bWin,m.over&&!bWin,bMe);
+        box.appendChild(div);
+      });
+    }
+  }
+
+  /* ---------- 이벤트 ---------- */
+  document.querySelectorAll(".modes button").forEach(function(b){
+    b.addEventListener("click",function(){
+      var m=b.getAttribute("data-mode");
+      if(m===state.mode) return;
+      state.mode=m;
+      $("verdict").textContent="준비!"; $("verdict").className="verdict";
+      setEmoji($("emojiYou"),1); setEmoji($("emojiAi"),1);
+      if(m==="cup"){ newCup(); }
+      else { state.tourney=null; resetMatch(); }
+      updateModes(); renderScore(); save();
+      document.querySelectorAll(".pick").forEach(function(x){ x.disabled=false; });
+    });
+  });
+  $("stratBtn").addEventListener("click",function(){
+    var i=ORDER.indexOf(state.strategy);
+    state.strategy=ORDER[(i+1)%ORDER.length];
+    $("stratName").textContent=STRATS[state.strategy];
+    document.querySelectorAll(".difficulty span").forEach(function(s){
+      s.className=s.getAttribute("data-d")===state.strategy?"on":"";
+    });
+    toast("AI 전략: "+STRATS[state.strategy]);
+    save();
+  });
+  document.querySelectorAll(".pick").forEach(function(b){
+    b.addEventListener("click",function(){ play(parseInt(b.getAttribute("data-move"),10)); });
+  });
+  $("newMatch").addEventListener("click",function(){
+    if(state.mode==="cup"){ newCup(); }
+    else resetMatch();
+    $("statusTxt").textContent=state.mode==="cup"?"8강 · 2선승":"손을 선택하세요.";
+    document.querySelectorAll(".pick").forEach(function(b){ b.disabled=false; });
+    renderScore();
+  });
+  $("resetStats").addEventListener("click",function(){
+    if(!confirm("저장된 전적과 기록을 모두 지울까요?")) return;
+    state.stats={w:0,l:0,d:0}; state.best=0; state.combo=0; state.history=[];
+    updateStats(); renderScore(); save(); toast("기록을 지웠습니다");
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if(e.key==="1") play(0);
+    else if(e.key==="2") play(1);
+    else if(e.key==="3") play(2);
+    else if(e.key==="n"||e.key==="N") $("newMatch").click();
+  });
+
+  load();
+  updateModes(); updateStats(); renderScore(); resetMatch();
+  if(state.mode==="cup"){ newCup(); renderScore(); }
+
+  window.RPS={ moves:HANDS, beats:beats, aiPick:aiPick, mostFrequent:mostFrequent, predictNext:predictNext,
+    state:state, play:play, resetMatch:resetMatch, newCup:newCup, currentCupMatch:currentCupMatch,
+    roundResult:roundResult };
+})();
+</script>
+</body>
+</html>

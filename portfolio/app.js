@@ -226,6 +226,9 @@
     return Math.floor(diff / 30) + '개월 전';
   }
 
+  // 분류별 대표 색 — 날짜 그룹 헤더의 색 막대·대표 분류 칩에 쓴다
+  var CAT_TINT = { util: '#7c9cff', game: '#ff7ab8', finance: '#fbbf24', life: '#4ade8b' };
+
   function catOf(id) {
     for (var i = 0; i < state.categories.length; i++) {
       if (state.categories[i].id === id) return state.categories[i];
@@ -446,14 +449,23 @@
         if (!seen[id]) { seen[id] = { c: catOf(id), n: 0 }; cats.push(seen[id]); }
         seen[id].n++;
       });
+      // 그날 가장 많이 만든 분류를 '대표 분류'로 삼아 그룹 헤더에 색을 입힌다 (2026-12-03 개선)
+      var top = cats[0];
+      var catRank = function (x) { return state.categories.map(function (c) { return c.id; }).indexOf(x.c.id); };
+      cats.forEach(function (x) {
+        if (x.n > top.n || (x.n === top.n && catRank(x) >= 0 && (catRank(top) < 0 || catRank(x) < catRank(top)))) top = x;
+      });
+      var tint = CAT_TINT[top.c.id] || 'var(--accent)';
       var catChips = cats.map(function (x) {
-        return '<span class="dg-cat" title="' + esc(x.c.label) + ' ' + x.n + '개">' +
+        return '<span class="dg-cat' + (x === top ? ' top' : '') + '" title="' + esc(x.c.label) + ' ' + x.n + '개' +
+          (x === top ? ' · 대표 분류' : '') + '">' +
           '<span class="ic" aria-hidden="true">' + esc(x.c.icon || '•') + '</span>' +
           esc(x.c.label) + '<span class="n" aria-hidden="true">' + x.n + '</span></span>';
       }).join('');
       var folded = isFolded(d);
       var gid = 'dgc-' + d.replace(/[^0-9]/g, '');
-      return '<section class="daygroup' + (folded ? ' folded' : '') + '" data-date="' + esc(d) + '" aria-label="' + fmtDate(d) + ' · ' + arr.length + '개">' +
+      return '<section class="daygroup' + (folded ? ' folded' : '') + (d === state.latest ? ' is-latest' : '') +
+        '" data-date="' + esc(d) + '" style="--dg-tint:' + tint + '" aria-label="' + fmtDate(d) + ' · ' + arr.length + '개">' +
         '<button class="daygroup-head" type="button" data-day="' + esc(d) + '"' +
           ' aria-expanded="' + (folded ? 'false' : 'true') + '" aria-controls="' + gid + '"' +
           ' title="' + fmtDate(d) + ' 그룹 접기/펼치기">' +
