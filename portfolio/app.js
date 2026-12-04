@@ -18,6 +18,8 @@
   var el = {
     grid: $('#grid'),
     chips: $('#chips'),
+    legend: $('#catLegend'),
+    legendItems: $('#legendItems'),
     search: $('#search'),
     searchClear: $('#searchClear'),
     sort: $('#sortSelect'),
@@ -236,6 +238,23 @@
     return { id: id, label: id, icon: '•' };
   }
 
+  /** 그날 가장 많이 만든 분류 = 날짜 그룹의 대표 분류 (동률은 분류 정의 순서) */
+  function topCatOf(arr) {
+    var seen = {}, cats = [];
+    arr.forEach(function (a) {
+      var id = a.category || '';
+      if (!seen[id]) { seen[id] = { c: catOf(id), n: 0 }; cats.push(seen[id]); }
+      seen[id].n++;
+    });
+    if (!cats.length) return null;
+    var top = cats[0];
+    var rank = function (x) { return state.categories.map(function (c) { return c.id; }).indexOf(x.c.id); };
+    cats.forEach(function (x) {
+      if (x.n > top.n || (x.n === top.n && rank(x) >= 0 && (rank(top) < 0 || rank(x) < rank(top)))) top = x;
+    });
+    return top;
+  }
+
   var toastTimer = null;
   function toast(msg) {
     el.toast.textContent = msg;
@@ -450,15 +469,12 @@
         seen[id].n++;
       });
       // 그날 가장 많이 만든 분류를 '대표 분류'로 삼아 그룹 헤더에 색을 입힌다 (2026-12-03 개선)
-      var top = cats[0];
-      var catRank = function (x) { return state.categories.map(function (c) { return c.id; }).indexOf(x.c.id); };
-      cats.forEach(function (x) {
-        if (x.n > top.n || (x.n === top.n && catRank(x) >= 0 && (catRank(top) < 0 || catRank(x) < catRank(top)))) top = x;
-      });
-      var tint = CAT_TINT[top.c.id] || 'var(--accent)';
+      var top = topCatOf(arr);
+      var topId = top ? top.c.id : '';
+      var tint = CAT_TINT[topId] || 'var(--accent)';
       var catChips = cats.map(function (x) {
-        return '<span class="dg-cat' + (x === top ? ' top' : '') + '" title="' + esc(x.c.label) + ' ' + x.n + '개' +
-          (x === top ? ' · 대표 분류' : '') + '">' +
+        return '<span class="dg-cat' + (x.c.id === topId ? ' top' : '') + '" title="' + esc(x.c.label) + ' ' + x.n + '개' +
+          (x.c.id === topId ? ' · 대표 분류' : '') + '">' +
           '<span class="ic" aria-hidden="true">' + esc(x.c.icon || '•') + '</span>' +
           esc(x.c.label) + '<span class="n" aria-hidden="true">' + x.n + '</span></span>';
       }).join('');
@@ -480,6 +496,46 @@
           arr.map(function (a) { return cardHtml(a, list.indexOf(a), toks); }).join('') +
         '</div>' +
       '</section>';
+    }).join('');
+  }
+
+  /* ------------------------------ 날짜 그룹 색 범례 (2026-12-04 개선) ------------------------------
+     날짜 그룹 헤더에 칠해지는 '대표 분류' 색이 무슨 뜻인지 한 줄로 보여 주고,
+     범례 항목을 누르면 그 분류로 바로 필터한다. */
+  function legendDays(list) {
+    var byDate = {}, order = [];
+    list.forEach(function (a) {
+      var d = a.date || '';
+      if (!byDate[d]) { byDate[d] = []; order.push(d); }
+      byDate[d].push(a);
+    });
+    var days = {};
+    order.forEach(function (d) {
+      var top = topCatOf(byDate[d]);
+      if (!top) return;
+      if (!days[top.c.id]) days[top.c.id] = { c: top.c, n: 0 };
+      days[top.c.id].n++;
+    });
+    return state.categories.filter(function (c) { return days[c.id]; })
+      .map(function (c) { return days[c.id]; });
+  }
+
+  function renderLegend(list) {
+    if (!el.legend || !el.legendItems) return;
+    if (!state.group || !list.length) {
+      el.legend.hidden = true;
+      el.legendItems.innerHTML = '';
+      return;
+    }
+    var data = legendDays(list);
+    el.legend.hidden = data.length === 0;
+    el.legendItems.innerHTML = data.map(function (x) {
+      var tint = CAT_TINT[x.c.id] || 'var(--accent)';
+      return '<button type="button" class="legend-item" data-cat="' + esc(x.c.id) + '"' +
+        ' aria-pressed="' + (state.cat === x.c.id ? 'true' : 'false') + '"' +
+        ' title="' + esc(x.c.label) + ' — 대표 분류인 날 ' + x.n + '일 · 눌러서 이 분류만 보기">' +
+        '<span class="legend-dot" style="background:' + tint + '" aria-hidden="true"></span>' +
+        esc(x.c.label) + '<span class="legend-n">' + x.n + '</span></button>';
     }).join('');
   }
 
@@ -518,6 +574,7 @@
     el.grid.innerHTML = state.group
       ? groupHtml(list, toks)
       : list.map(function (a, i) { return cardHtml(a, i, toks); }).join('');
+    renderLegend(list);
 
     // 모달이 열린 앱이 필터에서 사라졌다면 닫는다
     if (state.openSlug && !list.some(function (a) { return a.slug === state.openSlug; })) closeModal(true);
@@ -855,6 +912,16 @@
     state.cat = chip.getAttribute('data-cat');
     renderChips();
     render();
+  });
+
+  if (el.legendItems) el.legendItems.addEventListener('click', function (e) {
+    var item = e.target.closest('.legend-item');
+    if (!item) return;
+    var id = item.getAttribute('data-cat');
+    state.cat = (state.cat === id) ? 'all' : id;
+    renderChips();
+    render();
+    toast(state.cat === 'all' ? '분류 필터를 해제했어요' : catOf(id).label + ' 앱만 봅니다');
   });
 
   el.grid.addEventListener('click', function (e) {

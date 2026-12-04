@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>2026-12-04 웹앱 3종 — 주간 가계부 · 슬라이딩 퍼즐 · 물 마시기 트래커</title>
+<meta name="description" content="이번 주 지출을 한 장으로 정리하는 주간 가계부, 3×3·4×4·5×5 슬라이딩 숫자 퍼즐, 체중으로 목표를 계산하는 물 마시기 트래커 — 설치 없이 바로 쓰는 웹앱 3종.">
+<style>
+  :root{--bg:#0b1020;--card:#151d31;--line:rgba(255,255,255,.10);--txt:#eef2ff;--dim:#9aa6c8;
+    --a:#f6c667;--v:#a78bfa;--g:#38bdf8}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1000px 500px at 8% -10%,rgba(246,198,103,.16),transparent 60%),
+      radial-gradient(900px 480px at 100% 0%,rgba(167,139,250,.16),transparent 58%),
+      radial-gradient(800px 460px at 50% 110%,rgba(56,189,248,.12),transparent 60%),
+      linear-gradient(180deg,#0b1020,#080c18);
+    -webkit-font-smoothing:antialiased;line-height:1.6}
+  .wrap{max-width:1000px;margin:0 auto;padding:34px 18px 66px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .pf{text-decoration:none;font-size:12.5px;font-weight:800;color:#e4e9ff;
+    background:linear-gradient(120deg,rgba(246,198,103,.18),rgba(167,139,250,.16));
+    border:1px solid rgba(246,198,103,.36);border-radius:999px;padding:6px 13px}
+  h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:14px;margin:0 0 26px}
+  .cards{display:grid;gap:14px}
+  @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
+  a.card{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,#182136,#111827);
+    border:1px solid var(--line);border-radius:18px;padding:19px;
+    transition:transform .15s,border-color .15s,box-shadow .2s}
+  a.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.22);box-shadow:0 20px 40px -26px #000}
+  .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+  .card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.3px}
+  .tagline{color:var(--dim);font-size:13px;margin:0 0 12px;min-height:2.6em}
+  .feat{list-style:none;padding:0;margin:0 0 14px;font-size:12.5px;color:#cfd8f2;display:grid;gap:5px}
+  .feat li:before{content:"✓";color:var(--a);margin-right:6px;font-weight:700}
+  .card.v .feat li:before{color:var(--v)}
+  .card.g .feat li:before{color:var(--g)}
+  .go{font-size:13px;font-weight:800;color:#ffe6ad}
+  .card.v .go{color:#cdb9ff}
+  .card.g .go{color:#9fe6ff}
+  .note{margin-top:24px;font-size:12.5px;color:#7d89a8;text-align:center;line-height:1.8}
+  .note code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <a class="pf" href="../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <h1>오늘 만든 웹앱 3종</h1>
+  <p class="sub">2026-12-04 · 설치·로그인 없이 브라우저에서 바로 동작합니다. 모든 기록은 내 기기에만 저장됩니다.</p>
+  <div class="cards">
+    <a class="card" href="./weekly-budget/index.html">
+      <div class="ico" style="background:rgba(246,198,103,.16)">📒</div>
+      <h2>주간 가계부</h2>
+      <p class="tagline">월~일 한 주 지출을 예산·분류·요일별로 정리하는 리포트</p>
+      <ul class="feat">
+        <li>주 예산 대비 사용률·남은 예산</li>
+        <li>8개 분류 비중과 요일별 그래프</li>
+        <li>지난 주 대비 증감 · CSV · 요약 복사</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card v" href="./sliding-15/index.html">
+      <div class="ico" style="background:rgba(167,139,250,.16)">🔢</div>
+      <h2>슬라이딩 퍼즐</h2>
+      <p class="tagline">숫자를 밀어 순서대로 맞추는 3×3·4×4·5×5 퍼즐</p>
+      <ul class="feat">
+        <li>항상 풀 수 있는 배치로 섞기</li>
+        <li>이동 수·시간·최고 기록 저장</li>
+        <li>되돌리기 · 같은 판 다시 · 키보드 조작</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card g" href="./water-tracker/index.html">
+      <div class="ico" style="background:rgba(56,189,248,.16)">💧</div>
+      <h2>물 마시기 트래커</h2>
+      <p class="tagline">체중으로 목표를 정하고 컵 단위로 기록하는 수분 트래커</p>
+      <ul class="feat">
+        <li>체중×33ml 자동 목표 · 달성률 링</li>
+        <li>최근 7일 그래프 · 연속 달성일</li>
+        <li>기록 되돌리기 · 시간별 목록</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+  </div>
+  <p class="note">
+    순수 HTML/CSS/JS 단일 파일 · 외부 라이브러리·웹폰트 0개 · <code>localStorage</code>로만 저장<br>
+    앱 폴더: <code>weekly-budget/</code> · <code>sliding-15/</code> · <code>water-tracker/</code>
+  </p>
+</div>
+</body>
+</html>
