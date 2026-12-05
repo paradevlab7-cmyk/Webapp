@@ -424,6 +424,9 @@ html[data-theme="light"] .icon-btn .ico-moon{opacity:0;transform:rotate(60deg) s
 .chip .n{
   font-size:11px;font-variant-numeric:tabular-nums;opacity:.72;font-weight:800;
 }
+/* 2026-12-05: 현재 검색·즐겨찾기 필터에서 결과가 0인 분류는 흐리게 (자리·개수는 그대로) */
+.chip.is-zero{opacity:.5}
+.chip.is-zero[aria-pressed="true"]{opacity:.85}
 
 /* ---------------- 최근 본 앱 (2026-12-01 개선) ---------------- */
 .recent{padding:12px 0 0}

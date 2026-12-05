@@ -353,22 +353,32 @@
   }
 
   /* ------------------------------ 칩 ------------------------------ */
+  // 2026-12-05 개선: 칩 개수가 '전체 데이터'가 아니라 현재 검색어·즐겨찾기 필터에 맞춰 바뀐다.
+  // (분류 필터 자신은 개수 계산에서 빼서, 다른 분류를 눌렀을 때 몇 개가 나올지 미리 보이게 한다.)
   function renderChips() {
-    var counts = {};
-    state.apps.forEach(function (a) { if (a.category) counts[a.category] = (counts[a.category] || 0) + 1; });
+    var toks = tokens(state.query);
+    var counts = {}, matched = 0, total = {};
+    state.apps.forEach(function (a) { if (a.category) total[a.category] = (total[a.category] || 0) + 1; });
+    state.apps.forEach(function (a) {
+      if (state.favOnly && !isFav(a.slug)) return;
+      if (!matches(a, toks)) return;
+      matched++;
+      if (a.category) counts[a.category] = (counts[a.category] || 0) + 1;
+    });
 
-    var html = chipHtml('all', '전체', '✦', state.apps.length, state.cat === 'all');
+    var html = chipHtml('all', '전체', '✦', matched, state.cat === 'all');
     state.categories.forEach(function (c) {
-      var n = counts[c.id] || 0;
-      if (!n) return;
-      html += chipHtml(c.id, c.label, c.icon || '', n, state.cat === c.id);
+      if (!total[c.id]) return;
+      html += chipHtml(c.id, c.label, c.icon || '', counts[c.id] || 0, state.cat === c.id);
     });
     el.chips.innerHTML = html;
+    el.chips.setAttribute('aria-label', '카테고리 필터 — 검색 결과 ' + matched + '개');
   }
 
   function chipHtml(id, label, icon, n, active) {
-    return '<button type="button" class="chip" data-cat="' + esc(id) + '" aria-pressed="' +
-      (active ? 'true' : 'false') + '">' +
+    return '<button type="button" class="chip' + (n === 0 ? ' is-zero' : '') + '" data-cat="' + esc(id) + '"' +
+      ' aria-pressed="' + (active ? 'true' : 'false') + '"' +
+      ' title="' + esc(label + ' ' + n + '개') + '">' +
       (icon ? '<span aria-hidden="true">' + esc(icon) + '</span>' : '') +
       '<span>' + esc(label) + '</span><span class="n">' + n + '</span></button>';
   }
@@ -849,13 +859,13 @@
     var v = this.value;
     el.searchClear.hidden = !v;
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(function () { state.query = v; render(); }, 60);
+    searchTimer = setTimeout(function () { state.query = v; renderChips(); render(); }, 60);
   });
   el.search.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { this.value = ''; state.query = ''; el.searchClear.hidden = true; render(); }
+    if (e.key === 'Escape') { this.value = ''; state.query = ''; el.searchClear.hidden = true; renderChips(); render(); }
   });
   el.searchClear.addEventListener('click', function () {
-    el.search.value = ''; state.query = ''; el.searchClear.hidden = true; render(); el.search.focus();
+    el.search.value = ''; state.query = ''; el.searchClear.hidden = true; renderChips(); render(); el.search.focus();
   });
 
   el.sort.addEventListener('change', function () { state.sort = this.value; render(); });
@@ -896,6 +906,7 @@
 
   el.favFilter.addEventListener('click', function () {
     state.favOnly = !state.favOnly;
+    renderChips();
     render();
     if (state.favOnly && !state.favs.length) toast('아직 즐겨찾기한 앱이 없어요');
   });
@@ -935,7 +946,7 @@
     if (favBtn) {
       e.stopPropagation();
       toggleFav(favBtn.getAttribute('data-fav'));
-      if (state.favOnly) render();
+      if (state.favOnly) { renderChips(); render(); }
       return;
     }
     var card = e.target.closest('.card');
