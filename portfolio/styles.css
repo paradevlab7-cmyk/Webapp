@@ -817,6 +817,23 @@ html[data-layout="grid"] .card-foot{display:none}
 }
 .m-tags{display:flex;gap:6px;flex-wrap:wrap}
 
+/* 2026-12-06 개선: 모달의 '비슷한 앱' 목록 */
+.m-sims{display:grid;gap:6px}
+.m-sim{
+  appearance:none;display:flex;align-items:center;gap:9px;width:100%;text-align:left;
+  border:1px solid var(--line);background:var(--surface);border-radius:11px;
+  padding:8px 10px;color:var(--txt-2);font:inherit;font-size:12.5px;font-weight:700;
+  cursor:pointer;transition:border-color .15s,background .15s,transform .12s;
+}
+.m-sim:hover{
+  border-color:color-mix(in srgb, var(--c, var(--accent)) 45%, var(--line));
+  background:var(--surface-2);transform:translateY(-1px);
+}
+.m-sim:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.m-sim .si{font-size:15px;line-height:1}
+.m-sim .sn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m-sim .sd{font-size:11px;font-weight:600;color:var(--dim-2);white-space:nowrap}
+
 .m-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
 .m-actions .btn{flex:1 1 auto}
 

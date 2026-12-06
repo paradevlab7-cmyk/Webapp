@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#150f24">
+<title>한붓그리기 — 모든 선을 한 번에 잇는 논리 퍼즐</title>
+<meta name="description" content="12단계 한붓그리기 퍼즐. 붓을 떼지 않고 모든 선을 한 번씩만 지나면 완성됩니다. 되돌리기·힌트·시작점 표시, 진행 자동 저장.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#150f24;--panel:#1e1735;--panel2:#171129;--line:rgba(255,255,255,.11);
+    --txt:#f2eeff;--dim:#b6a9d8;--dim2:#8d80b3;
+    --a:#c084fc;--a2:#a78bfa;--ink:#120b22;--ok:#4ade80;--warn:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(880px 500px at 10% -12%,rgba(192,132,252,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(56,189,248,.10),transparent 58%),
+      linear-gradient(180deg,#150f24,#0a0714);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:960px;margin:0 auto;padding:28px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .tag{font-size:11.5px;font-weight:800;color:#22103d;background:rgba(192,132,252,.92);border-radius:999px;padding:5px 12px}
+  h1{font-size:clamp(23px,4.6vw,32px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 16px;max-width:660px}
+
+  .levels{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .lv{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);
+    font:inherit;font-size:12px;font-weight:900;min-width:38px;padding:7px 9px;border-radius:11px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:4px;justify-content:center;transition:transform .12s,border-color .15s}
+  .lv:hover{color:var(--txt);border-color:rgba(255,255,255,.3)}
+  .lv:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+  .lv[aria-pressed="true"]{background:linear-gradient(120deg,#c084fc,#818cf8);color:#1b0f33;border-color:transparent}
+  .lv .chk{font-size:10px;color:var(--ok)}
+  .lv[aria-pressed="true"] .chk{color:#14602f}
+
+  .layout{display:grid;gap:14px}
+  @media(min-width:860px){.layout{grid-template-columns:minmax(0,1fr) 300px;align-items:start}}
+  .stack{display:grid;gap:14px;min-width:0}
+  .card{background:linear-gradient(180deg,rgba(30,23,53,.97),rgba(20,15,37,.97));
+    border:1px solid var(--line);border-radius:18px;padding:15px;min-width:0;box-shadow:0 26px 60px -48px #000}
+  .card h3{font-size:11.5px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0 0 10px}
+  .card h3 .side{float:right;font-size:10.5px;letter-spacing:0;color:var(--dim2);font-weight:800}
+
+  .stage{position:relative}
+  .board{position:relative;width:100%;max-width:440px;margin:2px auto 0;aspect-ratio:1/1;
+    border-radius:20px;background:radial-gradient(circle at 50% 40%,rgba(192,132,252,.10),rgba(0,0,0,.28) 70%);
+    border:1px solid rgba(255,255,255,.07)}
+  .board svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .node{position:absolute;transform:translate(-50%,-50%);width:var(--ns,34px);height:var(--ns,34px);
+    border-radius:50%;border:2px solid rgba(255,255,255,.28);background:#241a3d;color:#e9e1ff;
+    font:inherit;font-size:0;padding:0;cursor:pointer;transition:transform .12s,border-color .15s,background .15s;
+    display:grid;place-items:center;z-index:2}
+  .node:after{content:"";width:34%;height:34%;border-radius:50%;background:currentColor;opacity:.85}
+  .node:hover{transform:translate(-50%,-50%) scale(1.12);border-color:rgba(255,255,255,.55)}
+  .node:focus-visible{outline:2px solid var(--a);outline-offset:3px}
+  .node.started{border-color:rgba(74,222,128,.9);color:#4ade80;background:#16301f}
+  .node.cur{border-color:#facc15;background:#3a2f0b;color:#facc15;box-shadow:0 0 0 5px rgba(250,204,21,.16)}
+  .node.oddhint{box-shadow:0 0 0 4px rgba(192,132,252,.22)}
+  .node.done{border-color:var(--ok);color:var(--ok);background:#12301f}
+  @media(max-width:420px){.board{max-width:100%}}
+  .board.flat{filter:saturate(.5)}
+
+  .status{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .pill{font-size:11px;font-weight:900;border-radius:999px;padding:5px 10px;border:1px solid var(--line);
+    background:rgba(0,0,0,.28);color:var(--dim)}
+  .pill b{color:#f0e7ff;font-variant-numeric:tabular-nums}
+  .pill.warn{border-color:rgba(251,191,36,.5);color:#fde68a}
+  .pill.ok{border-color:rgba(74,222,128,.5);color:#bbf7d0}
+  .bar{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,#c084fc,#818cf8);transition:width .2s}
+
+  .banner{margin-top:12px;border-radius:15px;padding:12px 14px;border:1px solid rgba(74,222,128,.45);
+    background:linear-gradient(120deg,rgba(74,222,128,.16),rgba(74,222,128,.04))}
+  .banner b{display:block;font-size:14px;color:#c9ffd9;letter-spacing:-.2px}
+  .banner span{font-size:11.5px;color:#a7d8b8}
+
+  .hintbox{border-radius:13px;padding:10px 12px;border:1px solid rgba(192,132,252,.35);
+    background:rgba(192,132,252,.10);font-size:11.5px;color:#e6d8ff;margin-top:10px}
+
+  .btn{appearance:none;border:1px solid var(--line);background:#1a1430;color:var(--txt);
+    font:inherit;font-size:12px;font-weight:800;padding:10px 11px;border-radius:11px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:transform .12s,border-color .15s}
+  .btn:hover{border-color:rgba(255,255,255,.3);transform:translateY(-1px)}
+  .btn:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+  .btn.primary{background:linear-gradient(120deg,#c084fc,#818cf8);border-color:transparent;color:#1b0f33}
+  .btn.ghost{background:transparent;color:var(--dim)}
+  .btn:disabled{opacity:.45;cursor:default;transform:none}
+  .btnrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+  .btnrow.three{grid-template-columns:1fr 1fr 1fr}
+
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .kpi{background:rgba(0,0,0,.26);border:1px solid var(--line);border-radius:13px;padding:9px 11px;min-width:0}
+  .kpi span{display:block;font-size:10px;font-weight:800;color:var(--dim2);letter-spacing:.02em}
+  .kpi b{display:block;font-size:15.5px;font-weight:900;letter-spacing:-.5px;font-variant-numeric:tabular-nums;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kpi b small{font-size:10.5px;font-weight:800;color:var(--dim2);letter-spacing:0}
+  .kpi.wide{grid-column:1/-1}
+
+  .segs{display:flex;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px;margin-top:8px}
+  .segs button{appearance:none;border:0;background:transparent;color:var(--dim);font:inherit;font-size:11.5px;
+    font-weight:800;padding:7px 9px;border-radius:8px;cursor:pointer;flex:1;white-space:nowrap}
+  .segs button[aria-pressed="true"]{background:linear-gradient(120deg,#c084fc,#818cf8);color:#1b0f33}
+  .segs button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+
+  .hint{font-size:11px;color:var(--dim2);line-height:1.8;margin:9px 0 0}
+  .hint b{color:var(--dim)}
+  .tipList{margin:0;padding-left:16px;font-size:11.5px;color:var(--dim);line-height:1.9}
+  .tipList b{color:#e9defd}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,18px);opacity:0;pointer-events:none;
+    background:#f4ecff;color:#22103d;font-size:12.5px;font-weight:900;padding:9px 16px;border-radius:999px;
+    box-shadow:0 16px 40px -18px #000;transition:opacity .2s,transform .2s;z-index:30;max-width:88vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <span class="tag">✏️ 논리 퍼즐</span>
+  </div>
+  <h1>한붓그리기</h1>
+  <p class="sub">붓을 떼지 않고 주어진 모든 선을 <b>한 번씩만</b> 지나면 완성입니다. 점을 차례로 눌러 길을 이어 보세요. 12단계.</p>
+
+  <div class="levels" id="levels" role="group" aria-label="단계 선택"></div>
+
+  <div class="layout">
+    <div class="stack">
+      <section class="card" aria-labelledby="stageTitle">
+        <h3 id="stageTitle"><span id="lvName">1단계 · 네모 상자</span><span class="side" id="lvSize"></span></h3>
+        <div class="stage">
+          <div class="board" id="board">
+            <svg id="edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+          </div>
+        </div>
+        <div class="status">
+          <span class="pill">지난 선 <b id="pUsed">0</b>/<b id="pTotal">0</b></span>
+          <span class="pill" id="pLeft">남은 선 <b>0</b></span>
+          <span class="pill" id="pState">점을 눌러 시작</span>
+        </div>
+        <div class="bar"><i id="pBar"></i></div>
+        <div class="banner" id="winBanner" hidden>
+          <b>완성! 모든 선을 한 번씩 지났어요 🎉</b>
+          <span id="winMeta"></span>
+        </div>
+        <div class="hintbox" id="hintBox" hidden></div>
+        <div class="btnrow three">
+          <button class="btn" type="button" id="undoBtn">되돌리기</button>
+          <button class="btn" type="button" id="resetBtn">처음부터</button>
+          <button class="btn primary" type="button" id="hintBtn">힌트 <span id="hintLeft">3</span></button>
+        </div>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn ghost" type="button" id="nextBtn" disabled>다음 단계 →</button>
+          <button class="btn ghost" type="button" id="solveBtn">정답 보기</button>
+        </div>
+      </section>
+    </div>
+
+    <aside class="stack">
+      <section class="card" aria-labelledby="progTitle">
+        <h3 id="progTitle">진행 상황</h3>
+        <div class="kpis">
+          <div class="kpi wide"><span>푼 단계</span><b id="kSolved">0<small>/ 12</small></b></div>
+          <div class="kpi"><span>현재 단계</span><b id="kLevel">1</b></div>
+          <div class="kpi"><span>이번 판 이동</span><b id="kMoves">0<small>선</small></b></div>
+          <div class="kpi"><span>남은 힌트</span><b id="kHints">3<small>회</small></b></div>
+          <div class="kpi"><span>정답까지</span><b id="kNeed">0<small>선</small></b></div>
+        </div>
+        <div class="segs" role="group" aria-label="시작점 표시">
+          <button type="button" id="oddToggle" aria-pressed="true">시작점 표시</button>
+        </div>
+        <p class="hint">차수가 홀수인 점(선이 홀수 개 붙은 점)이 시작과 끝이 됩니다. 표시를 켜 두면 그 점에 옅은 테두리가 보여요.</p>
+      </section>
+
+      <section class="card">
+        <h3>규칙</h3>
+        <ul class="tipList">
+          <li><b>모든 선을 한 번씩</b> 지나야 합니다. 같은 선을 두 번 지나면 실패예요.</li>
+          <li>붓은 <b>이어진 점으로만</b> 옮겨 갈 수 있습니다.</li>
+          <li>막히면 <b>되돌리기</b>로 한 칸씩 물러나세요. 기록은 자동 저장됩니다.</li>
+          <li>홀수 점이 없으면 <b>어디서 시작해도</b> 됩니다(닫힌 고리).</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+  <p class="hint" style="text-align:center;margin-top:18px">순수 HTML/CSS/JS · 외부 라이브러리 0개 · 진행은 이 브라우저에만 저장됩니다.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+  var KEY = 'onestroke:v1';
+  /* 단계 데이터: nodes=[r,c] 격자 좌표, edges=[a,b] 점 인덱스, solution=정답 경로 */
+  var LEVELS = [
+    {"name":"네모 상자","rows":3,"cols":3,"nodes":[[0,0],[0,1],[1,0],[1,1]],"edges":[[0,1],[1,3],[3,2],[2,0]],"solution":[0,1,3,2,0]},
+    {"name":"봉투","rows":3,"cols":3,"nodes":[[0,0],[0,1],[1,0],[1,1]],"edges":[[0,1],[0,2],[1,3],[2,3],[0,3]],"solution":[0,1,3,2,0,3]},
+    {"name":"계단","rows":3,"cols":3,"nodes":[[0,0],[0,1],[0,2],[1,0],[1,1]],"edges":[[0,1],[0,3],[1,2],[3,4],[1,4]],"solution":[1,0,3,4,1,2]},
+    {"name":"사각 고리","rows":3,"cols":3,"nodes":[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]],"edges":[[0,1],[0,3],[1,2],[2,5],[3,4],[4,5]],"solution":[0,1,2,5,4,3,0]},
+    {"name":"갈고리","rows":3,"cols":3,"nodes":[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,1]],"edges":[[0,1],[0,3],[1,2],[2,5],[3,4],[4,6]],"solution":[5,2,1,0,3,4,6]},
+    {"name":"사다리","rows":3,"cols":3,"nodes":[[0,0],[0,1],[0,2],[1,0],[1,1],[2,0],[2,1]],"edges":[[0,1],[0,3],[1,2],[1,4],[3,5],[4,6],[5,6]],"solution":[1,0,3,5,6,4,1,2]},
+    {"name":"격자","rows":3,"cols":3,"nodes":[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1]],"edges":[[0,1],[0,3],[1,2],[1,4],[2,5],[3,6],[4,7],[6,7]],"solution":[1,0,3,6,7,4,1,2,5]},
+    {"name":"꼬리","rows":3,"cols":3,"nodes":[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,1],[2,2]],"edges":[[0,1],[0,3],[1,2],[1,4],[2,5],[3,4],[4,5],[4,6],[6,7]],"solution":[1,0,3,4,1,2,5,4,6,7]},
+    {"name":"S자","rows":4,"cols":4,"nodes":[[0,0],[0,1],[0,2],[0,3],[1,0],[1,1],[1,2],[1,3],[2,1],[2,2]],"edges":[[0,1],[0,4],[1,2],[1,5],[2,3],[3,7],[4,5],[6,7],[6,9],[8,9]],"solution":[1,0,4,5,1,2,3,7,6,9,8]},
+    {"name":"외곽선","rows":4,"cols":4,"nodes":[[0,0],[0,1],[0,2],[0,3],[1,0],[1,1],[1,3],[2,0],[2,1],[2,2],[2,3]],"edges":[[0,1],[0,4],[1,2],[1,5],[2,3],[3,6],[4,5],[4,7],[6,10],[7,8],[8,9],[9,10]],"solution":[1,0,4,5,1,2,3,6,10,9,8,7,4]},
+    {"name":"미로","rows":4,"cols":4,"nodes":[[0,0],[0,1],[0,2],[0,3],[1,0],[1,1],[1,2],[1,3],[2,1],[2,2],[2,3]],"edges":[[0,1],[0,4],[1,2],[1,5],[2,3],[2,6],[3,7],[4,5],[5,6],[5,8],[7,10],[8,9],[9,10]],"solution":[1,0,4,5,1,2,3,7,10,9,8,5,6,2]},
+    {"name":"탑","rows":4,"cols":4,"nodes":[[0,0],[0,1],[0,2],[0,3],[1,0],[1,1],[1,2],[1,3],[2,2],[2,3],[3,2],[3,3]],"edges":[[0,1],[0,4],[1,2],[1,5],[2,3],[2,6],[3,7],[4,5],[6,8],[7,9],[8,10],[9,11],[10,11]],"solution":[1,0,4,5,1,2,3,7,9,11,10,8,6,2]}
+  ];
+  var PAD = 9;                 // 보드 여백(%)
+  var HINT_MAX = 3;
+
+  var S = {level:0, used:[], path:[], hint:HINT_MAX, showOdd:true, solved:[], moveTotal:0, cheated:false};
+  var pendingSolve = false, solveTimer = null;
+
+  function $(s){ return document.querySelector(s); }
+  function $$(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+
+  function level(){ return LEVELS[S.level]; }
+
+  /* ---------- 저장 ---------- */
+  function saveState(){
+    try{
+      localStorage.setItem(KEY, JSON.stringify({
+        level:S.level, used:S.used, path:S.path, hint:S.hint, showOdd:S.showOdd, solved:S.solved,
+        moveTotal:S.moveTotal, cheated:S.cheated
+      }));
+    }catch(e){ /* 저장 불가 */ }
+  }
+  function loadState(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(!raw) return;
+      var o = JSON.parse(raw);
+      if(typeof o.level === 'number' && o.level >= 0 && o.level < LEVELS.length) S.level = o.level;
+      if(Array.isArray(o.solved)) S.solved = o.solved.filter(function(i){ return typeof i === 'number' && i >= 0 && i < LEVELS.length; });
+      if(typeof o.showOdd === 'boolean') S.showOdd = o.showOdd;
+      if(typeof o.moveTotal === 'number') S.moveTotal = o.moveTotal;
+      if(o.level === S.level && Array.isArray(o.used) && Array.isArray(o.path)){
+        S.used = o.used.filter(function(e){ return typeof e === 'number' && e >= 0 && e < level().edges.length; });
+        S.path = o.path.filter(function(n){ return typeof n === 'number' && n >= 0 && n < level().nodes.length; });
+        if(S.path.length !== S.used.length + 1){ S.used = []; S.path = []; }
+        S.hint = typeof o.hint === 'number' ? Math.max(0, Math.min(HINT_MAX, o.hint)) : HINT_MAX;
+        S.cheated = !!o.cheated;
+      }
+    }catch(e){ /* 깨진 값은 버린다 */ }
+  }
+
+  /* ---------- 보드 좌표 ---------- */
+  function xy(i){
+    var lv = level(), n = lv.nodes[i];
+    var x = lv.cols > 1 ? PAD + (100 - 2 * PAD) * (n[1] / (lv.cols - 1)) : 50;
+    var y = lv.rows > 1 ? PAD + (100 - 2 * PAD) * (n[0] / (lv.rows - 1)) : 50;
+    return {x:x, y:y};
+  }
+  function edgeKey(a, b){ return a < b ? a + '-' + b : b + '-' + a; }
+  function findEdge(a, b){
+    var lv = level();
+    for(var i = 0; i < lv.edges.length; i++){
+      var e = lv.edges[i];
+      if((e[0] === a && e[1] === b) || (e[0] === b && e[1] === a)) return i;
+    }
+    return -1;
+  }
+  function isUsed(i){ return S.used.indexOf(i) !== -1; }
+  function current(){ return S.path.length ? S.path[S.path.length - 1] : null; }
+  function unusedAt(n){
+    var out = [];
+    for(var i = 0; i < level().edges.length; i++){
+      var e = level().edges[i];
+      if(isUsed(i)) continue;
+      if(e[0] === n || e[1] === n) out.push(i);
+    }
+    return out;
+  }
+  function done(){ return S.used.length === level().edges.length && level().edges.length > 0; }
+  function oddNodes(){
+    var lv = level(), deg = {};
+    lv.nodes.forEach(function(_, i){ deg[i] = 0; });
+    lv.edges.forEach(function(e){ deg[e[0]]++; deg[e[1]]++; });
+    return Object.keys(deg).filter(function(k){ return deg[k] % 2 === 1; }).map(Number);
+  }
+
+  /* ---------- 그리기 ---------- */
+  function nodeSize(){
+    var lv = level();
+    if(lv.cols >= 5) return 26;
+    if(lv.cols === 4) return 30;
+    return 36;
+  }
+  function paintBoard(){
+    var lv = level(), board = $('#board');
+    var svg = [];
+    lv.edges.forEach(function(e, i){
+      var a = xy(e[0]), b = xy(e[1]), used = isUsed(i);
+      svg.push('<line x1="' + a.x.toFixed(2) + '" y1="' + a.y.toFixed(2) + '" x2="' + b.x.toFixed(2) + '" y2="' + b.y.toFixed(2) +
+        '" stroke="' + (used ? 'url(#gLine)' : 'rgba(255,255,255,.20)') + '" stroke-width="' + (used ? 3.4 : 2.4) +
+        '" stroke-linecap="round"' + (used ? '' : ' stroke-dasharray="4 4"') + '/>');
+    });
+    $('#edges').innerHTML = '<defs><linearGradient id="gLine" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="100">' +
+      '<stop offset="0" stop-color="#d8b4fe"/><stop offset="0.55" stop-color="#a855f7"/>' +
+      '<stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>' + svg.join('');
+
+    var odd = oddNodes(), cur = current(), nodes = [];
+    lv.nodes.forEach(function(_, i){
+      var p = xy(i);
+      var cls = 'node';
+      if(S.path.length && i === S.path[0]) cls += ' started';
+      if(cur === i) cls += ' cur';
+      else if(done() && S.path.indexOf(i) !== -1) cls += ' done';
+      if(S.showOdd && odd.indexOf(i) !== -1 && !(cur === i)) cls += ' oddhint';
+      nodes.push('<button type="button" class="' + cls + '" data-node="' + i + '" aria-label="점 ' + (i + 1) + '"' +
+        ' style="left:' + p.x.toFixed(2) + '%;top:' + p.y.toFixed(2) + '%;--ns:' + nodeSize() + 'px"></button>');
+    });
+    $$('#board .node').forEach(function(n){ n.remove(); });
+    $('#board').insertAdjacentHTML('beforeend', nodes.join(''));
+    $('#board').setAttribute('data-level', String(S.level));
+  }
+
+  function paintStatus(){
+    var lv = level(), usedN = S.used.length, total = lv.edges.length;
+    $('#pUsed').textContent = usedN;
+    $('#pTotal').textContent = total;
+    $('#pLeft').innerHTML = '남은 선 <b>' + (total - usedN) + '</b>';
+    $('#pBar').style.width = (total ? (usedN / total * 100) : 0).toFixed(1) + '%';
+    $('#kMoves').innerHTML = usedN + '<small>선</small>';
+    $('#kNeed').innerHTML = (total - usedN) + '<small>선</small>';
+    $('#kHints').innerHTML = S.hint + '<small>회</small>';
+    $('#hintLeft').textContent = S.hint;
+    $('#kSolved').innerHTML = S.solved.length + '<small>/ ' + LEVELS.length + '</small>';
+    $('#kLevel').textContent = String(S.level + 1);
+    $('#lvName').textContent = (S.level + 1) + '단계 · ' + lv.name;
+    $('#lvSize').textContent = lv.rows + '×' + lv.cols + ' · 선 ' + total + '개';
+    $('#nextBtn').disabled = !done() || S.level >= LEVELS.length - 1;
+    $('#hintBtn').disabled = S.hint <= 0 || done();
+    $('#undoBtn').disabled = !S.used.length;
+
+    var st = $('#pState'), cls = 'pill';
+    if(done() && S.cheated){ st.innerHTML = '정답 경로'; cls += ' warn'; }
+    else if(done()){ st.innerHTML = '완성!'; cls += ' ok'; }
+    else if(!S.path.length){ st.innerHTML = '점을 눌러 시작'; }
+    else if(!unusedAt(current()).length){ st.innerHTML = '막혔어요 — 되돌리기'; cls += ' warn'; }
+    else { st.innerHTML = '현재 점 <b>' + (current() + 1) + '</b>'; }
+    st.className = cls;
+
+    $('#winBanner').hidden = !done();
+    if(done() && S.cheated){
+      $('#winBanner').querySelector('b').textContent = '정답 경로를 채웠어요';
+      $('#winMeta').textContent = '이 판은 기록(푼 단계)에 남지 않습니다. 처음부터로 비우고 직접 풀어 보세요.';
+    }else if(done()){
+      $('#winBanner').querySelector('b').textContent = '완성! 모든 선을 한 번씩 지났어요 🎉';
+      $('#winMeta').textContent = lv.name + ' · 선 ' + total + '개를 ' + total + '번에 모두 지났어요. 힌트 ' + (HINT_MAX - S.hint) + '회 사용';
+    }
+  }
+
+  function paintLevels(){
+    $('#levels').innerHTML = LEVELS.map(function(lv, i){
+      var ok = S.solved.indexOf(i) !== -1;
+      return '<button type="button" class="lv" data-lv="' + i + '" aria-pressed="' + (i === S.level) + '"' +
+        ' title="' + (i + 1) + '단계 ' + lv.name + (ok ? ' · 완료' : '') + '">' +
+        (i + 1) + (ok ? '<span class="chk" aria-hidden="true">✓</span>' : '') + '</button>';
+    }).join('');
+  }
+
+  function render(){
+    paintLevels();
+    paintBoard();
+    paintStatus();
+  }
+
+  /* ---------- 플레이 ---------- */
+  function toast(msg){
+    var t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ t.classList.remove('show'); }, 1600);
+  }
+
+  function tap(i){
+    if(done()){ toast('이미 완성했어요. 다음 단계로 가 보세요'); return; }
+    var cur = current();
+    if(cur === null){
+      S.path = [i];
+      saveState(); render();
+      return;
+    }
+    if(cur === i){ toast('지금 붓이 있는 점이에요'); return; }
+    var ei = findEdge(cur, i);
+    if(ei < 0){ toast('이어진 점으로만 옮길 수 있어요'); return; }
+    if(isUsed(ei)){ toast('이미 지난 선이에요'); return; }
+    S.used.push(ei);
+    S.path.push(i);
+    S.moveTotal++;
+    if(done() && !S.cheated) markSolved();
+    saveState(); render();
+  }
+
+  function markSolved(){
+    if(S.solved.indexOf(S.level) === -1) S.solved.push(S.level);
+    S.solved.sort(function(a, b){ return a - b; });
+    toast('완성! 모든 선을 한 번씩 지났어요');
+  }
+
+  function undo(){
+    if(!S.used.length) return;
+    S.used.pop();
+    S.path.pop();
+    saveState(); render();
+  }
+  function resetLevel(){
+    S.used = []; S.path = []; S.cheated = false;
+    saveState(); render();
+    toast('이번 판을 처음부터 시작해요');
+  }
+  function loadLevel(i){
+    if(i < 0 || i >= LEVELS.length) return;
+    S.level = i; S.used = []; S.path = []; S.cheated = false;
+    saveState(); render();
+  }
+  function next(){
+    if(!done()) return;
+    var nextIdx = S.level + 1;
+    if(nextIdx >= LEVELS.length){ toast('마지막 단계까지 모두 봤어요'); return; }
+    loadLevel(nextIdx);
+    toast((nextIdx + 1) + '단계 · ' + LEVELS[nextIdx].name);
+  }
+
+  /* 힌트: 지금 위치에서 정답 경로의 다음 선을 보여 준다 */
+  function remainingSolutionFrom(node){
+    var lv = level(), sol = lv.solution;
+    // 현재 사용한 선 집합이 정답 경로의 앞부분과 같은지 확인
+    var okPrefix = true;
+    if(S.used.length){
+      for(var i = 0; i < S.used.length; i++){
+        var ei = findEdge(sol[i], sol[i + 1]);
+        if(ei !== S.used[i]){ okPrefix = false; break; }
+      }
+    }
+    if(okPrefix && node !== null){
+      if(sol[S.used.length] !== node) okPrefix = false;
+      else if(S.path[S.used.length] !== node) okPrefix = false;
+    }
+    if(okPrefix){
+      if(S.path.length && sol[0] !== S.path[0]) okPrefix = false;
+    }
+    if(okPrefix){
+      var at = S.path.length ? S.used.length : 0;
+      var a = sol[at], b = sol[at + 1];
+      if(b === undefined) return null;
+      return {from:a, to:b, mode:'next'};
+    }
+    if(!oddNodes().length) return {from:sol[0], to:sol[1], mode:'undo'};   // 닫힌 고리는 어디서 시작해도 된다
+    return {from:sol[0], to:sol[1], mode:'start'};
+  }
+
+  function hint(){
+    if(S.hint <= 0){ toast('힌트를 다 썼어요'); return; }
+    var h = remainingSolutionFrom(S.path.length ? current() : null);
+    if(!h){ toast('남은 선이 없어요'); return; }
+    S.hint--;
+    saveState(); paintStatus();
+    var box = $('#hintBox');
+    box.hidden = false;
+    if(h.mode === 'next'){
+      box.innerHTML = '힌트 · <b>' + (h.from + 1) + '번 점 → ' + (h.to + 1) + '번 점</b>으로 이어 보세요.';
+      flashEdge(h.from, h.to);
+    }else if(h.mode === 'undo'){
+      box.innerHTML = '힌트 · 지금 길로는 완성할 수 없어요. <b>되돌리기</b>로 한 칸씩 물러나 다시 이어 보세요.';
+      flashEdge(h.from, h.to);
+      toast('되돌리기로 다시 시도해 보세요');
+    }else{
+      box.innerHTML = '힌트 · 지금 길로는 완성할 수 없어요. 정답은 <b>' + (h.from + 1) + '번 점에서 시작</b>해 ' +
+        (h.to + 1) + '번 점으로 가는 길입니다.';
+      flashEdge(h.from, h.to);
+      toast('처음부터 다시 시작해 보세요');
+    }
+  }
+
+  function flashEdge(a, b){
+    var lv = level(), board = $('#board');
+    var pa = xy(a), pb = xy(b);
+    var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', pa.x); line.setAttribute('y1', pa.y);
+    line.setAttribute('x2', pb.x); line.setAttribute('y2', pb.y);
+    line.setAttribute('stroke', '#facc15');
+    line.setAttribute('stroke-width', '4');
+    line.setAttribute('stroke-linecap', 'round');
+    line.setAttribute('class', 'flash');
+    line.style.opacity = '0.95';
+    $('#edges').appendChild(line);
+    setTimeout(function(){ if(line.parentNode) line.parentNode.removeChild(line); }, 2200);
+    board.setAttribute('data-flash', String(lv.edges.length));
+  }
+
+  function showSolution(){
+    if(pendingSolve){
+      pendingSolve = false; clearTimeout(solveTimer);
+      $('#solveBtn').textContent = '정답 보기';
+      S.path = level().solution.slice();
+      S.used = [];
+      for(var i = 0; i < S.path.length - 1; i++) S.used.push(findEdge(S.path[i], S.path[i + 1]));
+      S.cheated = true;
+      saveState(); render();
+      toast('정답 경로를 채웠어요');
+      return;
+    }
+    pendingSolve = true;
+    $('#solveBtn').textContent = '정말 볼까요?';
+    solveTimer = setTimeout(function(){ pendingSolve = false; $('#solveBtn').textContent = '정답 보기'; }, 4000);
+  }
+
+  /* ---------- 이벤트 ---------- */
+  $('#board').addEventListener('click', function(ev){
+    var n = ev.target.closest('[data-node]');
+    if(!n) return;
+    tap(Number(n.getAttribute('data-node')));
+  });
+  $('#levels').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-lv]');
+    if(!b) return;
+    loadLevel(Number(b.getAttribute('data-lv')));
+  });
+  $('#undoBtn').addEventListener('click', undo);
+  $('#resetBtn').addEventListener('click', resetLevel);
+  $('#hintBtn').addEventListener('click', hint);
+  $('#nextBtn').addEventListener('click', next);
+  $('#solveBtn').addEventListener('click', showSolution);
+  $('#oddToggle').addEventListener('click', function(){
+    S.showOdd = !S.showOdd;
+    this.setAttribute('aria-pressed', String(S.showOdd));
+    saveState(); paintBoard();
+  });
+  document.addEventListener('keydown', function(ev){
+    if(ev.key === 'u' || ev.key === 'U'){ undo(); }
+    else if(ev.key === 'r' || ev.key === 'R'){ resetLevel(); }
+    else if(ev.key === 'h' || ev.key === 'H'){ hint(); }
+    else if(ev.key === 'n' || ev.key === 'N'){ next(); }
+  });
+
+  /* ---------- 시작 ---------- */
+  loadState();
+  $('#oddToggle').setAttribute('aria-pressed', String(S.showOdd));
+  render();
+
+  /* ---------- 검증용 API ---------- */
+  window.OneStroke = {
+    state: function(){
+      return {level:S.level, name:level().name, used:S.used.slice(), path:S.path.slice(), current:current(),
+              done:done(), total:level().edges.length, hint:S.hint, solved:S.solved.slice(), showOdd:S.showOdd,
+              cheated:!!S.cheated};
+    },
+    load: loadLevel,
+    tap: tap,
+    reset: resetLevel,
+    undo: undo,
+    hint: hint,
+    levels: function(){
+      return LEVELS.map(function(l){
+        return {name:l.name, rows:l.rows, cols:l.cols, nodes:l.nodes, edges:l.edges, solution:l.solution};
+      });
+    },
+    edgeIndex: findEdge,
+    oddNodes: oddNodes
+  };
+})();
+</script>
+</body>
+</html>

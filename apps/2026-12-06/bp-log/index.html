@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>혈압 기록 수첩 — 측정값 분류와 주간 평균</title>
+<meta name="description" content="아침·저녁 혈압과 맥박을 날짜별로 기록하면 정상·주의·전단계·1기·2기·위험으로 자동 분류하고, 최근 7일·30일 평균과 14일 그래프, 아침·저녁 평균을 보여 줍니다. 기록은 내 브라우저에만 저장됩니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#0b1220;--panel:#141d31;--panel2:#0e1728;--line:rgba(255,255,255,.10);
+    --txt:#eef4ff;--dim:#a2b3d4;--dim2:#7b8db3;
+    --a:#38bdf8;--a2:#22d3ee;--ok:#4ade80;--warn:#fbbf24;--bad:#fb7185;--danger:#f43f5e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 6% -12%,rgba(56,189,248,.18),transparent 62%),
+      radial-gradient(720px 440px at 100% 0%,rgba(244,63,94,.10),transparent 58%),
+      linear-gradient(180deg,#0b1220,#060a13);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .tag{font-size:11.5px;font-weight:800;color:#052433;background:rgba(56,189,248,.9);border-radius:999px;padding:5px 12px}
+  h1{font-size:clamp(23px,4.6vw,32px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:660px}
+
+  .hero{background:linear-gradient(120deg,rgba(56,189,248,.18),rgba(34,211,238,.05));
+    border:1px solid rgba(56,189,248,.3);border-radius:22px;padding:16px 18px;margin-bottom:14px}
+  .hero .d{font-size:11px;font-weight:900;letter-spacing:.12em;color:#a5e4ff}
+  .hero .row3{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-top:2px}
+  .hero .big{font-size:clamp(30px,8vw,42px);font-weight:900;letter-spacing:-1.5px;
+    font-variant-numeric:tabular-nums;line-height:1.1;word-break:break-all}
+  .hero .big small{font-size:12.5px;font-weight:800;color:var(--dim);letter-spacing:0;margin-left:5px}
+  .hero .slash{font-size:22px;color:var(--dim2);font-weight:800;padding-bottom:6px}
+  .hero .meta{font-size:12px;color:var(--dim);margin-top:6px;line-height:1.8}
+  .hero .meta b{color:#dff4ff;font-variant-numeric:tabular-nums}
+  .gchip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:900;border-radius:999px;
+    padding:4px 10px;border:1px solid transparent;margin-top:8px}
+  .gchip[data-g="normal"]{background:rgba(74,222,128,.16);color:#a7f3c4;border-color:rgba(74,222,128,.4)}
+  .gchip[data-g="elevated"]{background:rgba(250,204,21,.16);color:#fde68a;border-color:rgba(250,204,21,.4)}
+  .gchip[data-g="pre"]{background:rgba(251,146,60,.16);color:#fdba74;border-color:rgba(251,146,60,.42)}
+  .gchip[data-g="stage1"]{background:rgba(251,113,133,.18);color:#fecdd3;border-color:rgba(251,113,133,.45)}
+  .gchip[data-g="stage2"]{background:rgba(244,63,94,.22);color:#ffd7dd;border-color:rgba(244,63,94,.55)}
+  .gchip[data-g="crisis"]{background:rgba(244,63,94,.34);color:#fff;border-color:#f43f5e}
+  .gchip[data-g="low"]{background:rgba(96,165,250,.18);color:#bfdbfe;border-color:rgba(96,165,250,.45)}
+
+  .layout{display:grid;gap:14px}
+  @media(min-width:920px){.layout{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);align-items:start}}
+  .stack{display:grid;gap:14px;min-width:0}
+  .card{background:linear-gradient(180deg,rgba(20,29,49,.97),rgba(12,20,35,.97));
+    border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0;box-shadow:0 26px 60px -48px #000}
+  .card h3{font-size:11.5px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0 0 10px}
+  .card h3 .side{float:right;font-size:10.5px;letter-spacing:0;color:var(--dim2);font-weight:800}
+
+  .segs{display:flex;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
+  .segs button{appearance:none;border:0;background:transparent;color:var(--dim);font:inherit;font-size:11.5px;
+    font-weight:800;padding:7px 9px;border-radius:8px;cursor:pointer;flex:1;white-space:nowrap}
+  .segs button[aria-pressed="true"]{background:linear-gradient(120deg,#38bdf8,#22d3ee);color:#052433}
+  .segs button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+
+  .row{display:grid;gap:8px;margin-top:10px}
+  @media(min-width:520px){.row.two{grid-template-columns:1fr 1fr}}
+  @media(min-width:520px){.row.three{grid-template-columns:1fr 1fr 1fr}}
+  label.f{display:grid;grid-template-columns:1fr auto;gap:4px 6px;align-items:center;font-size:11px;font-weight:800;color:var(--dim)}
+  label.f input,label.f select{grid-column:1/-1}
+  label.f .unit{grid-column:2;grid-row:1;justify-self:end;color:var(--dim2);font-weight:800}
+  input[type=number],input[type=date],input[type=text]{
+    background:#071120;color:var(--txt);border:1px solid var(--line);border-radius:10px;
+    padding:9px 11px;font:inherit;font-size:14px;outline:none;width:100%;
+    font-variant-numeric:tabular-nums;transition:border-color .15s,box-shadow .15s}
+  input:focus{border-color:rgba(56,189,248,.75);box-shadow:0 0 0 3px rgba(56,189,248,.16)}
+  input.bad{border-color:rgba(251,113,133,.8)}
+  .presets{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+  .presets button{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--dim);
+    font:inherit;font-size:11px;font-weight:800;padding:5px 9px;border-radius:999px;cursor:pointer;white-space:nowrap}
+  .presets button:hover{color:var(--txt);border-color:rgba(255,255,255,.3)}
+  .presets button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+  .hint{font-size:11px;color:var(--dim2);line-height:1.75;margin:9px 0 0}
+  .err{font-size:11.5px;font-weight:800;color:#ffb3bf;margin:7px 0 0}
+
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media(min-width:560px){.kpis{grid-template-columns:repeat(3,1fr)}}
+  .kpi{background:rgba(0,0,0,.26);border:1px solid var(--line);border-radius:13px;padding:9px 11px;min-width:0}
+  .kpi span{display:block;font-size:10px;font-weight:800;color:var(--dim2);letter-spacing:.02em}
+  .kpi b{display:block;font-size:15.5px;font-weight:900;letter-spacing:-.5px;font-variant-numeric:tabular-nums;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kpi b small{font-size:10.5px;font-weight:800;color:var(--dim2);letter-spacing:0}
+  .kpi b.plus{color:#fca5b6}
+  .kpi b.minus{color:#86efac}
+  .kpi.wide{grid-column:1/-1}
+
+  .chartbox{margin-top:4px;background:rgba(0,0,0,.24);border:1px solid var(--line);border-radius:13px;padding:8px 6px 2px}
+  .chartbox svg{display:block;width:100%;height:auto}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10.5px;font-weight:800;color:var(--dim);padding:4px 6px 6px}
+  .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+
+  .days{display:grid;gap:10px}
+  .day{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:14px;padding:10px 11px}
+  .day-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .day-date{font-size:12.5px;font-weight:900;letter-spacing:-.2px}
+  .day-rel{font-size:10.5px;font-weight:800;color:var(--dim2)}
+  .day-avg{margin-left:auto;font-size:11px;font-weight:800;color:var(--dim);font-variant-numeric:tabular-nums}
+  .ent{display:grid;grid-template-columns:auto 1fr auto;gap:9px;align-items:center;
+    padding:7px 0;border-top:1px solid rgba(255,255,255,.06)}
+  .ent:first-of-type{border-top:0}
+  .ent .slot{font-size:10px;font-weight:900;color:var(--dim2);width:34px}
+  .ent .val{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+  .ent .val small{font-size:10px;color:var(--dim2);font-weight:800;margin-left:2px}
+  .ent .memo{display:block;font-size:10.5px;color:var(--dim2);font-weight:600;margin-top:1px;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .ent .tail{display:flex;align-items:center;gap:6px}
+  .ent .del{appearance:none;border:1px solid var(--line);background:transparent;color:var(--dim2);font:inherit;
+    font-size:13px;line-height:1;padding:5px 7px;border-radius:8px;cursor:pointer}
+  .ent .del:hover{color:#fecdd3;border-color:rgba(251,113,133,.5)}
+  .empty{text-align:center;color:var(--dim2);font-size:12px;padding:26px 10px;line-height:1.9}
+  .empty b{color:var(--dim)}
+
+  .btn{appearance:none;border:1px solid var(--line);background:#0a1526;color:var(--txt);
+    font:inherit;font-size:12px;font-weight:800;padding:10px 11px;border-radius:11px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:transform .12s,border-color .15s}
+  .btn:hover{border-color:rgba(255,255,255,.3);transform:translateY(-1px)}
+  .btn:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+  .btn.primary{background:linear-gradient(120deg,#38bdf8,#22d3ee);border-color:transparent;color:#052433}
+  .btn.ghost{background:transparent;color:var(--dim)}
+  .btn.wide{width:100%}
+  .btnrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .btnrow.three{grid-template-columns:1fr 1fr 1fr}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,18px);opacity:0;pointer-events:none;
+    background:#e6f6ff;color:#052433;font-size:12.5px;font-weight:900;padding:9px 16px;border-radius:999px;
+    box-shadow:0 16px 40px -18px #000;transition:opacity .2s,transform .2s;z-index:30;max-width:88vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .tips{font-size:11px;color:var(--dim2);line-height:1.9;margin:18px 2px 0}
+  .tips b{color:var(--dim)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <span class="tag">🩺 건강 기록</span>
+  </div>
+  <h1>혈압 기록 수첩</h1>
+  <p class="sub">아침·저녁 측정값을 적으면 정상부터 고혈압 2기까지 자동으로 분류하고, 최근 7일·30일 평균과 14일 흐름을 보여 줍니다. 모든 기록은 이 브라우저에만 저장됩니다.</p>
+
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="d" id="heroTitle">최근 7일 평균</div>
+    <div class="row3">
+      <div class="big"><span id="heroSys">--</span><small>수축기</small></div>
+      <div class="slash">/</div>
+      <div class="big"><span id="heroDia">--</span><small>이완기</small></div>
+      <div class="big" style="font-size:clamp(20px,5vw,26px)"><span id="heroPulse">--</span><small>맥박</small></div>
+    </div>
+    <div class="meta" id="heroMeta">측정 기록을 추가하면 평균이 계산됩니다.</div>
+    <span class="gchip" id="heroGrade" data-g="normal" hidden></span>
+  </section>
+
+  <div class="layout">
+    <div class="stack">
+      <section class="card" aria-labelledby="formTitle">
+        <h3 id="formTitle">측정 기록 추가</h3>
+        <div class="row two">
+          <label class="f" for="date">날짜<input type="date" id="date"></label>
+          <div>
+            <span class="f" style="font-size:11px;font-weight:800;color:var(--dim)">시간대</span>
+            <div class="segs" id="slotSeg" role="group" aria-label="측정 시간대" style="margin-top:4px">
+              <button type="button" data-slot="morning" aria-pressed="true">아침</button>
+              <button type="button" data-slot="evening" aria-pressed="false">저녁</button>
+              <button type="button" data-slot="day" aria-pressed="false">기타</button>
+            </div>
+          </div>
+        </div>
+        <div class="row three">
+          <label class="f" for="sys">수축기<span class="unit">mmHg</span>
+            <input type="number" id="sys" min="60" max="260" step="1" inputmode="numeric" placeholder="120">
+          </label>
+          <label class="f" for="dia">이완기<span class="unit">mmHg</span>
+            <input type="number" id="dia" min="30" max="160" step="1" inputmode="numeric" placeholder="80">
+          </label>
+          <label class="f" for="pulse">맥박<span class="unit">bpm</span>
+            <input type="number" id="pulse" min="30" max="200" step="1" inputmode="numeric" placeholder="72">
+          </label>
+        </div>
+        <div class="row">
+          <label class="f" for="memo">메모 (선택)<input type="text" id="memo" maxlength="40" placeholder="예: 약 먹고 30분 뒤, 카페인 없음"></label>
+        </div>
+        <p class="err" id="errMsg" hidden></p>
+        <div class="btnrow">
+          <button class="btn primary" type="button" id="addBtn">＋ 기록 추가</button>
+          <button class="btn ghost" type="button" id="sampleBtn">예시 7일 채우기</button>
+        </div>
+        <p class="hint">측정은 앉아서 5분 쉰 뒤, 같은 팔로 재는 것이 좋습니다. 이 앱은 기록을 정리해 주는 도구이며 진단이 아닙니다.</p>
+      </section>
+
+      <section class="card" aria-labelledby="chartTitle">
+        <h3 id="chartTitle">최근 14일 흐름<span class="side" id="chartSide"></span></h3>
+        <div class="chartbox" id="chartBox"></div>
+        <div class="legend">
+          <span><i style="background:#38bdf8"></i>수축기</span>
+          <span><i style="background:#fb7185"></i>이완기</span>
+          <span><i style="background:rgba(74,222,128,.8)"></i>목표선</span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="listTitle">
+        <h3 id="listTitle">기록<span class="side" id="listSide"></span></h3>
+        <div class="days" id="list"></div>
+      </section>
+    </div>
+
+    <aside class="stack">
+      <section class="card" aria-labelledby="statTitle">
+        <h3 id="statTitle">요약 통계</h3>
+        <div class="kpis">
+          <div class="kpi wide"><span>이번 주(7일) 평균</span><b id="kWeek">－</b></div>
+          <div class="kpi"><span>지난 30일 평균</span><b id="kMonth">－</b></div>
+          <div class="kpi"><span>측정 횟수</span><b id="kCount">0<small>회</small></b></div>
+          <div class="kpi"><span>기록한 날</span><b id="kDays">0<small>일</small></b></div>
+          <div class="kpi"><span>아침 평균</span><b id="kMorning">－</b></div>
+          <div class="kpi"><span>저녁 평균</span><b id="kEvening">－</b></div>
+          <div class="kpi"><span>최고 수축기</span><b id="kMax">－</b></div>
+          <div class="kpi"><span>최저 수축기</span><b id="kMin">－</b></div>
+          <div class="kpi"><span>연속 기록</span><b id="kStreak">0<small>일</small></b></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="distTitle">
+        <h3 id="distTitle">최근 30일 분류<span class="side" id="distSide"></span></h3>
+        <div class="kpis" id="distBox"></div>
+        <p class="hint" id="targetHint"></p>
+        <div class="btnrow three">
+          <button class="btn" type="button" id="copyBtn">요약 복사</button>
+          <button class="btn" type="button" id="csvBtn">CSV</button>
+          <button class="btn ghost" type="button" id="clearBtn">전체 삭제</button>
+        </div>
+        <p class="err" id="clearMsg" hidden></p>
+      </section>
+
+      <section class="card">
+        <h3>분류 기준</h3>
+        <p class="hint" style="margin:0">
+          <b>정상</b> 120/80 미만 · <b>주의혈압</b> 120–129 / 80 미만 · <b>고혈압 전단계</b> 130–139 또는 80–89 ·
+          <b>1기</b> 140–159 또는 90–99 · <b>2기</b> 160 이상 또는 100 이상 · <b>위험</b> 180 이상 또는 120 이상 ·
+          <b>저혈압</b> 90 미만 또는 60 미만(높은 쪽 분류가 우선).
+        </p>
+      </section>
+    </aside>
+  </div>
+
+  <p class="tips">
+    <b>계산 방식</b> · 평균은 기록한 측정값의 산술 평균을 반올림합니다(일별 평균 = 그날 측정의 평균). 최근 7일·30일은 오늘을 포함한 기간이며, 기록이 없는 날은 평균에서 제외합니다.
+    연속 기록일은 오늘(기록이 없으면 어제)부터 거슬러 올라가 하루라도 측정이 있는 날을 셉니다.
+  </p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+  var KEY = 'bplog:v1';
+  var SLOTS = {morning:'아침', evening:'저녁', day:'기타'};
+  var SLOT_ORDER = {morning:0, day:1, evening:2};
+  var GRADES = [
+    {id:'normal',  label:'정상',        color:'#4ade80'},
+    {id:'elevated',label:'주의혈압',    color:'#facc15'},
+    {id:'pre',     label:'고혈압 전단계',color:'#fb923c'},
+    {id:'stage1',  label:'고혈압 1기',  color:'#fb7185'},
+    {id:'stage2',  label:'고혈압 2기',  color:'#f43f5e'},
+    {id:'crisis',  label:'위험',        color:'#f43f5e'},
+    {id:'low',     label:'저혈압',      color:'#60a5fa'}
+  ];
+  var TARGET = {sys:120, dia:80};
+  var S = {slot:'morning', entries:[]};
+  var pendingClear = false, clearTimer = null;
+
+  function $(s){ return document.querySelector(s); }
+  function $$(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function R(x){ return Math.floor(x + 0.5); }
+  function pad(n, w){ n = String(n); while(n.length < w) n = '0' + n; return n; }
+
+  /* ---------- 날짜 ---------- */
+  function todayISO(){
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2);
+  }
+  function parseISO(iso){
+    var p = String(iso || '').split('-');
+    return new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1);
+  }
+  function isoOf(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2); }
+  function dayNum(iso){ var d = parseISO(iso); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000); }
+  function addDays(iso, n){ var d = parseISO(iso); d.setDate(d.getDate() + n); return isoOf(d); }
+  function relLabel(iso){
+    var diff = dayNum(todayISO()) - dayNum(iso);
+    if (diff === 0) return '오늘';
+    if (diff === 1) return '어제';
+    if (diff > 0 && diff < 7) return diff + '일 전';
+    return '';
+  }
+  function weekday(iso){
+    var w = ['일','월','화','수','목','금','토'][parseISO(iso).getDay()];
+    return ' (' + w + ')';
+  }
+
+  /* ---------- 분류 ---------- */
+  function grade(sys, dia){
+    if(sys >= 180 || dia >= 120) return 'crisis';
+    if(sys >= 160 || dia >= 100) return 'stage2';
+    if(sys >= 140 || dia >= 90)  return 'stage1';
+    if(sys >= 130 || dia >= 80)  return 'pre';
+    if(sys >= 120)               return 'elevated';
+    if(sys < 90 || dia < 60)     return 'low';
+    return 'normal';
+  }
+  function gradeInfo(id){
+    for(var i = 0; i < GRADES.length; i++) if(GRADES[i].id === id) return GRADES[i];
+    return GRADES[0];
+  }
+
+  /* ---------- 저장 ---------- */
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(!raw) return;
+      var o = JSON.parse(raw);
+      if(o && Array.isArray(o.entries)){
+        S.entries = o.entries.filter(function(e){
+          return e && typeof e.sys === 'number' && typeof e.dia === 'number' && /^\d{4}-\d{2}-\d{2}$/.test(e.date || '');
+        }).map(function(e){
+          return {id:e.id || ('e' + Math.random().toString(36).slice(2, 9)), date:e.date, slot:SLOTS[e.slot] ? e.slot : 'day',
+                  sys:e.sys, dia:e.dia, pulse:typeof e.pulse === 'number' ? e.pulse : null, memo:String(e.memo || '').slice(0, 40)};
+        });
+      }
+    }catch(err){ /* 깨진 저장값은 버린다 */ }
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify({entries:S.entries})); }catch(err){ /* 저장 불가 */ }
+  }
+  function newId(){ return 'e' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); }
+
+  function sortedEntries(){
+    return S.entries.slice().sort(function(a, b){
+      if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+      var sa = SLOT_ORDER[a.slot] || 0, sb = SLOT_ORDER[b.slot] || 0;
+      if(sa !== sb) return sa - sb;
+      return (b.sys - a.sys);
+    });
+  }
+
+  /* ---------- 통계 ---------- */
+  function avg(list, key){
+    var vals = list.map(function(e){ return e[key]; }).filter(function(v){ return typeof v === 'number' && isFinite(v); });
+    if(!vals.length) return null;
+    return R(vals.reduce(function(a, b){ return a + b; }, 0) / vals.length);
+  }
+  function inRange(list, fromISO, toISO){
+    return list.filter(function(e){ return e.date >= fromISO && e.date <= toISO; });
+  }
+  function stats(list){
+    var today = todayISO();
+    var week = inRange(list, addDays(today, -6), today);
+    var month = inRange(list, addDays(today, -29), today);
+    var days = {};
+    list.forEach(function(e){ days[e.date] = true; });
+    var dayList = Object.keys(days).sort();
+    // 연속 기록: 오늘 기록이 없으면 어제부터
+    var cursor = days[today] ? today : addDays(today, -1);
+    var streak = 0;
+    while(days[cursor]){ streak++; cursor = addDays(cursor, -1); }
+    var maxSys = null, minSys = null;
+    list.forEach(function(e){
+      if(maxSys === null || e.sys > maxSys) maxSys = e.sys;
+      if(minSys === null || e.sys < minSys) minSys = e.sys;
+    });
+    var morning = list.filter(function(e){ return e.slot === 'morning'; });
+    var evening = list.filter(function(e){ return e.slot === 'evening'; });
+    var dist = {};
+    GRADES.forEach(function(g){ dist[g.id] = 0; });
+    month.forEach(function(e){ dist[grade(e.sys, e.dia)]++; });
+    return {
+      week: week, month: month,
+      weekSys: avg(week, 'sys'), weekDia: avg(week, 'dia'), weekPulse: avg(week, 'pulse'), weekN: week.length,
+      monthSys: avg(month, 'sys'), monthDia: avg(month, 'dia'),
+      count: list.length, dayCount: dayList.length,
+      maxSys: maxSys, minSys: minSys, streak: streak,
+      morningSys: avg(morning, 'sys'), morningDia: avg(morning, 'dia'),
+      eveningSys: avg(evening, 'sys'), eveningDia: avg(evening, 'dia'),
+      dist: dist, monthN: month.length
+    };
+  }
+
+  /* ---------- 차트 (최근 14일 일별 평균) ---------- */
+  function dailySeries(list, days, endISO){
+    var out = [];
+    for(var i = days - 1; i >= 0; i--){
+      var d = addDays(endISO, -i);
+      var rows = list.filter(function(e){ return e.date === d; });
+      out.push({date:d, sys:avg(rows, 'sys'), dia:avg(rows, 'dia'), n:rows.length});
+    }
+    return out;
+  }
+  function drawChart(){
+    var series = dailySeries(S.entries, 14, todayISO());
+    var W = 420, H = 200, padL = 34, padR = 12, padT = 16, padB = 28;
+    var vals = [];
+    series.forEach(function(p){ if(p.sys !== null){ vals.push(p.sys); vals.push(p.dia); } });
+    var lo = 70, hi = 130;
+    if(vals.length){
+      lo = Math.min.apply(null, vals.concat([TARGET.dia]));
+      hi = Math.max.apply(null, vals.concat([TARGET.sys]));
+      lo = Math.max(30, Math.floor((lo - 8) / 10) * 10);
+      hi = Math.min(240, Math.ceil((hi + 8) / 10) * 10);
+      if(hi - lo < 30) hi = lo + 30;
+    }
+    function xf(i){ return padL + (W - padL - padR) * (series.length <= 1 ? 0.5 : i / (series.length - 1)); }
+    function yf(v){ return padT + (H - padT - padB) * (1 - (v - lo) / (hi - lo)); }
+    var parts = [];
+    // 눈금 가로선
+    [lo, (lo + hi) / 2, hi].forEach(function(v){
+      parts.push('<line x1="' + padL + '" y1="' + yf(v).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + yf(v).toFixed(1) +
+        '" stroke="rgba(255,255,255,.06)" stroke-width="1"/>');
+      parts.push('<text x="' + (padL - 6) + '" y="' + (yf(v) + 3.6).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#7b8db3">' + v + '</text>');
+    });
+    // 목표선
+    parts.push('<line x1="' + padL + '" y1="' + yf(TARGET.sys).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + yf(TARGET.sys).toFixed(1) +
+      '" stroke="rgba(74,222,128,.75)" stroke-width="1.5" stroke-dasharray="6 4"/>');
+    parts.push('<line x1="' + padL + '" y1="' + yf(TARGET.dia).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + yf(TARGET.dia).toFixed(1) +
+      '" stroke="rgba(74,222,128,.45)" stroke-width="1.3" stroke-dasharray="3 4"/>');
+    function line(key, color){
+      var groups = [], cur = [];
+      series.forEach(function(p, i){
+        if(p[key] === null){ if(cur.length){ groups.push(cur); cur = []; } return; }
+        cur.push(xf(i).toFixed(1) + ',' + yf(p[key]).toFixed(1));
+      });
+      if(cur.length) groups.push(cur);
+      return groups.map(function(g){
+        return '<polyline points="' + g.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+      }).join('');
+    }
+    parts.push(line('sys', '#38bdf8'));
+    parts.push(line('dia', '#fb7185'));
+    series.forEach(function(p, i){
+      if(p.sys !== null){
+        parts.push('<circle cx="' + xf(i).toFixed(1) + '" cy="' + yf(p.sys).toFixed(1) + '" r="3.1" fill="#08131f" stroke="#38bdf8" stroke-width="2"/>');
+      }
+      if(p.dia !== null){
+        parts.push('<circle cx="' + xf(i).toFixed(1) + '" cy="' + yf(p.dia).toFixed(1) + '" r="2.7" fill="#08131f" stroke="#fb7185" stroke-width="1.8"/>');
+      }
+      if(i % 3 === 0 || i === series.length - 1){
+        var d = parseISO(p.date);
+        parts.push('<text x="' + xf(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10" fill="#7b8db3">' +
+          (d.getMonth() + 1) + '/' + d.getDate() + '</text>');
+      }
+    });
+    parts.push('<text x="' + (W - padR) + '" y="' + (padT - 4) + '" text-anchor="end" font-size="10" fill="#7b8db3">mmHg</text>');
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="최근 14일 수축기·이완기 혈압 흐름">' +
+      parts.join('') + '</svg>';
+    $('#chartBox').innerHTML = svg;
+    var filled = series.filter(function(p){ return p.sys !== null; }).length;
+    $('#chartSide').textContent = filled + '일 기록 · 목표 ' + TARGET.sys + '/' + TARGET.dia;
+  }
+
+  /* ---------- 렌더 ---------- */
+  function fmtBP(s, d){ return (s === null || s === undefined ? '－' : s) + '/' + (d === null || d === undefined ? '－' : d); }
+
+  function paintHero(st){
+    $('#heroSys').textContent = st.weekSys === null ? '--' : st.weekSys;
+    $('#heroDia').textContent = st.weekDia === null ? '--' : st.weekDia;
+    $('#heroPulse').textContent = st.weekPulse === null ? '--' : st.weekPulse;
+    var g = $('#heroGrade');
+    if(st.weekSys === null){
+      g.hidden = true;
+      $('#heroMeta').textContent = '측정 기록을 추가하면 최근 7일 평균이 계산됩니다.';
+    }else{
+      var id = grade(st.weekSys, st.weekDia), info = gradeInfo(id);
+      g.hidden = false;
+      g.setAttribute('data-g', id);
+      g.textContent = info.label;
+      var diffS = st.weekSys - TARGET.sys, diffD = st.weekDia - TARGET.dia;
+      var dtxt = (diffS === 0 && diffD === 0) ? '목표와 같음'
+        : '목표보다 ' + (diffS > 0 ? '+' : '') + diffS + ' / ' + (diffD > 0 ? '+' : '') + diffD;
+      $('#heroMeta').innerHTML = '최근 7일 <b>' + st.weekN + '회</b> 측정 · ' + dtxt +
+        ' · 오늘 <b>' + st.countToday + '회</b>';
+    }
+  }
+
+  function paintStats(st){
+    $('#kWeek').textContent = fmtBP(st.weekSys, st.weekDia);
+    $('#kMonth').textContent = fmtBP(st.monthSys, st.monthDia);
+    $('#kCount').innerHTML = st.count + '<small>회</small>';
+    $('#kDays').innerHTML = st.dayCount + '<small>일</small>';
+    $('#kMorning').textContent = fmtBP(st.morningSys, st.morningDia);
+    $('#kEvening').textContent = fmtBP(st.eveningSys, st.eveningDia);
+    $('#kMax').innerHTML = (st.maxSys === null ? '－' : st.maxSys) + (st.maxSys === null ? '' : '<small>mmHg</small>');
+    $('#kMin').innerHTML = (st.minSys === null ? '－' : st.minSys) + (st.minSys === null ? '' : '<small>mmHg</small>');
+    $('#kStreak').innerHTML = st.streak + '<small>일</small>';
+    var dist = st.dist, box = $('#distBox'), html = '';
+    GRADES.forEach(function(g){
+      if(!dist[g.id] && g.id !== 'normal') return;
+      html += '<div class="kpi"><span>' + g.label + '</span><b style="color:' + g.color + '">' + dist[g.id] + '<small>회</small></b></div>';
+    });
+    box.innerHTML = html;
+    $('#distSide').textContent = '30일 ' + st.monthN + '회';
+    var msg = '최근 30일 측정 ' + st.monthN + '회';
+    if(st.monthSys !== null) msg += ' · 평균 ' + st.monthSys + '/' + st.monthDia + 'mmHg';
+    $('#targetHint').textContent = msg + ' · 목표 ' + TARGET.sys + '/' + TARGET.dia + 'mmHg';
+  }
+
+  function paintList(){
+    var list = sortedEntries(), box = $('#list');
+    $('#listSide').textContent = list.length ? list.length + '회' : '';
+    if(!list.length){
+      box.innerHTML = '<p class="empty">아직 기록이 없습니다.<br><b>예시 7일 채우기</b>로 화면을 먼저 볼 수 있어요.</p>';
+      return;
+    }
+    var byDate = {}, order = [];
+    list.forEach(function(e){
+      if(!byDate[e.date]){ byDate[e.date] = []; order.push(e.date); }
+      byDate[e.date].push(e);
+    });
+    box.innerHTML = order.map(function(d){
+      var rows = byDate[d];
+      var s = avg(rows, 'sys'), dd = avg(rows, 'dia');
+      var head = '<div class="day-head"><span class="day-date">' + d.slice(5).replace('-', '.') + weekday(d) + '</span>' +
+        (relLabel(d) ? '<span class="day-rel">' + relLabel(d) + '</span>' : '') +
+        '<span class="day-avg">일평균 ' + fmtBP(s, dd) + ' · ' + rows.length + '회</span></div>';
+      var ents = rows.map(function(e){
+        var info = gradeInfo(grade(e.sys, e.dia));
+        return '<div class="ent" data-id="' + e.id + '">' +
+          '<span class="slot">' + SLOTS[e.slot] + '</span>' +
+          '<span><span class="val" style="color:' + info.color + '">' + e.sys + '/' + e.dia +
+            (e.pulse ? '<small>' + e.pulse + 'bpm</small>' : '') + '</span>' +
+            (e.memo ? '<span class="memo">' + esc(e.memo) + '</span>' : '') + '</span>' +
+          '<span class="tail"><span class="gchip" data-g="' + info.id + '">' + info.label + '</span>' +
+          '<button class="del" type="button" data-del="' + e.id + '" aria-label="이 기록 삭제" title="삭제">✕</button></span>' +
+          '</div>';
+      }).join('');
+      return '<div class="day">' + head + ents + '</div>';
+    }).join('');
+  }
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function render(){
+    var st = stats(S.entries);
+    var today = todayISO();
+    st.countToday = S.entries.filter(function(e){ return e.date === today; }).length;
+    paintHero(st);
+    paintStats(st);
+    paintList();
+    drawChart();
+    return st;
+  }
+
+  /* ---------- 입력 ---------- */
+  function toast(msg){
+    var t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ t.classList.remove('show'); }, 1700);
+  }
+
+  function readForm(){
+    var today = todayISO();
+    var date = $('#date').value || today;
+    var sysRaw = $('#sys').value.trim(), diaRaw = $('#dia').value.trim(), pulseRaw = $('#pulse').value.trim();
+    var sys = sysRaw === '' ? NaN : Number(sysRaw);
+    var dia = diaRaw === '' ? NaN : Number(diaRaw);
+    var pulse = pulseRaw === '' ? null : Number(pulseRaw);
+    var err = '';
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) err = '날짜를 골라 주세요.';
+    else if(date > today) err = '오늘 이후 날짜는 기록할 수 없습니다.';
+    else if(date < addDays(today, -3650)) err = '10년 이전 날짜는 기록할 수 없습니다.';
+    else if(!isFinite(sys) || sys < 60 || sys > 260) err = '수축기는 60~260 사이로 넣어 주세요.';
+    else if(!isFinite(dia) || dia < 30 || dia > 160) err = '이완기는 30~160 사이로 넣어 주세요.';
+    else if(dia >= sys) err = '이완기는 수축기보다 낮아야 합니다.';
+    else if(pulse !== null && (!isFinite(pulse) || pulse < 30 || pulse > 200)) err = '맥박은 30~200 사이로 넣어 주세요.';
+    $('#errMsg').textContent = err;
+    $('#errMsg').hidden = !err;
+    $('#sys').classList.toggle('bad', /수축기/.test(err));
+    $('#dia').classList.toggle('bad', /이완기/.test(err));
+    $('#pulse').classList.toggle('bad', /맥박/.test(err));
+    $('#date').classList.toggle('bad', /날짜/.test(err));
+    if(err) return null;
+    return {id:newId(), date:date, slot:S.slot, sys:R(sys), dia:R(dia), pulse:pulse === null ? null : R(pulse),
+            memo:($('#memo').value || '').trim().slice(0, 40)};
+  }
+
+  function addEntry(e){
+    S.entries.push(e);
+    save();
+    render();
+    return e;
+  }
+
+  function sample(){
+    var base = [
+      {d:6, slot:'morning', sys:132, dia:86, pulse:74, memo:'기상 후'},
+      {d:6, slot:'evening', sys:126, dia:82, pulse:71, memo:''},
+      {d:5, slot:'morning', sys:138, dia:88, pulse:78, memo:'전날 늦잠'},
+      {d:5, slot:'evening', sys:129, dia:84, pulse:73, memo:''},
+      {d:4, slot:'morning', sys:124, dia:80, pulse:70, memo:''},
+      {d:3, slot:'evening', sys:142, dia:91, pulse:80, memo:'커피 두 잔'},
+      {d:2, slot:'morning', sys:121, dia:79, pulse:69, memo:'산책 후'},
+      {d:2, slot:'evening', sys:118, dia:77, pulse:68, memo:''},
+      {d:1, slot:'morning', sys:127, dia:83, pulse:72, memo:''},
+      {d:0, slot:'morning', sys:123, dia:81, pulse:70, memo:'약 먹고 30분 뒤'}
+    ];
+    S.entries = [];
+    base.forEach(function(b){
+      S.entries.push({id:newId(), date:addDays(todayISO(), -b.d), slot:b.slot, sys:b.sys, dia:b.dia, pulse:b.pulse, memo:b.memo});
+    });
+    save(); render();
+    toast('예시 7일 기록을 채웠어요');
+  }
+
+  function clearAll(){
+    S.entries = [];
+    save(); render();
+    pendingClear = false;
+    clearTimeout(clearTimer);
+    $('#clearBtn').textContent = '전체 삭제';
+    $('#clearMsg').hidden = true;
+  }
+
+  function summaryText(){
+    var st = stats(S.entries);
+    if(!S.entries.length) return '혈압 기록 수첩 · 기록 없음';
+    var lines = [];
+    lines.push('혈압 기록 수첩 요약');
+    lines.push('최근 7일 평균: ' + fmtBP(st.weekSys, st.weekDia) + 'mmHg (' + st.weekN + '회)');
+    lines.push('최근 30일 평균: ' + fmtBP(st.monthSys, st.monthDia) + 'mmHg (' + st.monthN + '회)');
+    lines.push('아침 ' + fmtBP(st.morningSys, st.morningDia) + ' · 저녁 ' + fmtBP(st.eveningSys, st.eveningDia));
+    lines.push('전체 ' + st.count + '회 · 기록한 날 ' + st.dayCount + '일 · 연속 ' + st.streak + '일');
+    lines.push('최고 수축기 ' + (st.maxSys === null ? '－' : st.maxSys) + ' · 최저 ' + (st.minSys === null ? '－' : st.minSys));
+    var recent = sortedEntries().slice(0, 3).map(function(e){ return e.date.slice(5) + ' ' + SLOTS[e.slot] + ' ' + e.sys + '/' + e.dia; });
+    if(recent.length) lines.push('최근: ' + recent.join(', '));
+    return lines.join('\n');
+  }
+
+  function copyText(text, okMsg){
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); toast(okMsg); }catch(e){ toast('복사하지 못했어요'); }
+      document.body.removeChild(ta);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast(okMsg); }, fallback);
+    }else fallback();
+  }
+
+  function csv(){
+    var rows = [['날짜','시간대','수축기','이완기','맥박','분류','메모']];
+    sortedEntries().forEach(function(e){
+      rows.push([e.date, SLOTS[e.slot], e.sys, e.dia, e.pulse === null ? '' : e.pulse, gradeInfo(grade(e.sys, e.dia)).label, e.memo]);
+    });
+    var body = rows.map(function(r){
+      return r.map(function(c){ var s = String(c); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',');
+    }).join('\r\n');
+    var blob = new Blob(['\ufeff' + body], {type:'text/csv;charset=utf-8'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'blood-pressure-' + todayISO() + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+    toast('CSV를 내려받았어요');
+  }
+
+  /* ---------- 이벤트 ---------- */
+  function bind(){
+    $$('#slotSeg button').forEach(function(b){
+      b.addEventListener('click', function(){
+        S.slot = b.getAttribute('data-slot');
+        paintSegs();
+      });
+    });
+    $('#addBtn').addEventListener('click', function(){
+      var e = readForm();
+      if(!e) return;
+      addEntry(e);
+      $('#sys').value = ''; $('#dia').value = ''; $('#pulse').value = ''; $('#memo').value = '';
+      $('#errMsg').hidden = true;
+      ['#sys','#dia','#pulse','#date'].forEach(function(s){ $(s).classList.remove('bad'); });
+      toast(gradeInfo(grade(e.sys, e.dia)).label + ' 기록을 저장했어요');
+      $('#sys').focus();
+    });
+    ['sys','dia','pulse'].forEach(function(id){
+      $('#' + id).addEventListener('keydown', function(ev){
+        if(ev.key === 'Enter'){ ev.preventDefault(); $('#addBtn').click(); }
+      });
+    });
+    $('#sampleBtn').addEventListener('click', sample);
+    $('#list').addEventListener('click', function(ev){
+      var btn = ev.target.closest('[data-del]');
+      if(!btn) return;
+      var id = btn.getAttribute('data-del');
+      S.entries = S.entries.filter(function(e){ return e.id !== id; });
+      save(); render();
+      toast('기록을 삭제했어요');
+    });
+    $('#clearBtn').addEventListener('click', function(){
+      if(!S.entries.length){ toast('지울 기록이 없어요'); return; }
+      if(!pendingClear){
+        pendingClear = true;
+        this.textContent = '정말 삭제?';
+        $('#clearMsg').textContent = '한 번 더 누르면 모든 기록이 지워집니다.';
+        $('#clearMsg').hidden = false;
+        clearTimeout(clearTimer);
+        clearTimer = setTimeout(function(){
+          pendingClear = false;
+          $('#clearBtn').textContent = '전체 삭제';
+          $('#clearMsg').hidden = true;
+        }, 4000);
+        return;
+      }
+      clearAll();
+      toast('모든 기록을 지웠어요');
+    });
+    $('#copyBtn').addEventListener('click', function(){ copyText(summaryText(), '요약을 복사했어요'); });
+    $('#csvBtn').addEventListener('click', csv);
+  }
+
+  function paintSegs(){
+    $$('#slotSeg button').forEach(function(b){
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-slot') === S.slot));
+    });
+  }
+
+  /* ---------- 시작 ---------- */
+  load();
+  $('#date').value = todayISO();
+  $('#date').max = todayISO();
+  paintSegs();
+  bind();
+  render();
+
+  /* ---------- 검증용 API ---------- */
+  window.BpLog = {
+    state: function(){
+      return {slot:S.slot, entries:S.entries.map(function(e){ return Object.assign({}, e); }), count:S.entries.length};
+    },
+    stats: function(){ var st = stats(S.entries); st.countToday = S.entries.filter(function(e){ return e.date === todayISO(); }).length; return st; },
+    grade: grade,
+    gradeLabel: function(s, d){ return gradeInfo(grade(s, d)).label; },
+    add: function(e){ return addEntry(Object.assign({id:newId(), memo:''}, e)); },
+    remove: function(id){ S.entries = S.entries.filter(function(x){ return x.id !== id; }); save(); render(); },
+    clear: clearAll,
+    sample: sample,
+    setSlot: function(s){ S.slot = s; paintSegs(); },
+    series: function(){ return dailySeries(S.entries, 14, todayISO()); },
+    summary: summaryText
+  };
+})();
+</script>
+</body>
+</html>

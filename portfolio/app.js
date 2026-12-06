@@ -722,6 +722,23 @@
   }
 
   /* ------------------------------ 모달 ------------------------------ */
+  /* 2026-12-06 개선: '비슷한 앱' — 태그가 겹칠수록, 같은 분류이면 가점해 최대 3개 추천 */
+  function similarApps(a, n) {
+    var tags = a.tags || [];
+    var scored = state.apps.filter(function (x) { return x.slug !== a.slug; }).map(function (x) {
+      var shared = 0;
+      (x.tags || []).forEach(function (t) { if (tags.indexOf(t) !== -1) shared++; });
+      var score = shared * 2 + (x.category === a.category ? 1 : 0);
+      return { app: x, score: score, shared: shared };
+    }).filter(function (o) { return o.score > 0; });
+    scored.sort(function (p, q) {
+      if (q.score !== p.score) return q.score - p.score;
+      if (p.app.date !== q.app.date) return p.app.date < q.app.date ? 1 : -1;
+      return 0;
+    });
+    return scored.slice(0, n || 3).map(function (o) { return o.app; });
+  }
+
   function findApp(slug) {
     for (var i = 0; i < state.apps.length; i++) if (state.apps[i].slug === slug) return state.apps[i];
     return null;
@@ -733,6 +750,7 @@
     var c = catOf(a.category);
     var accent = a.accent || 'var(--accent)';
 
+    var sims = similarApps(a, 3);
     pushRecent(slug);
     state.lastFocus = document.activeElement;
     state.openSlug = slug;
@@ -759,6 +777,15 @@
         '<p class="m-h">태그</p><div class="m-tags">' +
           a.tags.map(function (t) { return '<span class="tag">#' + esc(t) + '</span>'; }).join('') +
         '</div>' : '') +
+      (sims.length ?
+        '<p class="m-h">비슷한 앱</p><div class="m-sims">' +
+          sims.map(function (x) {
+            return '<button type="button" class="m-sim" data-sim="' + esc(x.slug) + '" title="' + esc(x.name) + ' 상세 보기">' +
+              '<span class="si" aria-hidden="true">' + esc(x.icon || '◈') + '</span>' +
+              '<span class="sn">' + esc(x.name) + '</span>' +
+              '<span class="sd">' + fmtDate(x.date) + '</span></button>';
+          }).join('') +
+        '</div>' : '') +
       '<div class="m-actions">' +
         '<a class="btn btn-primary" id="runApp" href="' + esc(a.url || a.path || '#') + '" target="_blank" rel="noopener">' +
           '앱 실행 <span aria-hidden="true">↗</span></a>' +
@@ -782,6 +809,12 @@
       this.innerHTML = '<span aria-hidden="true">★</span> ' + (on ? '즐겨찾기 해제' : '즐겨찾기');
       if (state.favOnly) render();
     });
+
+    // 비슷한 앱 → 그 앱의 상세를 이어서 연다
+    Array.prototype.forEach.call(el.modalBody.querySelectorAll('[data-sim]'), function (b) {
+      b.addEventListener('click', function () { openModal(b.getAttribute('data-sim')); });
+    });
+    el.modalCard.scrollTop = 0;
 
     el.modal.hidden = false;
     document.body.style.overflow = 'hidden';
