@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12140f">
+<title>자동차 유지비 계산기 — 월 얼마 드는지 한 번에</title>
+<meta name="description" content="연간 주행거리·연비·유가와 보험료·자동차세·정비비·주차비·할부금을 넣으면 월 평균 유지비와 연간 총비용, km당 비용, 항목별 비중을 계산합니다. 배기량과 차령으로 자동차세를 자동 계산하고 연비·주행거리를 바꿨을 때의 절약액도 보여 줍니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#12140f;--panel:#1b1e16;--panel2:#14170f;--line:rgba(255,255,255,.10);
+    --txt:#f4f6ee;--dim:#b3b8a3;--dim2:#878d78;
+    --a:#a3e635;--a2:#facc15;--ok:#4ade80;--warn:#fbbf24;--bad:#fb7185;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 4% -12%,rgba(163,230,53,.16),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(250,204,21,.10),transparent 58%),
+      linear-gradient(180deg,#12140f,#080a06);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:26px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .tag{font-size:11.5px;font-weight:800;color:#1a2405;background:rgba(163,230,53,.92);border-radius:999px;padding:5px 12px}
+  h1{font-size:clamp(23px,4.6vw,32px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 16px;max-width:720px;word-break:keep-all}
+  .sub b{color:#e8f9c4}
+
+  .hero{background:linear-gradient(125deg,rgba(163,230,53,.18),rgba(250,204,21,.06));
+    border:1px solid rgba(163,230,53,.32);border-radius:22px;padding:16px 18px;margin-bottom:14px}
+  .hero .d{font-size:11px;font-weight:900;letter-spacing:.12em;color:#dcffa3}
+  .hero .big{font-size:clamp(29px,8vw,44px);font-weight:900;letter-spacing:-1.6px;
+    font-variant-numeric:tabular-nums;line-height:1.1;margin-top:2px;word-break:break-all}
+  .hero .big small{font-size:13px;font-weight:800;color:var(--dim);letter-spacing:0;margin-left:6px}
+  .hero .meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--dim)}
+  .hero .meta b{color:#f2ffd9;font-variant-numeric:tabular-nums}
+  .hero .cup{margin-top:8px;font-size:11.5px;color:#c9d6a8}
+
+  .layout{display:grid;gap:14px}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,.95fr);align-items:start}}
+  .stack{display:grid;gap:14px;min-width:0}
+  .card{background:linear-gradient(180deg,rgba(27,30,22,.97),rgba(15,18,11,.97));
+    border:1px solid var(--line);border-radius:18px;padding:15px;min-width:0;box-shadow:0 26px 60px -48px #000}
+  .card h3{font-size:11.5px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0 0 10px}
+  .card h3 .side{float:right;font-size:10.5px;letter-spacing:0;color:var(--dim2);font-weight:800}
+
+  .presets{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+  .presets button{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);
+    font:inherit;font-size:11.5px;font-weight:800;padding:6px 10px;border-radius:999px;cursor:pointer}
+  .presets button:hover{color:var(--txt);border-color:rgba(163,230,53,.5)}
+  .presets button.on{background:rgba(163,230,53,.18);border-color:rgba(163,230,53,.6);color:#e9ffc2}
+
+  .row{display:grid;gap:9px}
+  @media(min-width:540px){.row.two{grid-template-columns:1fr 1fr}}
+  label.f{display:grid;grid-template-columns:1fr auto;gap:4px 6px;align-items:center;font-size:11px;font-weight:800;color:var(--dim)}
+  label.f input,label.f select{grid-column:1/-1}
+  label.f .unit{grid-column:2;grid-row:1;justify-self:end;color:var(--dim2);font-weight:800}
+  input[type=number],input[type=text],select{
+    background:#0a0d07;color:var(--txt);border:1px solid var(--line);border-radius:10px;
+    padding:9px 11px;font:inherit;font-size:14px;outline:none;width:100%;
+    font-variant-numeric:tabular-nums;transition:border-color .15s,box-shadow .15s}
+  input:focus,select:focus{border-color:rgba(163,230,53,.7);box-shadow:0 0 0 3px rgba(163,230,53,.15)}
+  input.bad{border-color:rgba(251,113,133,.85)}
+  select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dim2) 50%),linear-gradient(135deg,var(--dim2) 50%,transparent 50%);
+    background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+  .hint{font-size:11px;color:var(--dim2);margin:8px 0 0;line-height:1.7;word-break:keep-all}
+  .err{font-size:11.5px;font-weight:800;color:#fecdd3;margin:8px 0 0}
+  .taxline{font-size:11px;color:#cfe39f;margin:6px 0 0;font-variant-numeric:tabular-nums}
+
+  .segs{display:flex;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px;margin-bottom:9px}
+  .segs button{appearance:none;border:0;background:transparent;color:var(--dim);font:inherit;font-size:11.5px;
+    font-weight:800;padding:7px 9px;border-radius:8px;cursor:pointer;flex:1;white-space:nowrap}
+  .segs button[aria-pressed="true"]{background:linear-gradient(120deg,#a3e635,#facc15);color:#1a2405}
+  .segs button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+
+  .bd{display:grid;gap:10px}
+  .bd-row{display:grid;gap:3px}
+  .bd-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px}
+  .bd-top .n{font-weight:800;color:#e7edd6;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bd-top .v{font-weight:900;color:#f6ffe3;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .bd-bar{height:9px;background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden}
+  .bd-bar i{display:block;height:100%;border-radius:999px;transition:width .35s ease}
+  .bd-sub{font-size:10.5px;color:var(--dim2);font-variant-numeric:tabular-nums}
+  .bd-row.total{border-top:1px dashed var(--line);padding-top:9px;margin-top:2px}
+  .bd-row.total .n{color:var(--dim)}
+  .bd-row.total .v{color:#dcff9c}
+  .empty{font-size:12px;color:var(--dim2);margin:0}
+
+  .tip{display:grid;gap:8px}
+  .tip .t{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .tip .t .h{font-size:11.5px;font-weight:900;color:#d9e8b9;margin-bottom:2px}
+  .tip .t .b{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;word-break:keep-all}
+  .tip .t .b b{color:#eaffc7}
+  .tip .t .s{font-size:10.5px;color:var(--dim2);margin-top:2px}
+
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .btn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);
+    font:inherit;font-size:12.5px;font-weight:800;padding:9px 14px;border-radius:11px;cursor:pointer}
+  .btn:hover{border-color:rgba(255,255,255,.28)}
+  .btn.primary{background:linear-gradient(120deg,#a3e635,#facc15);color:#1a2405;border-color:transparent}
+  .btn:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:#20260f;border:1px solid rgba(163,230,53,.5);color:#eaffc7;font-size:12.5px;font-weight:800;
+    padding:10px 16px;border-radius:999px;transition:opacity .2s,transform .2s;z-index:40}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .foot{margin-top:22px;font-size:11.5px;color:#767d68;text-align:center;line-height:1.9;word-break:keep-all}
+  .foot code{background:rgba(255,255,255,.06);padding:1px 5px;border-radius:5px;font-size:11px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <span class="tag">🧾 실용 계산</span>
+  </div>
+  <h1>자동차 유지비 계산기</h1>
+  <p class="sub">기름값만 보면 싸 보이지만, 차는 <b>보험·세금·정비·주차</b>까지 매달 나갑니다. 조건을 넣으면 월 평균 얼마인지, 어디에 제일 많이 쓰는지, <b>연비를 10% 올리면 얼마 아끼는지</b>까지 보여 줍니다.</p>
+
+  <section class="hero" aria-live="polite">
+    <div class="d">월 평균 유지비</div>
+    <div class="big" id="heroMonth">—<small>원 / 월</small></div>
+    <div class="meta">
+      <span>연간 <b id="heroYear">—</b></span>
+      <span>하루 <b id="heroDay">—</b></span>
+      <span>1km당 <b id="heroKm">—</b></span>
+    </div>
+    <div class="cup" id="heroCup"></div>
+  </section>
+
+  <div class="layout">
+    <div class="stack">
+      <section class="card" aria-labelledby="inTitle">
+        <h3 id="inTitle">차량·운행 조건<span class="side">자동 저장</span></h3>
+        <div class="presets" id="presets">
+          <button type="button" data-p="kei">경차</button>
+          <button type="button" data-p="compact">준중형</button>
+          <button type="button" data-p="midsize" class="on">중형</button>
+          <button type="button" data-p="suv">SUV</button>
+          <button type="button" data-p="large">대형</button>
+        </div>
+        <div class="row two">
+          <label class="f" for="km">1년 주행거리<span class="unit">km</span>
+            <input type="number" id="km" min="0" step="500" inputmode="numeric" value="15000"></label>
+          <label class="f" for="eff">연비<span class="unit">km/L</span>
+            <input type="number" id="eff" min="1" step="0.1" inputmode="decimal" value="12"></label>
+          <label class="f" for="price">휘발유 가격<span class="unit">원/L</span>
+            <input type="number" id="price" min="0" step="10" inputmode="numeric" value="1680"></label>
+          <label class="f" for="ins">자동차 보험료<span class="unit">원/년</span>
+            <input type="number" id="ins" min="0" step="10000" inputmode="numeric" value="850000"></label>
+        </div>
+        <p class="err" id="err" hidden></p>
+      </section>
+
+      <section class="card" aria-labelledby="taxTitle">
+        <h3 id="taxTitle">자동차세<span class="side">배기량·차령으로 자동 계산</span></h3>
+        <div class="segs" id="taxMode">
+          <button type="button" data-m="auto" aria-pressed="true">자동 계산</button>
+          <button type="button" data-m="manual" aria-pressed="false">직접 입력</button>
+        </div>
+        <div class="row two" id="taxAuto">
+          <label class="f" for="cc">배기량<span class="unit">cc</span>
+            <input type="number" id="cc" min="0" step="50" inputmode="numeric" value="1998"></label>
+          <label class="f" for="age">차령<span class="unit">년</span>
+            <input type="number" id="age" min="0" max="40" step="1" inputmode="numeric" value="4"></label>
+        </div>
+        <div class="row" id="taxManual" hidden>
+          <label class="f" for="tax">1년 자동차세<span class="unit">원/년</span>
+            <input type="number" id="tax" min="0" step="1000" inputmode="numeric" value="290000"></label>
+        </div>
+        <p class="taxline" id="taxNote">—</p>
+        <p class="hint">비영업용 승용차 기준(cc당 18원, 차령 3년 이상 매년 5% 경감 최대 50%, 지방교육세 30% 포함). 실제 고지서와는 다를 수 있습니다.</p>
+      </section>
+
+      <section class="card" aria-labelledby="etcTitle">
+        <h3 id="etcTitle">그 밖의 비용<span class="side">월 단위로 넣어 주세요</span></h3>
+        <div class="row two">
+          <label class="f" for="maint">정비·소모품<span class="unit">원/년</span>
+            <input type="number" id="maint" min="0" step="10000" inputmode="numeric" value="600000"></label>
+          <label class="f" for="park">주차비<span class="unit">원/월</span>
+            <input type="number" id="park" min="0" step="10000" inputmode="numeric" value="100000"></label>
+          <label class="f" for="toll">통행료·세차<span class="unit">원/월</span>
+            <input type="number" id="toll" min="0" step="5000" inputmode="numeric" value="40000"></label>
+          <label class="f" for="loan">할부·리스<span class="unit">원/월</span>
+            <input type="number" id="loan" min="0" step="10000" inputmode="numeric" value="0"></label>
+        </div>
+        <p class="hint">보험료를 연 납입에서 월 납입으로 바꾸면 월 부담이 조금 늘어납니다(할부 수수료). 여기서는 단순하게 12로 나눈 금액으로 계산합니다.</p>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="bdTitle">
+        <h3 id="bdTitle">어디에 쓰나<span class="side" id="bdSide"></span></h3>
+        <div class="bd" id="bd"></div>
+      </section>
+
+      <section class="card" aria-labelledby="tipTitle">
+        <h3 id="tipTitle">이렇게 바꾸면 얼마 아낄까</h3>
+        <div class="tip" id="tip"></div>
+      </section>
+
+      <section class="card" aria-labelledby="sumTitle">
+        <h3 id="sumTitle">한 줄 요약</h3>
+        <p class="bd-sub" id="sumText" style="font-size:12px;color:#cbd6b4;line-height:1.8;word-break:keep-all">—</p>
+        <div class="actions">
+          <button type="button" class="btn primary" id="copyBtn">요약 복사</button>
+          <button type="button" class="btn" id="resetBtn">처음 값으로</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">
+    순수 HTML/CSS/JS 단일 파일 · 외부 라이브러리·폰트 0개 · 입력값은 <code>localStorage</code>에만 저장<br>
+    계산 결과는 참고용이며 보험 할인·주행거리 특약·유가 변동에 따라 달라집니다.
+  </p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "carcost:v1";
+  var $ = function (id) { return document.getElementById(id); };
+
+  var PRESETS = {
+    kei:     { km: 12000, eff: 17.5, cc: 998,  ins: 620000,  maint: 420000, park: 70000,  toll: 30000, loan: 0 },
+    compact: { km: 14000, eff: 14.2, cc: 1598, ins: 760000,  maint: 520000, park: 90000,  toll: 35000, loan: 0 },
+    midsize: { km: 15000, eff: 12.0, cc: 1998, ins: 850000,  maint: 600000, park: 100000, toll: 40000, loan: 0 },
+    suv:     { km: 18000, eff: 10.4, cc: 2199, ins: 960000,  maint: 720000, park: 110000, toll: 50000, loan: 0 },
+    large:   { km: 20000, eff: 8.6,  cc: 2999, ins: 1200000, maint: 900000, park: 130000, toll: 60000, loan: 0 }
+  };
+
+  var CATS = [
+    { id: "fuel",  name: "⛽ 유류비",     color: "#a3e635" },
+    { id: "ins",   name: "🛡️ 보험료",     color: "#38bdf8" },
+    { id: "tax",   name: "🏛️ 자동차세",   color: "#facc15" },
+    { id: "maint", name: "🔧 정비·소모품", color: "#fb923c" },
+    { id: "park",  name: "🅿️ 주차비",     color: "#c084fc" },
+    { id: "toll",  name: "🛣️ 통행료·세차", color: "#2dd4bf" },
+    { id: "loan",  name: "💳 할부·리스",   color: "#fb7185" }
+  ];
+
+  var DEFAULTS = {
+    km: 15000, eff: 12, price: 1680, ins: 850000, cc: 1998, age: 4, tax: 290000,
+    taxMode: "auto", maint: 600000, park: 100000, toll: 40000, loan: 0, preset: "midsize"
+  };
+  var state = { preset: "midsize" };
+
+  function num(id) {
+    var v = $(id).value;
+    if (v === "" || v === null) return null;
+    var n = Number(v);
+    return isFinite(n) ? n : null;
+  }
+  function won(n) {
+    if (!isFinite(n)) return "—";
+    return Math.round(n).toLocaleString("ko-KR");
+  }
+  function wonUnit(n) { return won(n) + "원"; }
+
+  /* 자동차세: 비영업용 승용 cc당 18원 × 차령 경감(3년 이상 5%씩, 최대 50%) + 지방교육세 30% */
+  function carTax(cc, age) {
+    if (!(cc > 0)) return 0;
+    var base = cc * 18;
+    var years = Math.max(0, Math.floor(age) - 2);      // 3년차부터 경감
+    var rate = Math.min(0.5, years * 0.05);
+    var body = base * (1 - rate);
+    var total = body * 1.3;                             // 지방교육세 30%
+    return Math.floor(total / 10) * 10;
+  }
+  function taxRate(age) {
+    var years = Math.max(0, Math.floor(age) - 2);
+    return Math.min(0.5, years * 0.05);
+  }
+
+  function readInputs() {
+    return {
+      km: num("km"), eff: num("eff"), price: num("price"), ins: num("ins"),
+      cc: num("cc"), age: num("age"), tax: num("tax"),
+      taxMode: state.taxMode || "auto",
+      maint: num("maint"), park: num("park"), toll: num("toll"), loan: num("loan")
+    };
+  }
+
+  function calc(v) {
+    var km = v.km, eff = v.eff, price = v.price;
+    var fuel = (km > 0 && eff > 0 && price > 0) ? (km / eff) * price : 0;
+    var tax = v.taxMode === "auto" ? carTax(v.cc || 0, v.age || 0) : (v.tax || 0);
+    var items = [
+      { id: "fuel",  year: fuel },
+      { id: "ins",   year: v.ins || 0 },
+      { id: "tax",   year: tax },
+      { id: "maint", year: v.maint || 0 },
+      { id: "park",  year: (v.park || 0) * 12 },
+      { id: "toll",  year: (v.toll || 0) * 12 },
+      { id: "loan",  year: (v.loan || 0) * 12 }
+    ];
+    var total = items.reduce(function (s, it) { return s + it.year; }, 0);
+    var sorted = items.slice().sort(function (a, b) { return b.year - a.year; });
+    return {
+      items: items, total: total,
+      month: total / 12, day: total / 365,
+      perKm: km > 0 ? total / km : NaN,
+      fuel: fuel, tax: tax, km: km, eff: eff, price: price,
+      top: sorted[0], top2: sorted[1],
+      sorted: sorted
+    };
+  }
+
+  function validate(v) {
+    var msgs = [];
+    ["km", "eff", "price", "ins"].forEach(function (k) {
+      var el = $(k);
+      el.classList.remove("bad");
+    });
+    if (v.km === null || v.km < 0) { msgs.push("1년 주행거리를 넣어 주세요."); $("km").classList.add("bad"); }
+    if (v.eff === null || v.eff <= 0) { msgs.push("연비는 1km/L 이상이어야 해요."); $("eff").classList.add("bad"); }
+    if (v.price === null || v.price < 0) { msgs.push("유가를 넣어 주세요."); $("price").classList.add("bad"); }
+    if (v.ins === null || v.ins < 0) { msgs.push("보험료를 넣어 주세요(없으면 0)."); $("ins").classList.add("bad"); }
+    if (v.taxMode === "manual" && (v.tax === null || v.tax < 0)) { msgs.push("자동차세를 넣어 주세요."); $("tax").classList.add("bad"); }
+    return msgs;
+  }
+
+  function bar(id, pct) {
+    var c = null;
+    for (var i = 0; i < CATS.length; i++) if (CATS[i].id === id) c = CATS[i];
+    return '<div class="bd-row" data-cat="' + id + '">' +
+      '<div class="bd-top"><span class="n">' + (c ? c.name : id) + '</span>' +
+      '<span class="v">' + wonUnit(Math.round(pct.value)) + ' /월</span></div>' +
+      '<div class="bd-bar"><i style="width:' + Math.max(2, Math.min(100, pct.value / (pct.max || 1) * 100)).toFixed(1) + '%;background:' + (c ? c.color : "#a3e635") + '"></i></div>' +
+      '<div class="bd-sub">' + pct.pct.toFixed(1) + '%</div>' +
+      '</div>';
+  }
+
+  function render() {
+    var v = readInputs();
+    var msgs = validate(v);
+    var errBox = $("err");
+    if (msgs.length) {
+      errBox.hidden = false;
+      errBox.textContent = "⚠️ " + msgs[0];
+    } else {
+      errBox.hidden = true;
+      errBox.textContent = "";
+    }
+
+    // 자동차세 안내
+    if (v.taxMode === "auto") {
+      var t = carTax(v.cc || 0, v.age || 0);
+      var r = taxRate(v.age || 0);
+      $("taxNote").textContent = (v.cc > 0)
+        ? "연 " + wonUnit(t) + " · 월 " + wonUnit(t / 12) + " (배기량 " + won(Math.floor(v.cc)) + "cc, 차령 경감 " + Math.round(r * 100) + "%)"
+        : "배기량을 넣으면 자동차세를 계산합니다.";
+    } else {
+      $("taxNote").textContent = "직접 입력한 세액 사용 · 월 " + wonUnit((v.tax || 0) / 12);
+    }
+
+    var r2 = calc(v);
+    var okMain = v.km > 0 && v.eff > 0;
+
+    $("heroMonth").innerHTML = (okMain ? won(r2.month) : "—") + "<small>원 / 월</small>";
+    $("heroYear").textContent = okMain ? wonUnit(r2.total) : "—";
+    $("heroDay").textContent = okMain ? wonUnit(r2.day) : "—";
+    $("heroKm").textContent = (okMain && isFinite(r2.perKm)) ? won(r2.perKm) + "원" : "—";
+    $("heroCup").textContent = okMain
+      ? "커피 한 잔 4,500원으로 치면 한 달에 " + (r2.month / 4500).toFixed(1) + "잔값입니다."
+      : "";
+
+    // 항목별
+    var bd = $("bd");
+    if (!okMain || r2.total <= 0) {
+      bd.innerHTML = '<p class="empty">주행거리·연비·유가를 넣으면 항목별 비중이 나옵니다.</p>';
+      $("bdSide").textContent = "";
+    } else {
+      var html = "";
+      var maxMonth = Math.max.apply(null, r2.sorted.map(function (x) { return x.year / 12; }).concat([1]));
+      for (var i = 0; i < r2.sorted.length; i++) {
+        var it = r2.sorted[i];
+        if (it.year <= 0) continue;
+        html += bar(it.id, { value: it.year / 12, pct: it.year / r2.total * 100, max: maxMonth });
+      }
+      html += '<div class="bd-row total"><div class="bd-top"><span class="n">합계</span>' +
+        '<span class="v">' + wonUnit(r2.month) + ' /월</span></div>' +
+        '<div class="bd-sub">연 ' + wonUnit(r2.total) + ' · 월평균 기준</div></div>';
+      bd.innerHTML = html;
+      $("bdSide").textContent = CATS.filter(function (c) { return r2.items.some(function (x) { return x.id === c.id && x.year > 0; }); }).length + "개 항목";
+    }
+
+    // 절약 시뮬레이션
+    var tips = [];
+    if (okMain && r2.fuel > 0) {
+      var save1 = r2.fuel - (r2.km / (r2.eff * 1.1)) * r2.price;
+      tips.push({
+        h: "연비를 10% 올리면 (" + (r2.eff).toFixed(1) + " → " + (r2.eff * 1.1).toFixed(1) + "km/L)",
+        b: "연 " + wonUnit(save1) + " · 월 " + wonUnit(save1 / 12) + " 절약",
+        s: "급가속 줄이기, 타이어 공기압 점검만으로도 체감됩니다."
+      });
+      var save2 = r2.fuel * 0.2;
+      tips.push({
+        h: "1년 주행거리를 20% 줄이면 (" + won(Math.round(r2.km)) + " → " + won(Math.round(r2.km * 0.8)) + "km)",
+        b: "연 " + wonUnit(save2) + " · 월 " + wonUnit(save2 / 12) + " 절약",
+        s: "대중교통·카풀을 주 1회만 바꿔도 이만큼입니다."
+      });
+    }
+    if (r2.total > 0) {
+      var big = r2.top;
+      var cname = "";
+      for (var j = 0; j < CATS.length; j++) if (CATS[j].id === big.id) cname = CATS[j].name;
+      tips.push({
+        h: "가장 큰 지출은 " + cname,
+        b: "연 " + wonUnit(big.year) + " · 전체의 " + (big.year / r2.total * 100).toFixed(1) + "%",
+        s: "이 항목만 10% 줄이면 연 " + wonUnit(big.year * 0.1) + " 아낍니다."
+      });
+    }
+    var tipBox = $("tip");
+    tipBox.innerHTML = tips.length ? tips.map(function (t) {
+      return '<div class="t"><div class="h">' + t.h + '</div><div class="b" data-tipv>' + t.b + '</div><div class="s">' + t.s + '</div></div>';
+    }).join("") : '<p class="empty">값을 넣으면 절약 시나리오가 나옵니다.</p>';
+
+    // 요약
+    $("sumText").textContent = okMain
+      ? "1년 " + won(Math.round(r2.km)) + "km를 타면 유지비는 연 " + wonUnit(r2.total) + ", 월 " + wonUnit(r2.month) +
+        ", 1km당 " + won(r2.perKm) + "원입니다. 가장 큰 항목은 " + (function () {
+          for (var k = 0; k < CATS.length; k++) if (CATS[k].id === r2.top.id) return CATS[k].name;
+          return r2.top.id;
+        })() + "(" + (r2.top.year / r2.total * 100).toFixed(1) + "%)입니다." +
+        (r2.loan > 0 ? " 할부·리스 " + wonUnit(r2.loan) + "이 포함된 금액입니다." : " 할부·리스는 포함하지 않았습니다.")
+      : "주행거리·연비·유가를 넣으면 요약이 만들어집니다.";
+
+    state.calc = r2;
+  }
+
+  function save() {
+    try {
+      var v = readInputs();
+      v.preset = state.preset;
+      v.taxMode = state.taxMode || "auto";
+      localStorage.setItem(KEY, JSON.stringify(v));
+    } catch (e) {}
+  }
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) {}
+    if (!raw) return;
+    var v;
+    try { v = JSON.parse(raw); } catch (e) { return; }
+    if (!v || typeof v !== "object") return;
+    ["km", "eff", "price", "ins", "cc", "age", "tax", "maint", "park", "toll", "loan"].forEach(function (k) {
+      if (v[k] === 0 || v[k]) $(k).value = v[k];
+    });
+    state.taxMode = v.taxMode === "manual" ? "manual" : "auto";
+    applyTaxMode();
+    if (v.preset) {
+      state.preset = v.preset;
+      setPresetChip(v.preset);
+    }
+  }
+
+  function applyTaxMode() {
+    var auto = state.taxMode !== "manual";
+    $("taxAuto").hidden = !auto;
+    $("taxManual").hidden = auto;
+    var btns = $("taxMode").querySelectorAll("button");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute("aria-pressed", String(btns[i].getAttribute("data-m") === (auto ? "auto" : "manual")));
+    }
+  }
+  function setPresetChip(p) {
+    var btns = $("presets").querySelectorAll("button");
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle("on", btns[i].getAttribute("data-p") === p);
+  }
+  function applyPreset(p) {
+    var d = PRESETS[p];
+    if (!d) return;
+    state.preset = p;
+    setPresetChip(p);
+    $("km").value = d.km;
+    $("eff").value = d.eff;
+    $("cc").value = d.cc;
+    $("ins").value = d.ins;
+    $("maint").value = d.maint;
+    $("park").value = d.park;
+    $("toll").value = d.toll;
+    $("loan").value = d.loan;
+    render(); save();
+  }
+
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove("show"); }, 1800);
+  }
+
+  $("presets").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-p]");
+    if (!b) return;
+    applyPreset(b.getAttribute("data-p"));
+  });
+
+  $("taxMode").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-m]");
+    if (!b) return;
+    state.taxMode = b.getAttribute("data-m");
+    applyTaxMode(); render(); save();
+  });
+
+  ["km", "eff", "price", "ins", "cc", "age", "tax", "maint", "park", "toll", "loan"].forEach(function (id) {
+    $(id).addEventListener("input", function () { render(); save(); });
+    $(id).addEventListener("change", function () { render(); save(); });
+  });
+
+  $("copyBtn").addEventListener("click", function () {
+    var r = state.calc;
+    if (!r || !(r.km > 0)) { toast("값을 먼저 넣어 주세요"); return; }
+    var txt = "자동차 유지비 요약\n" +
+      "· 1년 주행 " + won(Math.round(r.km)) + "km\n" +
+      "· 월 평균 " + wonUnit(r.month) + " / 연 " + wonUnit(r.total) + "\n" +
+      "· 1km당 " + won(r.perKm) + "원 · 하루 " + wonUnit(r.day) + "\n" +
+      "· 유류비 월 " + wonUnit(r.fuel / 12) + " · 자동차세 연 " + wonUnit(r.tax);
+    copyText(txt).then(function () { toast("요약을 복사했어요"); })
+      .catch(function () { toast("복사가 막혔어요. 길게 눌러 복사해 주세요"); });
+  });
+
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+    return new Promise(function (res, rej) {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        ok ? res() : rej(new Error("copy"));
+      } catch (e) { rej(e); }
+    });
+  }
+
+  $("resetBtn").addEventListener("click", function () {
+    Object.keys(DEFAULTS).forEach(function (k) {
+      if (k === "taxMode" || k === "preset") return;
+      if ($(k)) $(k).value = DEFAULTS[k];
+    });
+    state.taxMode = "auto"; applyTaxMode();
+    state.preset = DEFAULTS.preset; setPresetChip(DEFAULTS.preset);
+    render(); save(); toast("처음 값으로 되돌렸어요");
+  });
+
+  // 검증용 읽기 전용 API
+  window.__carCost = {
+    calc: function () { return calc(readInputs()); },
+    carTax: function (cc, age) { return carTax(cc, age); },
+    state: function () { return { preset: state.preset, taxMode: state.taxMode || "auto", inputs: readInputs() }; }
+  };
+
+  applyTaxMode();
+  load();
+  render();
+})();
+</script>
+</body>
+</html>

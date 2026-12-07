@@ -722,21 +722,21 @@
   }
 
   /* ------------------------------ 모달 ------------------------------ */
-  /* 2026-12-06 개선: '비슷한 앱' — 태그가 겹칠수록, 같은 분류이면 가점해 최대 3개 추천 */
+  /* 2026-12-06 개선: '비슷한 앱' — 태그가 겹칠수록, 같은 분류이면 가점해 최대 3개 추천
+     2026-12-07 개선: 왜 비슷한지 보이도록 공통 태그를 함께 돌려준다 */
   function similarApps(a, n) {
     var tags = a.tags || [];
     var scored = state.apps.filter(function (x) { return x.slug !== a.slug; }).map(function (x) {
-      var shared = 0;
-      (x.tags || []).forEach(function (t) { if (tags.indexOf(t) !== -1) shared++; });
-      var score = shared * 2 + (x.category === a.category ? 1 : 0);
-      return { app: x, score: score, shared: shared };
+      var sharedTags = tags.filter(function (t) { return (x.tags || []).indexOf(t) !== -1; });
+      var score = sharedTags.length * 2 + (x.category === a.category ? 1 : 0);
+      return { app: x, score: score, sharedTags: sharedTags };
     }).filter(function (o) { return o.score > 0; });
     scored.sort(function (p, q) {
       if (q.score !== p.score) return q.score - p.score;
       if (p.app.date !== q.app.date) return p.app.date < q.app.date ? 1 : -1;
       return 0;
     });
-    return scored.slice(0, n || 3).map(function (o) { return o.app; });
+    return scored.slice(0, n || 3);
   }
 
   function findApp(slug) {
@@ -779,10 +779,15 @@
         '</div>' : '') +
       (sims.length ?
         '<p class="m-h">비슷한 앱</p><div class="m-sims">' +
-          sims.map(function (x) {
+          sims.map(function (o) {
+            var x = o.app;
+            var why = o.sharedTags.length
+              ? '<span class="st" title="공통 태그 ' + o.sharedTags.length + '개">' +
+                  o.sharedTags.map(function (t) { return '#' + esc(t); }).join(' ') + '</span>'
+              : '';
             return '<button type="button" class="m-sim" data-sim="' + esc(x.slug) + '" title="' + esc(x.name) + ' 상세 보기">' +
               '<span class="si" aria-hidden="true">' + esc(x.icon || '◈') + '</span>' +
-              '<span class="sn">' + esc(x.name) + '</span>' +
+              '<span class="sm"><span class="sn">' + esc(x.name) + '</span>' + why + '</span>' +
               '<span class="sd">' + fmtDate(x.date) + '</span></button>';
           }).join('') +
         '</div>' : '') +

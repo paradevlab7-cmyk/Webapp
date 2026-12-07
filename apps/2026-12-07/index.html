@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>2026-12-07 웹앱 3종 — 자동차 유지비 계산기 · 세 글자 맞추기 · 교대 근무 캘린더</title>
+<meta name="description" content="1년 주행거리와 유가로 월 유지비를 계산하는 자동차 유지비 계산기, 자모 단위로 판정하는 한국어 세 글자 퍼즐, 교대 패턴을 달력으로 펼치는 교대 근무 캘린더 — 설치 없이 바로 쓰는 웹앱 3종.">
+<style>
+  :root{--bg:#0b1020;--card:#151d31;--line:rgba(255,255,255,.10);--txt:#eef2ff;--dim:#9aa6c8;
+    --b:#a3e635;--v:#818cf8;--g:#38bdf8}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1000px 500px at 8% -10%,rgba(163,230,53,.16),transparent 60%),
+      radial-gradient(900px 480px at 100% 0%,rgba(129,140,248,.16),transparent 58%),
+      radial-gradient(800px 460px at 50% 110%,rgba(56,189,248,.12),transparent 60%),
+      linear-gradient(180deg,#0b1020,#080c18);
+    -webkit-font-smoothing:antialiased;line-height:1.6}
+  .wrap{max-width:1000px;margin:0 auto;padding:34px 18px 66px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .pf{text-decoration:none;font-size:12.5px;font-weight:800;color:#e4e9ff;
+    background:linear-gradient(120deg,rgba(56,189,248,.18),rgba(192,132,252,.16));
+    border:1px solid rgba(192,132,252,.36);border-radius:999px;padding:6px 13px}
+  h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:14px;margin:0 0 26px}
+  .cards{display:grid;gap:14px}
+  @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
+  a.card{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,#182136,#111827);
+    border:1px solid var(--line);border-radius:18px;padding:19px;
+    transition:transform .15s,border-color .15s,box-shadow .2s}
+  a.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.22);box-shadow:0 20px 40px -26px #000}
+  .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+  .card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.3px}
+  .tagline{color:var(--dim);font-size:13px;margin:0 0 12px;min-height:2.6em;word-break:keep-all}
+  .feat{list-style:none;padding:0;margin:0 0 14px;font-size:12.5px;color:#cfd8f2;display:grid;gap:5px;word-break:keep-all}
+  .feat li:before{content:"✓";color:var(--b);margin-right:6px;font-weight:700}
+  .card.v .feat li:before{color:var(--v)}
+  .card.p .feat li:before{color:var(--g)}
+  .go{font-size:13px;font-weight:800;color:#e9ffc2}
+  .card.v .go{color:#cdd3ff}
+  .card.p .go{color:#bae6fd}
+  .note{margin-top:24px;font-size:12.5px;color:#7d89a8;text-align:center;line-height:1.8}
+  .note code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <a class="pf" href="../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <h1>오늘 만든 웹앱 3종</h1>
+  <p class="sub">2026-12-07 · 설치·로그인 없이 브라우저에서 바로 동작합니다. 모든 기록은 내 기기에만 저장됩니다.</p>
+  <div class="cards">
+    <a class="card" href="./car-cost/index.html">
+      <div class="ico" style="background:rgba(163,230,53,.16)">🧾</div>
+      <h2>자동차 유지비 계산기</h2>
+      <p class="tagline">기름값 말고 보험·세금·정비까지, 차에 드는 진짜 돈</p>
+      <ul class="feat">
+        <li>주행거리·연비·유가로 월 유지비 계산</li>
+        <li>배기량·차령으로 자동차세 자동 계산</li>
+        <li>항목별 비중 · 연비 10% 절약액</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card v" href="./wordle-ko/index.html">
+      <div class="ico" style="background:rgba(129,140,248,.16)">🔤</div>
+      <h2>세 글자 맞추기</h2>
+      <p class="tagline">초성·중성·종성을 하나씩 짚어 주는 한국어 단어 퍼즐</p>
+      <ul class="feat">
+        <li>세 글자 단어를 여섯 번 안에</li>
+        <li>자모 단위 초록·노랑·회색 판정</li>
+        <li>화면 한글 자판 · 판수·승률·연속 기록</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card p" href="./shift-cal/index.html">
+      <div class="ico" style="background:rgba(56,189,248,.16)">🗓️</div>
+      <h2>교대 근무 캘린더</h2>
+      <p class="tagline">2교대·3교대 순환을 달력으로 펼쳐 보는 근무표</p>
+      <ul class="feat">
+        <li>3조 2교대·4조 2교대·4조 3교대·직접 입력</li>
+        <li>야간·주말 근무와 총 근무시간 집계</li>
+        <li>월 이동 · 날짜별 시간 · CSV 내려받기</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+  </div>
+  <p class="note">
+    순수 HTML/CSS/JS 단일 파일 · 외부 라이브러리·웹폰트 0개 · <code>localStorage</code>로만 저장<br>
+    앱 폴더: <code>car-cost/</code> · <code>wordle-ko/</code> · <code>shift-cal/</code>
+  </p>
+</div>
+</body>
+</html>
