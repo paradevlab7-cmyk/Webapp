@@ -774,8 +774,11 @@
           a.features.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') +
         '</ul>' : '') +
       (a.tags.length ?
-        '<p class="m-h">태그</p><div class="m-tags">' +
-          a.tags.map(function (t) { return '<span class="tag">#' + esc(t) + '</span>'; }).join('') +
+        '<p class="m-h">태그 <span class="m-hint">눌러서 검색</span></p><div class="m-tags">' +
+          a.tags.map(function (t) {
+            return '<button type="button" class="tag tag-btn" data-tag="' + esc(t) + '"' +
+              ' title="‘' + esc(t) + '’ 태그로 검색" aria-label="‘' + esc(t) + '’ 태그로 검색">#' + esc(t) + '</button>';
+          }).join('') +
         '</div>' : '') +
       (sims.length ?
         '<p class="m-h">비슷한 앱</p><div class="m-sims">' +
@@ -783,7 +786,9 @@
             var x = o.app;
             var why = o.sharedTags.length
               ? '<span class="st" title="공통 태그 ' + o.sharedTags.length + '개">' +
-                  o.sharedTags.map(function (t) { return '#' + esc(t); }).join(' ') + '</span>'
+                  o.sharedTags.map(function (t) {
+                    return '<span class="tg" data-tag="' + esc(t) + '" title="‘' + esc(t) + '’ 태그로 검색">#' + esc(t) + '</span>';
+                  }).join(' ') + '</span>'
               : '';
             return '<button type="button" class="m-sim" data-sim="' + esc(x.slug) + '" title="' + esc(x.name) + ' 상세 보기">' +
               '<span class="si" aria-hidden="true">' + esc(x.icon || '◈') + '</span>' +
@@ -816,8 +821,19 @@
     });
 
     // 비슷한 앱 → 그 앱의 상세를 이어서 연다
+    // 2026-12-08 개선: 모달의 태그·공통 태그를 누르면 모달을 닫고 그 태그로 검색한다
     Array.prototype.forEach.call(el.modalBody.querySelectorAll('[data-sim]'), function (b) {
-      b.addEventListener('click', function () { openModal(b.getAttribute('data-sim')); });
+      b.addEventListener('click', function (e) {
+        var tg = e.target.closest ? e.target.closest('[data-tag]') : null;
+        if (tg) { e.preventDefault(); e.stopPropagation(); searchByTag(tg.getAttribute('data-tag')); return; }
+        openModal(b.getAttribute('data-sim'));
+      });
+    });
+    Array.prototype.forEach.call(el.modalBody.querySelectorAll('.tag-btn'), function (b) {
+      b.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        searchByTag(b.getAttribute('data-tag'));
+      });
     });
     el.modalCard.scrollTop = 0;
 
@@ -825,6 +841,15 @@
     document.body.style.overflow = 'hidden';
     if (!fromHash) syncHash();
     el.modalClose.focus({ preventScroll: true });
+  }
+
+  /** 모달에서 태그를 눌렀을 때: 모달을 닫고 그 태그로 검색한다 (2026-12-08 개선) */
+  function searchByTag(tag) {
+    var q = String(tag || '').trim();
+    if (!q) return;
+    closeModal(true);
+    applyQuickTag(q);
+    if (el.grid) el.grid.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
   function closeModal(silent) {

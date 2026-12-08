@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1524">
+<title>세계 시간 회의 플래너 — 어느 도시든 근무 시간에 맞추기</title>
+<meta name="description" content="서울 기준 24시간 표에 여러 도시의 현지 시각을 겹쳐 보고, 모든 참가자가 근무 시간 안에 들어오는 회의 시작 시각을 찾습니다. 서머타임은 브라우저 시간대 데이터로 자동 반영합니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#0b1524;--panel:#122033;--panel2:#0d1928;--line:rgba(255,255,255,.10);
+    --txt:#eef6ff;--dim:#a8bcd6;--dim2:#7d92ad;
+    --a:#38bdf8;--a2:#a3e635;--ok:#4ade80;--warn:#fbbf24;--bad:#fb7185;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 4% -12%,rgba(56,189,248,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(163,230,53,.10),transparent 58%),
+      linear-gradient(180deg,#0b1524,#050a12);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:26px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .tag{font-size:11.5px;font-weight:800;color:#06222f;background:rgba(56,189,248,.92);border-radius:999px;padding:5px 12px}
+  h1{font-size:clamp(23px,4.6vw,32px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 16px;max-width:740px;word-break:keep-all}
+  .sub b{color:#d6efff}
+
+  .hero{background:linear-gradient(125deg,rgba(56,189,248,.20),rgba(163,230,53,.07));
+    border:1px solid rgba(56,189,248,.34);border-radius:22px;padding:16px 18px;margin-bottom:14px}
+  .hero .d{font-size:11px;font-weight:900;letter-spacing:.12em;color:#c6ecff}
+  .hero .big{font-size:clamp(30px,8.4vw,46px);font-weight:900;letter-spacing:-1.8px;
+    font-variant-numeric:tabular-nums;line-height:1.1;margin-top:2px}
+  .hero .big small{font-size:13px;font-weight:800;color:var(--dim);letter-spacing:0;margin-left:8px}
+  .hero .meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--dim)}
+  .hero .meta b{color:#f0f8ff;font-variant-numeric:tabular-nums}
+  .hero .cup{margin-top:8px;font-size:11.5px;color:#b6d6ec}
+
+  .layout{display:grid;gap:14px}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,.95fr);align-items:start}}
+  .stack{display:grid;gap:14px;min-width:0}
+  .card{background:linear-gradient(180deg,rgba(18,32,51,.97),rgba(10,20,33,.97));
+    border:1px solid var(--line);border-radius:18px;padding:15px;min-width:0;box-shadow:0 26px 60px -48px #000}
+  .card h3{font-size:11.5px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0 0 10px}
+  .card h3 .side{float:right;font-size:10.5px;letter-spacing:0;color:var(--dim2);font-weight:800}
+
+  .row{display:grid;gap:9px}
+  @media(min-width:540px){.row.two{grid-template-columns:1fr 1fr}.row.three{grid-template-columns:1fr 1fr 1fr}}
+  label.f{display:grid;grid-template-columns:1fr auto;gap:4px 6px;align-items:center;font-size:11px;font-weight:800;color:var(--dim)}
+  label.f input,label.f select{grid-column:1/-1}
+  label.f .unit{grid-column:2;grid-row:1;justify-self:end;color:var(--dim2);font-weight:800}
+  input[type=date],input[type=time],input[type=text],select{
+    background:#06101c;color:var(--txt);border:1px solid var(--line);border-radius:10px;
+    padding:9px 11px;font:inherit;font-size:14px;outline:none;width:100%;
+    font-variant-numeric:tabular-nums;transition:border-color .15s,box-shadow .15s}
+  input:focus,select:focus{border-color:rgba(56,189,248,.7);box-shadow:0 0 0 3px rgba(56,189,248,.15)}
+  select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dim2) 50%),linear-gradient(135deg,var(--dim2) 50%,transparent 50%);
+    background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+  .hint{font-size:11px;color:var(--dim2);margin:8px 0 0;line-height:1.7;word-break:keep-all}
+  .err{font-size:11.5px;font-weight:800;color:#fecdd3;margin:8px 0 0}
+
+  .addcity{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+  .btn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);
+    font:inherit;font-size:12.5px;font-weight:800;padding:9px 14px;border-radius:11px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:rgba(255,255,255,.28)}
+  .btn.primary{background:linear-gradient(120deg,#38bdf8,#a3e635);color:#04222f;border-color:transparent}
+  .btn:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+    border-radius:999px;padding:5px 6px 5px 11px;font-size:11.5px;font-weight:800;color:#e8f4ff}
+  .chip .x{appearance:none;border:0;background:rgba(255,255,255,.10);color:var(--dim);width:20px;height:20px;
+    border-radius:50%;font:inherit;font-size:11px;font-weight:900;cursor:pointer;line-height:1}
+  .chip .x:hover{background:rgba(251,113,133,.3);color:#fff}
+  .chip .off{font-size:10px;color:var(--dim2);font-weight:700}
+
+  .scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+  table.grid{border-collapse:separate;border-spacing:2px;min-width:100%}
+  @media(min-width:940px){ table.grid{min-width:0} table.grid td{min-width:0} }
+  table.grid th,table.grid td{padding:0;font-variant-numeric:tabular-nums}
+  table.grid thead th{font-size:9.5px;font-weight:800;color:var(--dim2);text-align:center;padding-bottom:3px;min-width:34px}
+  table.grid thead th.selcol{color:#d9f6ff}
+  table.grid tbody th{position:sticky;left:0;z-index:2;background:linear-gradient(90deg,#122033 70%,rgba(18,32,51,0));
+    text-align:left;font-size:11px;font-weight:800;color:#e2eefc;padding-right:8px;white-space:nowrap;min-width:92px}
+  table.grid tbody th small{display:block;font-size:9px;color:var(--dim2);font-weight:700}
+  table.grid td{height:26px;border-radius:5px;text-align:center;font-size:9.5px;font-weight:800;color:#0a1b2b}
+  td.work{background:rgba(74,222,128,.92);color:#06240f}
+  td.edge{background:rgba(251,191,36,.85);color:#2b1b02}
+  td.night{background:rgba(255,255,255,.09);color:#8fa6bf}
+  td.selcol{outline:2px solid rgba(56,189,248,.95);outline-offset:-2px}
+  @media(max-width:560px){
+    table.grid tbody th{min-width:74px;font-size:10.5px}
+    table.grid tbody th small{display:none}
+    table.grid thead th{min-width:30px}
+    table.grid td{height:24px;font-size:9px}
+  }
+  .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:9px;font-size:10.5px;font-weight:800;color:var(--dim2)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+
+  .cities{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+  .cty{display:grid;grid-template-columns:auto 1fr auto;gap:2px 9px;align-items:center;
+    background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:12px;padding:8px 11px;min-width:0}
+  .cty .flag{font-size:17px;line-height:1}
+  .cty .nm{font-size:12.5px;font-weight:900;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cty .nm small{display:block;font-size:9.5px;font-weight:700;color:var(--dim2)}
+  .cty .tm{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+  .cty .tm small{display:block;font-size:9.5px;font-weight:800;color:var(--dim2)}
+  .pill{font-size:9.5px;font-weight:900;border-radius:999px;padding:1px 7px;white-space:nowrap}
+  .pill.work{background:rgba(74,222,128,.16);color:#bbf7d0;border:1px solid rgba(74,222,128,.36)}
+  .pill.edge{background:rgba(251,191,36,.14);color:#fde68a;border:1px solid rgba(251,191,36,.34)}
+  .pill.night{background:rgba(251,113,133,.14);color:#fecdd3;border:1px solid rgba(251,113,133,.3)}
+
+  .best{display:flex;gap:6px;flex-wrap:wrap}
+  .best button{appearance:none;border:1px solid rgba(74,222,128,.4);background:rgba(74,222,128,.12);color:#d9ffe7;
+    font:inherit;font-size:11.5px;font-weight:900;padding:7px 11px;border-radius:10px;cursor:pointer;
+    font-variant-numeric:tabular-nums}
+  .best button:hover{background:rgba(74,222,128,.22)}
+  .best button[aria-pressed="true"]{background:linear-gradient(120deg,#38bdf8,#a3e635);color:#04222f;border-color:transparent}
+  .best button.alt{border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.12);color:#fdeec2}
+  .empty{font-size:12px;color:var(--dim2);margin:0}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:#102a3f;border:1px solid rgba(56,189,248,.5);color:#e6f6ff;font-size:12.5px;font-weight:800;
+    padding:10px 16px;border-radius:999px;transition:opacity .2s,transform .2s;z-index:40}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .foot{margin-top:22px;font-size:11.5px;color:#6c829a;text-align:center;line-height:1.9;word-break:keep-all}
+  .foot code{background:rgba(255,255,255,.06);padding:1px 5px;border-radius:5px;font-size:11px}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <span class="tag">🌍 업무 생산성</span>
+  </div>
+
+  <h1>세계 시간 회의 플래너</h1>
+  <p class="sub">서울 시각을 기준으로 <b>24시간 표</b>에 참가 도시의 현지 시각을 겹쳐 봅니다. 모두의 근무 시간 안에 들어오는 <b>회의 시작 시각</b>을 찾아 주고, 서머타임은 브라우저 시간대 데이터로 자동 반영합니다.</p>
+
+  <div class="hero">
+    <div class="d">선택한 회의 시각 (서울)</div>
+    <div class="big"><span id="heroTime">09:00</span><small id="heroDate">2026-12-08 화</small></div>
+    <div class="meta" id="heroMeta"></div>
+    <div class="cup" id="heroNote"></div>
+  </div>
+
+  <div class="layout">
+    <div class="stack">
+      <section class="card">
+        <h3>회의 조건</h3>
+        <div class="row three">
+          <label class="f"><span>날짜</span><input type="date" id="dateInput"></label>
+          <label class="f"><span>회의 길이</span>
+            <select id="durInput">
+              <option value="30">30분</option>
+              <option value="60" selected>1시간</option>
+              <option value="90">1시간 30분</option>
+              <option value="120">2시간</option>
+            </select>
+          </label>
+          <label class="f"><span>시작 시각</span><input type="time" id="hourInput" value="09:00" step="1800"></label>
+        </div>
+        <div class="row two" style="margin-top:9px">
+          <label class="f"><span>근무 시작</span><input type="time" id="workStart" value="09:00" step="1800"></label>
+          <label class="f"><span>근무 종료</span><input type="time" id="workEnd" value="18:00" step="1800"></label>
+        </div>
+        <div class="actions" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:11px">
+          <button class="btn" type="button" id="nowBtn">지금 시각으로</button>
+          <button class="btn" type="button" id="copyBtn">회의 시간 복사</button>
+        </div>
+        <p class="hint" id="condHint"></p>
+      </section>
+
+      <section class="card">
+        <h3>참가 도시 <span class="side" id="citySide"></span></h3>
+        <div class="addcity">
+          <select id="citySelect" aria-label="도시 고르기"></select>
+          <button class="btn primary" type="button" id="addBtn">추가</button>
+        </div>
+        <div class="chips" id="cityChips"></div>
+        <p class="hint">최대 6개 도시까지 겹쳐 볼 수 있어요. 서울은 기준 도시로 항상 들어 있습니다.</p>
+      </section>
+
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h3>좋은 회의 시각</h3>
+        <div class="best" id="bestList"></div>
+        <p class="hint" id="bestHint"></p>
+      </section>
+
+      <section class="card">
+        <h3>도시별 현지 시각 <span class="side" id="detailSide"></span></h3>
+        <ul class="cities" id="cityDetail"></ul>
+        <p class="empty" id="detailEmpty">도시를 추가하면 현지 시각이 여기에 나옵니다.</p>
+      </section>
+
+      <section class="card">
+        <h3>참고</h3>
+        <div class="cities">
+          <div class="cty"><span class="flag">🕘</span><span class="nm">근무 시간 기준<small>현지 시각이 근무 시작~종료 안에 있어야 '근무'</small></span><span class="tm"><span id="workShow">09:00–18:00</span></span></div>
+          <div class="cty"><span class="flag">🌗</span><span class="nm">서머타임<small>미국·유럽·호주는 날짜에 따라 1시간씩 달라져요</small></span><span class="tm">자동</span></div>
+          <div class="cty"><span class="flag">📅</span><span class="nm">날짜 넘김<small>현지 날짜가 하루 앞서거나 뒤처질 수 있어요</small></span><span class="tm">표시</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card wide" style="margin-top:14px">
+    <h3>24시간 겹쳐 보기 <span class="side">서울 기준 · 도시별 현지 시각</span></h3>
+    <div class="scroll" id="gridWrap">
+      <table class="grid" id="grid" aria-label="도시별 현지 시각 표"></table>
+    </div>
+    <div class="legend">
+      <span><i style="background:rgba(74,222,128,.92)"></i>근무 시간</span>
+      <span><i style="background:rgba(251,191,36,.85)"></i>이른 아침·저녁</span>
+      <span><i style="background:rgba(255,255,255,.16)"></i>밤</span>
+    </div>
+    <p class="hint">표를 옆으로 밀면 24시간 전체를 볼 수 있어요. 파란 테두리가 지금 고른 회의 시각입니다.</p>
+  </section>
+
+  <p class="foot">시간대 계산은 브라우저의 IANA 시간대 데이터(Intl)를 씁니다. 회의 시각·도시 선택은 이 브라우저에만 저장됩니다. · <code>2026-12-08</code></p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var KEY = 'worldMeeting:v1';
+  var BASE = 'Asia/Seoul';
+
+  var CITIES = [
+    { id: 'seoul', name: '서울', zone: 'Asia/Seoul', flag: '🇰🇷' },
+    { id: 'tokyo', name: '도쿄', zone: 'Asia/Tokyo', flag: '🇯🇵' },
+    { id: 'beijing', name: '베이징', zone: 'Asia/Shanghai', flag: '🇨🇳' },
+    { id: 'hongkong', name: '홍콩', zone: 'Asia/Hong_Kong', flag: '🇭🇰' },
+    { id: 'singapore', name: '싱가포르', zone: 'Asia/Singapore', flag: '🇸🇬' },
+    { id: 'bangkok', name: '방콕', zone: 'Asia/Bangkok', flag: '🇹🇭' },
+    { id: 'hanoi', name: '하노이', zone: 'Asia/Ho_Chi_Minh', flag: '🇻🇳' },
+    { id: 'jakarta', name: '자카르타', zone: 'Asia/Jakarta', flag: '🇮🇩' },
+    { id: 'manila', name: '마닐라', zone: 'Asia/Manila', flag: '🇵🇭' },
+    { id: 'kualalumpur', name: '쿠알라룸푸르', zone: 'Asia/Kuala_Lumpur', flag: '🇲🇾' },
+    { id: 'newdelhi', name: '뉴델리', zone: 'Asia/Kolkata', flag: '🇮🇳' },
+    { id: 'dubai', name: '두바이', zone: 'Asia/Dubai', flag: '🇦🇪' },
+    { id: 'istanbul', name: '이스탄불', zone: 'Europe/Istanbul', flag: '🇹🇷' },
+    { id: 'moscow', name: '모스크바', zone: 'Europe/Moscow', flag: '🇷🇺' },
+    { id: 'berlin', name: '베를린', zone: 'Europe/Berlin', flag: '🇩🇪' },
+    { id: 'paris', name: '파리', zone: 'Europe/Paris', flag: '🇫🇷' },
+    { id: 'london', name: '런던', zone: 'Europe/London', flag: '🇬🇧' },
+    { id: 'amsterdam', name: '암스테르담', zone: 'Europe/Amsterdam', flag: '🇳🇱' },
+    { id: 'madrid', name: '마드리드', zone: 'Europe/Madrid', flag: '🇪🇸' },
+    { id: 'rome', name: '로마', zone: 'Europe/Rome', flag: '🇮🇹' },
+    { id: 'zurich', name: '취리히', zone: 'Europe/Zurich', flag: '🇨🇭' },
+    { id: 'stockholm', name: '스톡홀름', zone: 'Europe/Stockholm', flag: '🇸🇪' },
+    { id: 'warsaw', name: '바르샤바', zone: 'Europe/Warsaw', flag: '🇵🇱' },
+    { id: 'newyork', name: '뉴욕', zone: 'America/New_York', flag: '🇺🇸' },
+    { id: 'washington', name: '워싱턴', zone: 'America/New_York', flag: '🇺🇸' },
+    { id: 'chicago', name: '시카고', zone: 'America/Chicago', flag: '🇺🇸' },
+    { id: 'denver', name: '덴버', zone: 'America/Denver', flag: '🇺🇸' },
+    { id: 'losangeles', name: '로스앤젤레스', zone: 'America/Los_Angeles', flag: '🇺🇸' },
+    { id: 'sanfrancisco', name: '샌프란시스코', zone: 'America/Los_Angeles', flag: '🇺🇸' },
+    { id: 'seattle', name: '시애틀', zone: 'America/Los_Angeles', flag: '🇺🇸' },
+    { id: 'vancouver', name: '밴쿠버', zone: 'America/Vancouver', flag: '🇨🇦' },
+    { id: 'toronto', name: '토론토', zone: 'America/Toronto', flag: '🇨🇦' },
+    { id: 'mexicocity', name: '멕시코시티', zone: 'America/Mexico_City', flag: '🇲🇽' },
+    { id: 'saopaulo', name: '상파울루', zone: 'America/Sao_Paulo', flag: '🇧🇷' },
+    { id: 'buenosaires', name: '부에노스아이레스', zone: 'America/Argentina/Buenos_Aires', flag: '🇦🇷' },
+    { id: 'lima', name: '리마', zone: 'America/Lima', flag: '🇵🇪' },
+    { id: 'cairo', name: '카이로', zone: 'Africa/Cairo', flag: '🇪🇬' },
+    { id: 'johannesburg', name: '요하네스버그', zone: 'Africa/Johannesburg', flag: '🇿🇦' },
+    { id: 'nairobi', name: '나이로비', zone: 'Africa/Nairobi', flag: '🇰🇪' },
+    { id: 'sydney', name: '시드니', zone: 'Australia/Sydney', flag: '🇦🇺' },
+    { id: 'melbourne', name: '멜버른', zone: 'Australia/Melbourne', flag: '🇦🇺' },
+    { id: 'auckland', name: '오클랜드', zone: 'Pacific/Auckland', flag: '🇳🇿' },
+    { id: 'honolulu', name: '호놀룰루', zone: 'Pacific/Honolulu', flag: '🇺🇸' }
+  ];
+
+  var state = {
+    date: '',
+    hour: 9,
+    minute: 0,
+    duration: 60,
+    workStart: 9 * 60,
+    workEnd: 18 * 60,
+    cityIds: ['seoul', 'newyork', 'london']
+  };
+
+  var MAX_CITIES = 6;
+
+  /* ---------------------------- 시간대 계산 ---------------------------- */
+  var hourFmtCache = {};
+  function partsIn(instant, zone) {
+    var f = hourFmtCache[zone];
+    if (!f) {
+      f = new Intl.DateTimeFormat('en-US', {
+        timeZone: zone, hour12: false,
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit'
+      });
+      hourFmtCache[zone] = f;
+    }
+    var o = {};
+    f.formatToParts(new Date(instant)).forEach(function (p) {
+      if (p.type !== 'literal') o[p.type] = p.value;
+    });
+    var h = parseInt(o.hour, 10) % 24;
+    return {
+      y: parseInt(o.year, 10), m: parseInt(o.month, 10), d: parseInt(o.day, 10),
+      h: h, min: parseInt(o.minute, 10)
+    };
+  }
+
+  function baseInstant(dateISO, minutes) {
+    var p = dateISO.split('-');
+    // 서울은 서머타임이 없어 UTC+9 고정
+    return Date.UTC(+p[0], +p[1] - 1, +p[2], 0, 0, 0) + (minutes - 540) * 60000;
+  }
+
+  function offsetMinutes(zone, instant) {
+    var lp = partsIn(instant, zone);
+    var localAsUTC = Date.UTC(lp.y, lp.m - 1, lp.d, lp.h, lp.min, 0);
+    return Math.round((localAsUTC - instant) / 60000);
+  }
+
+  function localOf(city, instant, baseDate) {
+    var lp = partsIn(instant, city.zone);
+    var bp = baseDate.split('-');
+    var dayDiff = Math.round((Date.UTC(lp.y, lp.m - 1, lp.d) - Date.UTC(+bp[0], +bp[1] - 1, +bp[2])) / 86400000);
+    var minOfDay = lp.h * 60 + lp.min;
+    var status = minOfDay >= state.workStart && minOfDay < state.workEnd ? 'work'
+      : (minOfDay >= 7 * 60 && minOfDay < 22 * 60 ? 'edge' : 'night');
+    return {
+      y: lp.y, m: lp.m, d: lp.d, h: lp.h, min: lp.min,
+      minOfDay: minOfDay, dayDiff: dayDiff, status: status,
+      offset: offsetMinutes(city.zone, instant),
+      text: pad(lp.h) + ':' + pad(lp.min)
+    };
+  }
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  function cityList() {
+    return state.cityIds.map(function (id) {
+      for (var i = 0; i < CITIES.length; i++) if (CITIES[i].id === id) return CITIES[i];
+      return null;
+    }).filter(Boolean);
+  }
+
+  function meetingInfo(city, hour, minute) {
+    var inst = baseInstant(state.date, hour * 60 + minute);
+    return localOf(city, inst, state.date);
+  }
+
+  /* ---------------------------- 좋은 시각 ---------------------------- */
+  // 한 시간 단위로 회의 전체(길이만큼 30분 간격)가 모든 도시 근무 시간에 들어오는지 본다.
+  function scoreHour(hour) {
+    var list = cityList();
+    if (!list.length) return { hour: hour, quality: 'none' };
+    var steps = Math.max(1, Math.round(state.duration / 30));
+    var allWork = true, allAwake = true;
+    for (var i = 0; i < steps; i++) {
+      var inst = baseInstant(state.date, hour * 60 + i * 30);
+      for (var j = 0; j < list.length; j++) {
+        var lp = partsIn(inst, list[j].zone);
+        var mod = lp.h * 60 + lp.min;
+        if (!(mod >= state.workStart && mod < state.workEnd)) allWork = false;
+        if (!(mod >= 7 * 60 && mod < 22 * 60)) allAwake = false;
+      }
+    }
+    return { hour: hour, quality: allWork ? 'best' : (allAwake ? 'ok' : 'bad') };
+  }
+
+  function bestHours() {
+    var all = [];
+    for (var h = 0; h < 24; h++) all.push(scoreHour(h));
+    var best = all.filter(function (x) { return x.quality === 'best'; }).map(function (x) { return x.hour; });
+    var ok = all.filter(function (x) { return x.quality === 'ok'; }).map(function (x) { return x.hour; });
+    return { best: best, ok: ok, all: all };
+  }
+
+  /* ---------------------------- 렌더 ---------------------------- */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function dateLabel(iso) {
+    var p = iso.split('-');
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    var w = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+    return iso + ' (' + w + ')';
+  }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function renderHero() {
+    var list = cityList();
+    var seoul = meetingInfo(CITIES[0], state.hour, state.minute);
+    $('#heroTime').textContent = pad(state.hour) + ':' + pad(state.minute);
+    $('#heroDate').textContent = dateLabel(state.date);
+    var work = list.filter(function (c) { return meetingInfo(c, state.hour, state.minute).status === 'work'; }).length;
+    $('#heroMeta').innerHTML =
+      '<span>회의 <b>' + state.duration + '분</b></span>' +
+      '<span>도시 <b>' + list.length + '곳</b></span>' +
+      '<span>근무 시간 <b>' + work + ' / ' + list.length + '</b></span>' +
+      '<span>서울 <b>' + seoul.text + '</b></span>';
+    var best = bestHours();
+    $('#heroNote').textContent = best.best.length
+      ? '모두 근무 시간인 시작 시각이 ' + best.best.length + '개 있어요. 가장 이른 시각은 ' + pad(best.best[0]) + ':00입니다.'
+      : (best.ok.length
+        ? '모두 근무 시간인 시각은 없지만, 깨어 있는 시간(07~22시)에 맞는 시각이 ' + best.ok.length + '개 있어요.'
+        : '이 조합은 하루 안에 모두 근무 시간에 맞추기 어려워요. 도시를 줄이거나 회의 길이를 짧게 해 보세요.');
+  }
+
+  function renderGrid() {
+    var list = cityList();
+    var head = '<thead><tr><th style="min-width:92px"></th>';
+    for (var h = 0; h < 24; h++) {
+      head += '<th class="' + (h === state.hour ? 'selcol' : '') + '">' + pad(h) + '</th>';
+    }
+    head += '</tr></thead>';
+    var rows = list.map(function (c) {
+      var cells = '';
+      for (var h = 0; h < 24; h++) {
+        var lp = meetingInfo(c, h, 0);
+        cells += '<td class="' + lp.status + (h === state.hour ? ' selcol' : '') + '"' +
+          ' title="' + esc(c.name + ' ' + lp.text + (lp.dayDiff ? (lp.dayDiff > 0 ? ' (+1일)' : ' (-1일)') : '')) + '">' +
+          lp.h + '</td>';
+      }
+      return '<tr><th>' + c.flag + ' ' + esc(c.name) + '<small>UTC' + utcLabel(lp0(c)) + '</small></th>' + cells + '</tr>';
+    }).join('');
+    $('#grid').innerHTML = head + '<tbody>' + rows + '</tbody>';
+    // 지금 고른 시각이 화면 안에 오도록 살짝 밀어 준다
+    var wrap = $('#gridWrap');
+    if (wrap) wrap.scrollLeft = Math.max(0, state.hour * 32 - 40);
+  }
+
+  function lp0(c) { return meetingInfo(c, state.hour, state.minute); }
+  function utcLabel(lp) {
+    var sign = lp.offset >= 0 ? '+' : '−';
+    var abs = Math.abs(lp.offset);
+    return sign + pad(Math.floor(abs / 60)) + (abs % 60 ? ':' + pad(abs % 60) : '');
+  }
+
+  function renderChips() {
+    var list = cityList();
+    $('#cityChips').innerHTML = list.map(function (c) {
+      return '<span class="chip">' + c.flag + ' ' + esc(c.name) +
+        (c.id === 'seoul' ? '<span class="off">기준</span>' : '') +
+        (c.id === 'seoul' ? '' : '<button class="x" type="button" data-rm="' + c.id + '" aria-label="' + esc(c.name) + ' 빼기">✕</button>') +
+        '</span>';
+    }).join('');
+    $('#citySide').textContent = list.length + ' / ' + MAX_CITIES;
+    $('#addBtn').disabled = list.length >= MAX_CITIES;
+    $('#citySelect').disabled = list.length >= MAX_CITIES;
+  }
+
+  function statusLabel(st) {
+    return st === 'work' ? '・근무' : st === 'edge' ? '・이른/늦은' : '・밤';
+  }
+
+  function renderDetail() {
+    var list = cityList();
+    $('#cityDetail').innerHTML = list.map(function (c) {
+      var lp = meetingInfo(c, state.hour, state.minute);
+      var dd = lp.dayDiff === 0 ? '' : (lp.dayDiff > 0 ? '+1일' : '-1일');
+      return '<li class="cty">' +
+        '<span class="flag" aria-hidden="true">' + c.flag + '</span>' +
+        '<span class="nm">' + esc(c.name) + '<small>' + c.zone + ' · UTC' + utcLabel(lp) + '</small></span>' +
+        '<span class="tm">' + lp.text + '<small>' + (dd ? dd + ' ' : '') +
+        '<span class="pill ' + lp.status + '">' + statusLabel(lp.status).replace('・', '') + '</span></small></span>' +
+        '</li>';
+    }).join('');
+    $('#detailEmpty').hidden = list.length > 0;
+    $('#detailSide').textContent = pad(state.hour) + ':' + pad(state.minute) + ' 서울';
+  }
+
+  function renderBest() {
+    var b = bestHours();
+    var pick = b.best.length ? b.best.slice(0, 6) : b.ok.slice(0, 6);
+    var alt = !b.best.length && b.ok.length;
+    $('#bestList').innerHTML = pick.length ? pick.map(function (h) {
+      return '<button type="button" class="' + (alt ? 'alt' : '') + '" data-hour="' + h + '"' +
+        ' aria-pressed="' + (h === state.hour ? 'true' : 'false') + '"' +
+        ' title="' + (alt ? '모두 깨어 있는 시간' : '모두 근무 시간') + '">' + pad(h) + ':00</button>';
+    }).join('') : '<p class="empty">이 조합에는 맞는 시각이 없어요.</p>';
+    $('#bestHint').textContent = b.best.length
+      ? '초록 시각은 회의 ' + state.duration + '분 전체가 모든 도시의 근무 시간(' + hm(state.workStart) + '~' + hm(state.workEnd) + ')에 들어갑니다.'
+      : (alt ? '노란 시각은 모두 07~22시 사이지만, 근무 시간을 벗어나는 도시가 있어요.'
+             : '도시를 빼거나 근무 시간을 넓히면 맞는 시각이 생길 수 있어요.');
+  }
+
+  function hm(min) { return pad(Math.floor(min / 60)) + ':' + pad(min % 60); }
+
+  function renderAll() {
+    renderChips(); renderGrid(); renderDetail(); renderBest(); renderHero();
+    $('#workShow').textContent = hm(state.workStart) + '–' + hm(state.workEnd);
+    $('#condHint').textContent = '서울 ' + pad(state.hour) + ':' + pad(state.minute) + ' 기준으로 표와 현지 시각을 다시 계산합니다.';
+  }
+
+  function renderCitySelect() {
+    var used = state.cityIds;
+    var opts = CITIES.filter(function (c) { return used.indexOf(c.id) === -1; })
+      .map(function (c) { return '<option value="' + c.id + '">' + c.flag + ' ' + c.name + '</option>'; }).join('');
+    $('#citySelect').innerHTML = opts || '<option value="">추가할 도시가 없어요</option>';
+  }
+
+  /* ---------------------------- 저장 ---------------------------- */
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 무시 */ }
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return false;
+      var o = JSON.parse(raw);
+      if (!o) return false;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(o.date || '')) state.date = o.date;
+      if (o.hour >= 0 && o.hour < 24) state.hour = +o.hour;
+      if ([30, 60, 90, 120].indexOf(+o.duration) !== -1) state.duration = +o.duration;
+      if (o.workStart >= 0 && o.workStart < 1440) state.workStart = +o.workStart;
+      if (o.workEnd > 0 && o.workEnd <= 1440) state.workEnd = +o.workEnd;
+      if (Array.isArray(o.cityIds)) {
+        var ids = o.cityIds.filter(function (id) {
+          return CITIES.some(function (c) { return c.id === id; });
+        }).slice(0, MAX_CITIES);
+        if (ids.indexOf('seoul') === -1) ids.unshift('seoul');
+        if (ids.length) state.cityIds = ids;
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function toast(msg) {
+    var t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+
+  /* ---------------------------- 이벤트 ---------------------------- */
+  function setHour(h, minute) {
+    state.hour = (h + 24) % 24;
+    state.minute = minute || 0;
+    $('#hourInput').value = pad(state.hour) + ':' + pad(state.minute);
+    save(); renderAll();
+  }
+
+  $('#dateInput').addEventListener('change', function () {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(this.value)) return;
+    state.date = this.value;
+    save(); renderAll();
+  });
+  $('#durInput').addEventListener('change', function () {
+    state.duration = +this.value;
+    save(); renderAll();
+  });
+  $('#hourInput').addEventListener('change', function () {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(this.value);
+    if (!m) return;
+    setHour(+m[1], +m[2]);
+  });
+  $('#workStart').addEventListener('change', function () {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(this.value);
+    if (!m) return;
+    var v = +m[1] * 60 + +m[2];
+    if (v >= state.workEnd) { this.value = hm(state.workStart); toast('근무 시작은 종료보다 빨라야 해요'); return; }
+    state.workStart = v; save(); renderAll();
+  });
+  $('#workEnd').addEventListener('change', function () {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(this.value);
+    if (!m) return;
+    var v = +m[1] * 60 + +m[2];
+    if (v <= state.workStart) { this.value = hm(state.workEnd); toast('근무 종료는 시작보다 늦어야 해요'); return; }
+    state.workEnd = v; save(); renderAll();
+  });
+  $('#addBtn').addEventListener('click', function () {
+    var id = $('#citySelect').value;
+    if (!id) { toast('추가할 도시가 없어요'); return; }
+    if (state.cityIds.length >= MAX_CITIES) { toast('도시는 ' + MAX_CITIES + '곳까지 볼 수 있어요'); return; }
+    if (state.cityIds.indexOf(id) !== -1) { toast('이미 넣은 도시예요'); return; }
+    state.cityIds.push(id);
+    save(); renderCitySelect(); renderAll();
+    toast('도시를 추가했어요');
+  });
+  $('#cityChips').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-rm]');
+    if (!b) return;
+    var id = b.getAttribute('data-rm');
+    state.cityIds = state.cityIds.filter(function (x) { return x !== id; });
+    save(); renderCitySelect(); renderAll();
+  });
+  $('#bestList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-hour]');
+    if (!b) return;
+    setHour(+b.getAttribute('data-hour'), 0);
+    toast(pad(state.hour) + ':00으로 맞췄어요');
+  });
+  $('#nowBtn').addEventListener('click', function () {
+    var now = new Date();
+    state.date = todayISO();
+    $('#dateInput').value = state.date;
+    setHour(now.getHours(), now.getMinutes());
+    toast('지금 시각으로 맞췄어요');
+  });
+  $('#copyBtn').addEventListener('click', function () {
+    var list = cityList();
+    var lines = ['🌍 회의 시간 조율 — ' + dateLabel(state.date) + ' ' + pad(state.hour) + ':' + pad(state.minute) + ' (서울 기준, ' + state.duration + '분)'];
+    list.forEach(function (c) {
+      var lp = meetingInfo(c, state.hour, state.minute);
+      var dd = lp.dayDiff ? (lp.dayDiff > 0 ? ' (+1일)' : ' (-1일)') : '';
+      lines.push('- ' + c.flag + ' ' + c.name + ' ' + lp.text + dd + (lp.status === 'work' ? ' ✓근무' : ''));
+    });
+    copy(lines.join('\n'));
+  });
+
+  function copy(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('복사했어요'); },
+        function () { fallbackCopy(text); });
+    } else fallbackCopy(text);
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    toast(ok ? '복사했어요' : '복사가 막혀 있어요');
+  }
+
+  /* ---------------------------- 시작 ---------------------------- */
+  function init() {
+    load();
+    if (!state.date) state.date = todayISO();
+    $('#dateInput').value = state.date;
+    $('#durInput').value = String(state.duration);
+    $('#hourInput').value = pad(state.hour) + ':' + pad(state.minute);
+    $('#workStart').value = hm(state.workStart);
+    $('#workEnd').value = hm(state.workEnd);
+    renderCitySelect();
+    renderAll();
+    if (!localStorage.getItem(KEY)) save();
+  }
+  init();
+
+  window.WorldMeeting = {
+    state: function () {
+      var list = cityList();
+      var b = bestHours();
+      return {
+        date: state.date, hour: state.hour, minute: state.minute, duration: state.duration,
+        workStart: state.workStart, workEnd: state.workEnd,
+        cities: list.map(function (c) {
+          var lp = meetingInfo(c, state.hour, state.minute);
+          return { id: c.id, name: c.name, zone: c.zone, offset: lp.offset,
+                   local: { y: lp.y, m: lp.m, d: lp.d, h: lp.h, min: lp.min },
+                   text: lp.text, dayDiff: lp.dayDiff, status: lp.status };
+        }),
+        best: b.best, ok: b.ok,
+        hours: b.all
+      };
+    },
+    set: function (o) {
+      if (o.date) { state.date = o.date; $('#dateInput').value = o.date; }
+      if (o.duration) { state.duration = +o.duration; $('#durInput').value = String(o.duration); }
+      if (o.workStart != null) { state.workStart = +o.workStart; $('#workStart').value = hm(state.workStart); }
+      if (o.workEnd != null) { state.workEnd = +o.workEnd; $('#workEnd').value = hm(state.workEnd); }
+      if (o.cities) {
+        state.cityIds = o.cities.slice(0, MAX_CITIES);
+        if (state.cityIds.indexOf('seoul') === -1) state.cityIds.unshift('seoul');
+        renderCitySelect();
+      }
+      if (o.hour != null) { state.hour = +o.hour; state.minute = +(o.minute || 0); $('#hourInput').value = pad(state.hour) + ':' + pad(state.minute); }
+      save(); renderAll();
+      return this.state();
+    },
+    localAt: function (zone, dateISO, minutes) {
+      var lp = partsIn(baseInstant(dateISO, minutes), zone);
+      return { y: lp.y, m: lp.m, d: lp.d, h: lp.h, min: lp.min, offset: offsetMinutes(zone, baseInstant(dateISO, minutes)) };
+    },
+    cities: function () { return CITIES.slice(); },
+    scoreHour: scoreHour
+  };
+})();
+</script>
+</body>
+</html>
