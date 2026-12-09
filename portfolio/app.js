@@ -49,6 +49,10 @@
     statUpdatedSub: $('#statUpdatedSub'),
     heroCount: $('#heroCount'),
     toolbar: $('.toolbar'),
+    tagHit: $('#tagHit'),
+    tagHitName: $('#tagHitName'),
+    tagHitCount: $('#tagHitCount'),
+    tagHitClear: $('#tagHitClear'),
     modal: $('#modal'),
     modalCard: $('#modal .modal-card'),
     modalBody: $('#modalBody'),
@@ -553,6 +557,7 @@
     var toks = tokens(state.query);
     var list = visibleApps();
     state.latest = latestDate();
+    renderTagHit();
 
     // 즐겨찾기 필터·개수 표시
     el.favCount.textContent = state.favs.filter(function (s) {
@@ -608,6 +613,40 @@
   }
 
   /** 결과가 없을 때: 무엇을 찾지 못했는지 알려 주고, 바로 눌러 볼 태그를 보여 준다. */
+  /* ------------------------------ 태그 검색 배지 (2026-12-09 개선) ------------------------------ */
+  /** 검색어가 앱 태그와 정확히 같으면 그 태그 이름을 돌려준다(대소문자 무시). */
+  function tagOf(q) {
+    var s = String(q == null ? '' : q).trim().toLowerCase();
+    if (!s) return null;
+    for (var i = 0; i < state.apps.length; i++) {
+      var tags = state.apps[i].tags || [];
+      for (var k = 0; k < tags.length; k++) {
+        var t = String(tags[k] == null ? '' : tags[k]).trim();
+        if (t && t.toLowerCase() === s) return t;
+      }
+    }
+    return null;
+  }
+
+  /** 그 태그가 붙은 앱 수 (검색 결과와 달리 태그만 센다). */
+  function tagAppCount(tag) {
+    var key = String(tag).toLowerCase();
+    return state.apps.filter(function (a) {
+      return (a.tags || []).some(function (t) { return String(t == null ? '' : t).trim().toLowerCase() === key; });
+    }).length;
+  }
+
+  function renderTagHit() {
+    if (!el.tagHit) return;
+    var tag = tagOf(state.query);
+    if (!tag) { el.tagHit.hidden = true; return; }
+    var n = tagAppCount(tag);
+    el.tagHit.hidden = false;
+    el.tagHitName.textContent = tag;
+    el.tagHitCount.textContent = '태그가 붙은 앱 ' + n + '개';
+    el.tagHit.setAttribute('title', '“' + tag + '”는 앱 태그와 같아요 — 태그로 찾은 결과입니다');
+  }
+
   function renderEmptySuggest() {
     if (!el.emptySuggest || !el.emptySuggestChips) return;
     var q = String(state.query || '').trim();
@@ -929,6 +968,12 @@
   });
   el.searchClear.addEventListener('click', function () {
     el.search.value = ''; state.query = ''; el.searchClear.hidden = true; renderChips(); render(); el.search.focus();
+  });
+
+  if (el.tagHitClear) el.tagHitClear.addEventListener('click', function () {
+    el.search.value = ''; state.query = ''; el.searchClear.hidden = true;
+    renderChips(); render(); el.search.focus();
+    toast('태그 검색을 지웠어요');
   });
 
   el.sort.addEventListener('change', function () { state.sort = this.value; render(); });

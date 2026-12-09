@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#100c1e">
+<title>같은 색 잇기 — 모든 칸을 채우는 색 연결 퍼즐</title>
+<meta name="description" content="같은 색 두 점을 선으로 이어 격자의 모든 칸을 채우는 퍼즐. 5×5부터 7×7까지 6단계, 드래그·탭으로 그리고 되돌리기·힌트·정답 보기·레벨별 최고 기록을 지원합니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#100c1e;--panel:#191331;--line:rgba(255,255,255,.10);
+    --txt:#f4f0ff;--dim:#b4abd0;--dim2:#867da4;
+    --a:#c084fc;--a2:#22d3ee;--ok:#4ade80;--warn:#fbbf24;--bad:#fb7185;
+    --c0:#f472b6;--c1:#60a5fa;--c2:#4ade80;--c3:#fbbf24;--c4:#a78bfa;--c5:#22d3ee;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 8% -10%,rgba(192,132,252,.22),transparent 62%),
+      radial-gradient(760px 460px at 100% 4%,rgba(34,211,238,.12),transparent 58%),
+      linear-gradient(180deg,#100c1e,#08060f);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1040px;margin:0 auto;padding:26px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .tag{font-size:11.5px;font-weight:800;color:#241238;background:rgba(192,132,252,.92);border-radius:999px;padding:5px 12px}
+  h1{font-size:clamp(23px,4.6vw,32px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 16px;max-width:740px;word-break:keep-all}
+  .sub b{color:#eee6ff}
+
+  .hero{background:linear-gradient(125deg,rgba(192,132,252,.20),rgba(34,211,238,.08));
+    border:1px solid rgba(192,132,252,.32);border-radius:22px;padding:14px 17px;margin-bottom:14px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .hero .lvbox{min-width:0;flex:1}
+  .hero .d{font-size:11px;font-weight:900;letter-spacing:.12em;color:#e3d6ff}
+  .hero .big{font-size:clamp(20px,4.6vw,26px);font-weight:900;letter-spacing:-.7px;line-height:1.2}
+  .hero .big small{font-size:12.5px;font-weight:800;color:var(--dim);margin-left:6px}
+  .hero .kv{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-top:2px}
+  .hero .kv b{color:#f6f2ff;font-variant-numeric:tabular-nums}
+  .hero .state{font-size:11.5px;font-weight:900;border-radius:999px;padding:6px 12px;white-space:nowrap;
+    background:rgba(74,222,128,.14);color:#bbf7d0;border:1px solid rgba(74,222,128,.32)}
+  .hero .state.on{background:rgba(192,132,252,.16);color:#e9d5ff;border-color:rgba(192,132,252,.4)}
+
+  .layout{display:grid;gap:14px}
+  @media(min-width:900px){.layout{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:start}}
+  .stack{display:grid;gap:14px;min-width:0}
+  .card{background:linear-gradient(180deg,rgba(25,19,49,.97),rgba(12,9,24,.97));
+    border:1px solid var(--line);border-radius:18px;padding:15px;min-width:0;box-shadow:0 26px 60px -48px #000}
+  .card h3{font-size:11.5px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0 0 10px}
+  .card h3 .side{float:right;font-size:10.5px;letter-spacing:0;color:var(--dim2);font-weight:800}
+
+  .boardwrap{display:grid;place-items:center;position:relative}
+  .cl-board{--n:5;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;
+    width:100%;max-width:420px;touch-action:none;user-select:none;-webkit-user-select:none;
+    background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:16px;padding:8px}
+  .cl-cell{position:relative;aspect-ratio:1/1;border-radius:9px;background:rgba(255,255,255,.045);
+    display:grid;place-items:center;cursor:pointer;transition:background .09s,box-shadow .09s}
+  .cl-cell i{display:none}
+  .cl-cell.cl-on{background:var(--cc);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+  .cl-cell.cl-end i{display:block;width:62%;height:62%;border-radius:50%;background:var(--cc);
+    box-shadow:0 0 0 3px rgba(0,0,0,.5),0 0 0 4px rgba(255,255,255,.28)}
+  .cl-cell.cl-end.cl-on i{box-shadow:0 0 0 3px rgba(0,0,0,.45),0 0 0 4px rgba(255,255,255,.5)}
+  .cl-cell.cl-head{box-shadow:inset 0 0 0 2px #fff}
+  .cl-cell.cl-far{opacity:.55}
+  .cl-cell.cl-done{box-shadow:inset 0 0 0 1px rgba(74,222,128,.55)}
+  .cl-cell.cl-sol:after{content:"";position:absolute;width:26%;height:26%;border-radius:50%;
+    background:var(--cc);opacity:0;transition:opacity .12s}
+  .cl-board.cl-showsol .cl-sol:not(.cl-on):after{opacity:.42}
+  .cl-win{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+  .cl-win div{background:rgba(10,8,20,.88);border:1px solid rgba(74,222,128,.55);color:#dcfce7;
+    font-size:13.5px;font-weight:900;padding:9px 16px;border-radius:999px;box-shadow:0 18px 40px -22px #000}
+
+  .actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+  .btn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);
+    font:inherit;font-size:12.5px;font-weight:800;padding:9px 12px;border-radius:11px;cursor:pointer}
+  .btn:hover{border-color:rgba(255,255,255,.28)}
+  .btn.primary{background:linear-gradient(120deg,#c084fc,#22d3ee);color:#1b0f2b;border-color:transparent}
+  .btn[disabled]{opacity:.45;cursor:default}
+  .btn:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+  .btn .n{font-size:10.5px;opacity:.8;margin-left:3px}
+
+  .lvchips{display:flex;gap:6px;flex-wrap:wrap}
+  .lvchip{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);
+    font:inherit;font-size:11.5px;font-weight:800;padding:7px 10px;border-radius:11px;cursor:pointer;
+    display:grid;gap:1px;text-align:left;min-width:66px}
+  .lvchip .sz{font-size:10px;color:var(--dim2);font-weight:700}
+  .lvchip[aria-pressed="true"]{border-color:rgba(192,132,252,.65);background:rgba(192,132,252,.14);color:#f3e8ff}
+  .lvchip .bt{font-size:10px;color:#86efac;font-variant-numeric:tabular-nums}
+
+  .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .stat{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:12px;padding:9px 11px;min-width:0}
+  .stat .k{font-size:10.5px;font-weight:800;color:var(--dim2)}
+  .stat .v{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.3px;white-space:nowrap}
+  .stat .v small{font-size:10.5px;font-weight:800;color:var(--dim2);margin-left:2px}
+
+  .rules{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+  .rules li{display:grid;grid-template-columns:auto 1fr;gap:8px;font-size:12px;color:var(--dim2);word-break:keep-all}
+  .rules b{color:#e9e2ff}
+  .rules .ic{font-size:13px;line-height:1.4}
+  .hint{font-size:11px;color:var(--dim2);margin:9px 0 0;line-height:1.75;word-break:keep-all}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:#241a3f;border:1px solid rgba(192,132,252,.5);color:#f2e9ff;font-size:12.5px;font-weight:800;
+    padding:10px 16px;border-radius:999px;transition:opacity .2s,transform .2s;z-index:40;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .foot{margin-top:22px;font-size:11.5px;color:#6d6490;text-align:center;line-height:1.9;word-break:keep-all}
+  .foot code{background:rgba(255,255,255,.06);padding:1px 5px;border-radius:5px;font-size:11px}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <span class="tag">🎮 게임·두뇌</span>
+  </div>
+
+  <h1>같은 색 잇기</h1>
+  <p class="sub">같은 색 <b>두 점</b>을 선으로 이어 격자의 <b>모든 칸</b>을 채우면 완성입니다. 선은 다른 선을 가로지를 수 없고, 점은 지나갈 수 없어요. 5×5부터 7×7까지 6단계.</p>
+
+  <div class="hero">
+    <div class="lvbox">
+      <div class="d" id="heroD">레벨 1</div>
+      <div class="big"><span id="heroName">5×5</span><small id="heroColors">4색</small></div>
+      <div class="kv">
+        <span>채운 칸 <b id="heroFilled">0/25</b></span>
+        <span>시간 <b id="heroTime">0.0초</b></span>
+        <span>이동 <b id="heroMoves">0</b></span>
+      </div>
+    </div>
+    <span class="state on" id="heroState">진행 중</span>
+  </div>
+
+  <div class="layout">
+    <div class="stack">
+      <section class="card">
+        <h3>보드 <span class="side" id="boardSide"></span></h3>
+        <div class="boardwrap">
+          <div class="cl-board" id="board" role="application" aria-label="같은 색 잇기 보드"></div>
+          <div class="cl-win" id="winBox" hidden><div id="winMsg"></div></div>
+        </div>
+        <div class="actions">
+          <button class="btn" type="button" id="undoBtn">↩ 되돌리기</button>
+          <button class="btn" type="button" id="resetBtn">처음부터</button>
+          <button class="btn primary" type="button" id="hintBtn">💡 힌트<span class="n" id="hintN">3</span></button>
+          <button class="btn" type="button" id="solBtn" aria-pressed="false">정답 보기</button>
+        </div>
+        <p class="hint">점을 누르거나 드래그해 같은 색을 이어 보세요. 지나온 칸을 다시 누르면 한 칸씩 줄어듭니다.</p>
+      </section>
+
+      <section class="card">
+        <h3>레벨 <span class="side" id="lvSide"></span></h3>
+        <div class="lvchips" id="lvChips" role="group" aria-label="레벨 선택"></div>
+        <div class="actions">
+          <button class="btn" type="button" id="prevBtn">← 이전</button>
+          <button class="btn" type="button" id="nextBtn">다음 →</button>
+          <button class="btn" type="button" id="againBtn">같은 판 다시</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h3>기록</h3>
+        <div class="stats">
+          <div class="stat"><div class="k">이 레벨 최고</div><div class="v" id="bestTime">–</div></div>
+          <div class="stat"><div class="k">완성한 레벨</div><div class="v" id="doneCount">0<small>/6</small></div></div>
+          <div class="stat"><div class="k">남은 칸</div><div class="v" id="leftCells">25</div></div>
+          <div class="stat"><div class="k">힌트</div><div class="v" id="hintLeft">3<small>회</small></div></div>
+        </div>
+        <p class="hint" id="bestHint">레벨을 완성하면 그 레벨의 최고 시간이 여기에 남습니다.</p>
+      </section>
+
+      <section class="card">
+        <h3>규칙</h3>
+        <ul class="rules">
+          <li><span class="ic">🔗</span><span>같은 색 두 점을 <b>선 하나</b>로 이어요.</span></li>
+          <li><span class="ic">🧩</span><span>모든 칸이 <b>선으로 채워져야</b> 완성입니다. 빈 칸이 하나라도 있으면 끝이 아니에요.</span></li>
+          <li><span class="ic">🚫</span><span>선끼리 겹칠 수 없고, <b>점 위를 지나갈 수 없습니다</b>.</span></li>
+          <li><span class="ic">↩️</span><span>잘못 그렸으면 되돌리기(<b>최대 200수</b>) 또는 처음부터.</span></li>
+          <li><span class="ic">💡</span><span>힌트는 한 색의 정답 경로를 채워 줍니다(레벨당 3회, 사용하면 최고 기록에서 제외).</span></li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">6단계 퍼즐은 모두 <b>정답이 있는 배치</b>로 만들어졌습니다(모든 칸을 채우는 경로를 잘라 점만 남긴 방식).<br>진행·기록은 이 브라우저(localStorage)에만 저장되고 어디로도 전송되지 않습니다. · <code>2026-12-09</code></p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var KEY = 'colorLink:v1';
+  var BEST_KEY = 'colorLink:best:v1';
+  var PALETTE = ['#f472b6', '#60a5fa', '#4ade80', '#fbbf24', '#a78bfa', '#22d3ee'];
+
+  var LEVELS = [
+    {id:"L1", n:5, segs:[[10,5,0,1,2],[3,4,9,8],[7,6,11,12,13,14,19],[24,23,18,17,22,21,16,15,20]]},
+    {id:"L2", n:5, segs:[[8,9,4,3,2,7,6],[1,0,5,10],[11,12,13,14,19,24,23,18],[17,22,21,20,15,16]]},
+    {id:"L3", n:6, segs:[[18,12,6,0],[1,2,3,4,5,11,10,9,8,7,13,19,25],[24,30,31,32],[33,34,35,29,28,27,26,20,14],[15,21,22,23,17,16]]},
+    {id:"L4", n:6, segs:[[12,6,0,1,7,13,14,8],[2,3,4,5,11,17],[23,29,35,34,33],[32,31,30,24,18,19,25,26,20,21],[27,28,22,16,10,9,15]]},
+    {id:"L5", n:7, segs:[[20,13,6,5,12,19,26,27,34,41,48],[47,46,45,44],[43,42,35,36,37,38,39],[40,33,32,31,30,29,28,21,14,7],[0,1,2,3,4,11,10,9],[8,15,22,23,16,17,18,25,24]]},
+    {id:"L6", n:7, segs:[[26,27,34,41,48,47,46],[45,44,43,42,35,28,21,14,7],[0,1,8,15,22,29,36,37],[38,39,40,33,32,25,24,31,30,23,16,9],[2,3,4,5,6,13,20,19],[12,11,18,17,10]]}
+  ];
+
+  var S = {
+    lv: 0, paths: [], drawing: -1, moves: 0, t0: 0, elapsed: 0,
+    done: false, hints: 3, helped: false, showSol: false, hist: []
+  };
+  var timer = null;
+  var cells = [];
+
+  function R(x) { return Math.floor(Number(x) + 0.5); }
+  function cur() { return LEVELS[S.lv]; }
+  function ends(c) { var s = cur().segs[c]; return [s[0], s[s.length - 1]]; }
+  function isEnd(c, i) { var e = ends(c); return i === e[0] || i === e[1]; }
+  function adjacent(a, b) {
+    var n = cur().n;
+    var r1 = Math.floor(a / n), c1 = a % n, r2 = Math.floor(b / n), c2 = b % n;
+    return Math.abs(r1 - r2) + Math.abs(c1 - c2) === 1;
+  }
+  function ownerOf(i) {
+    for (var c = 0; c < S.paths.length; c++) {
+      var p = S.paths[c].indexOf(i);
+      if (p >= 0) return { c: c, p: p };
+    }
+    return null;
+  }
+  function filledCount() {
+    var s = 0;
+    for (var c = 0; c < S.paths.length; c++) s += S.paths[c].length;
+    return s;
+  }
+  function solvedCount() {
+    var k = 0;
+    for (var c = 0; c < S.paths.length; c++) {
+      var p = S.paths[c], e = ends(c);
+      if (p.length >= 2 && ((p[0] === e[0] && p[p.length - 1] === e[1]) || (p[0] === e[1] && p[p.length - 1] === e[0]))) k++;
+    }
+    return k;
+  }
+
+  /* ---------------------------- 타이머 ---------------------------- */
+  function now() { return Date.now(); }
+  function elapsedMs() { return S.done ? S.elapsed : (S.t0 ? now() - S.t0 : S.elapsed); }
+  function startTimer() {
+    if (timer || S.done) return;
+    if (!S.t0) S.t0 = now();
+    timer = setInterval(paintTime, 200);
+  }
+  function stopTimer() {
+    if (timer) { clearInterval(timer); timer = null; }
+    S.elapsed = S.t0 ? now() - S.t0 : S.elapsed;
+    S.t0 = 0;
+  }
+  function paintTime() {
+    var ms = elapsedMs();
+    var t = $('#heroTime');
+    if (t) t.textContent = (ms / 1000).toFixed(1) + '초';
+  }
+
+  /* ---------------------------- 저장 ---------------------------- */
+  function best() {
+    try { return JSON.parse(localStorage.getItem(BEST_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function saveBest(obj) {
+    try { localStorage.setItem(BEST_KEY, JSON.stringify(obj)); } catch (e) {}
+  }
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        lv: S.lv, paths: S.paths, elapsed: elapsedMs(), hints: S.hints,
+        helped: S.helped, done: S.done
+      }));
+    } catch (e) {}
+  }
+
+  /* ---------------------------- 보드 ---------------------------- */
+  function buildBoard() {
+    var n = cur().n;
+    var b = $('#board');
+    b.style.setProperty('--n', n);
+    b.classList.toggle('cl-showsol', S.showSol);
+    var html = '';
+    for (var i = 0; i < n * n; i++) {
+      var sol = -1;
+      for (var c = 0; c < cur().segs.length; c++) {
+        if (cur().segs[c].indexOf(i) >= 0) { sol = c; break; }
+      }
+      html += '<div class="cl-cell' + (sol >= 0 ? ' cl-sol' : '') + '" data-i="' + i + '"' +
+        (sol >= 0 ? ' style="--cc:' + PALETTE[sol] + '"' : '') + '><i></i></div>';
+    }
+    b.innerHTML = html;
+    cells = Array.prototype.slice.call(b.querySelectorAll('.cl-cell'));
+  }
+
+  function paint() {
+    var n = cur().n, i;
+    for (i = 0; i < cells.length; i++) {
+      cells[i].className = cells[i].className
+        .replace(/\s*cl-on|\s*cl-head|\s*cl-end|\s*cl-far|\s*cl-done/g, '');
+    }
+    for (var c = 0; c < S.paths.length; c++) {
+      var p = S.paths[c], col = PALETTE[c];
+      for (var k = 0; k < p.length; k++) {
+        var el = cells[p[k]];
+        if (!el) continue;
+        el.style.setProperty('--cc', col);
+        el.classList.add('cl-on');
+      }
+      var e = ends(c);
+      if (e[0] < cells.length) { cells[e[0]].style.setProperty('--cc', col); cells[e[0]].classList.add('cl-end'); }
+      if (e[1] < cells.length) { cells[e[1]].style.setProperty('--cc', col); cells[e[1]].classList.add('cl-end'); }
+      if (p.length >= 2 && ((p[0] === e[0] && p[p.length - 1] === e[1]) || (p[0] === e[1] && p[p.length - 1] === e[0]))) {
+        cells[e[0]].classList.add('cl-done');
+        cells[e[1]].classList.add('cl-done');
+      }
+      if (S.drawing === c && p.length) cells[p[p.length - 1]].classList.add('cl-head');
+    }
+    // 남은 칸 흐리게 (힌트용 아님 · 단순 표시)
+    paintStats();
+  }
+
+  function paintStats() {
+    var n = cur().n, filled = filledCount();
+    $('#heroFilled').textContent = filled + '/' + (n * n);
+    $('#heroMoves').textContent = S.moves;
+    $('#leftCells').textContent = n * n - filled;
+    $('#hintLeft').innerHTML = S.hints + '<small>회</small>';
+    $('#hintN').textContent = S.hints;
+    $('#hintBtn').disabled = S.hints <= 0;
+    $('#heroState').textContent = S.done ? '완성!' : '진행 중';
+    $('#heroState').className = 'state' + (S.done ? '' : ' on');
+    $('#heroD').textContent = '레벨 ' + (S.lv + 1) + ' · ' + cur().n + '×' + cur().n;
+    $('#heroName').textContent = cur().n + '×' + cur().n;
+    $('#heroColors').textContent = cur().segs.length + '색';
+    $('#boardSide').textContent = '완성 ' + solvedCount() + '/' + cur().segs.length + '색';
+    var bm = best()[cur().id];
+    $('#bestTime').textContent = bm ? (bm / 1000).toFixed(1) + '초' : '–';
+    $('#doneCount').innerHTML = Object.keys(best()).filter(function (k) { return k.indexOf('L') === 0; }).length + '<small>/6</small>';
+    $('#winBox').hidden = !S.done;
+    if (S.done) $('#winMsg').textContent = '🎉 완성! ' + (S.elapsed / 1000).toFixed(1) + '초';
+    paintTime();
+  }
+
+  function paintChips() {
+    var bm = best();
+    $('#lvChips').innerHTML = LEVELS.map(function (l, i) {
+      var t = bm[l.id];
+      return '<button type="button" class="lvchip" data-lv="' + i + '" aria-pressed="' +
+        (i === S.lv ? 'true' : 'false') + '"><span>L' + (i + 1) + ' · ' + l.n + '×' + l.n + '</span>' +
+        '<span class="sz">' + l.segs.length + '색</span>' +
+        (t ? '<span class="bt">✓ ' + (t / 1000).toFixed(1) + '초</span>' : '') + '</button>';
+    }).join('');
+    $('#lvSide').textContent = '정답 있는 6판';
+    $('#prevBtn').disabled = S.lv === 0;
+    $('#nextBtn').disabled = S.lv === LEVELS.length - 1;
+  }
+
+  /* ---------------------------- 경로 조작 ---------------------------- */
+  function snapshot() {
+    S.hist.push(JSON.stringify(S.paths));
+    if (S.hist.length > 200) S.hist.shift();
+  }
+
+  function startColor(c, i) {
+    snapshot();
+    S.paths[c] = [i];
+    S.drawing = c;
+  }
+
+  function extendTo(i) {
+    var c = S.drawing;
+    if (c < 0) return false;
+    var p = S.paths[c];
+    if (!p.length) return false;
+    var head = p[p.length - 1];
+    if (head === i) return false;
+    if (p.length >= 2 && p[p.length - 2] === i) { snapshot(); p.pop(); S.moves++; afterMove(); return true; }
+    if (!adjacent(head, i)) return false;
+    var own = p.indexOf(i);
+    if (own >= 0) return false;
+    var o = ownerOf(i);
+    if (o && o.c !== c) return false;
+    for (var k = 0; k < S.paths.length; k++) if (k !== c && isEnd(k, i)) return false;
+    var e = ends(c);
+    var far = (p[0] === e[0]) ? e[1] : (p[0] === e[1] ? e[0] : -1);
+    if (far < 0) return false;
+    if (head === far) return false; // 반대편 점에 이미 도착한 경로
+    if (i === far) {
+      snapshot(); p.push(i); S.moves++; S.drawing = -1; afterMove(); return true;
+    }
+    snapshot(); p.push(i); S.moves++; S.drawing = c; afterMove(); return true;
+  }
+
+  function afterMove() {
+    startTimer();
+    paint();
+    checkWin();
+    save();
+  }
+
+  function checkWin() {
+    var n = cur().n;
+    if (S.done) return;
+    if (filledCount() !== n * n) return;
+    if (solvedCount() !== cur().segs.length) return;
+    stopTimer();
+    S.done = true;
+    S.drawing = -1;
+    var ms = S.elapsed;
+    if (!S.helped) {
+      var bm = best();
+      if (!bm[cur().id] || ms < bm[cur().id]) { bm[cur().id] = ms; saveBest(bm); }
+      toast('완성! ' + (ms / 1000).toFixed(1) + '초 · 최고 기록 저장');
+    } else {
+      toast('완성! 힌트를 써서 기록에는 넣지 않았어요');
+    }
+    paintChips();
+    paintStats();
+    save();
+  }
+
+  /* ---------------------------- 게임 조작 ---------------------------- */
+  function loadLevel(i, opts) {
+    stopTimer();
+    S.lv = Math.max(0, Math.min(LEVELS.length - 1, i));
+    S.paths = LEVELS[S.lv].segs.map(function () { return []; });
+    S.drawing = -1;
+    S.moves = 0; S.t0 = 0; S.elapsed = 0; S.done = false;
+    S.hints = 3; S.helped = false; S.showSol = false; S.hist = [];
+    $('#winBox').hidden = true;
+    $('#solBtn').setAttribute('aria-pressed', 'false');
+    buildBoard();
+    paintChips();
+    paint();
+    if (!(opts && opts.keepSave)) save();
+  }
+
+  function restore() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) {}
+    if (!raw) return false;
+    try {
+      var s = JSON.parse(raw);
+      if (!s || typeof s.lv !== 'number' || !LEVELS[s.lv]) return false;
+      if (!Array.isArray(s.paths) || s.paths.length !== LEVELS[s.lv].segs.length) return false;
+      S.lv = s.lv;
+      S.paths = s.paths.map(function (p) { return Array.isArray(p) ? p.slice() : []; });
+      S.hints = typeof s.hints === 'number' ? s.hints : 3;
+      S.helped = !!s.helped;
+      S.done = !!s.done;
+      S.elapsed = typeof s.elapsed === 'number' ? s.elapsed : 0;
+      S.drawing = -1; S.moves = filledCount(); S.t0 = 0; S.showSol = false;
+      buildBoard();
+      paintChips();
+      paint();
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function undo() {
+    if (!S.hist.length) { toast('되돌릴 수가 없어요'); return; }
+    S.paths = JSON.parse(S.hist.pop());
+    S.drawing = -1;
+    S.moves = Math.max(0, S.moves - 1);
+    if (S.done) { S.done = false; }
+    paint();
+    save();
+  }
+
+  function hint() {
+    if (S.hints <= 0) { toast('힌트를 다 썼어요'); return; }
+    if (S.done) { toast('이미 완성했어요'); return; }
+    // 아직 완성 안 된 색 중 정답 칸이 가장 적게 남은 색
+    var pick = -1, bestLeft = 1e9;
+    for (var c = 0; c < S.paths.length; c++) {
+      var e = ends(c), p = S.paths[c];
+      var isDone = p.length >= 2 && ((p[0] === e[0] && p[p.length - 1] === e[1]) || (p[0] === e[1] && p[p.length - 1] === e[0]));
+      if (isDone) continue;
+      var left = cur().segs[c].length;
+      if (left < bestLeft) { bestLeft = left; pick = c; }
+    }
+    if (pick < 0) { toast('모든 색이 연결됐어요'); return; }
+    snapshot();
+    // 그 색의 기존 경로를 지우고 정답으로 채운다
+    for (var k = 0; k < S.paths.length; k++) {
+      if (k === pick) continue;
+      S.paths[k] = S.paths[k].filter(function (x) { return cur().segs[pick].indexOf(x) < 0; });
+    }
+    S.paths[pick] = cur().segs[pick].slice();
+    S.hints--;
+    S.helped = true;
+    S.drawing = -1;
+    S.moves = filledCount();
+    startTimer();
+    paint();
+    checkWin();
+    save();
+    toast('한 색을 정답으로 채웠어요 (힌트 ' + S.hints + '회 남음)');
+  }
+
+  function toggleSol() {
+    S.showSol = !S.showSol;
+    $('#board').classList.toggle('cl-showsol', S.showSol);
+    $('#solBtn').setAttribute('aria-pressed', S.showSol ? 'true' : 'false');
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2100);
+  }
+
+  /* ---------------------------- 입력 ---------------------------- */
+  function cellAt(x, y) {
+    var el = document.elementFromPoint(x, y);
+    if (!el) return -1;
+    var cell = el.closest ? el.closest('.cl-cell') : null;
+    if (!cell || !cell.hasAttribute('data-i')) return -1;
+    return Number(cell.getAttribute('data-i'));
+  }
+
+  var dragging = false;
+
+  // 한 칸 누르기 — 좌표 입력과 테스트(칸 번호)가 같은 규칙을 쓴다
+  function handleTap(idx) {
+    if (S.done) return false;
+    if (idx < 0 || idx >= cur().n * cur().n) return false;
+    // 1) 그리는 중이고 머리와 이어지거나 한 칸 되돌리기면 먼저 처리
+    if (S.drawing >= 0) {
+      var hp = S.paths[S.drawing];
+      var head = hp.length ? hp[hp.length - 1] : -1;
+      if (head === idx && hp.length >= 2) {
+        snapshot(); hp.pop(); S.moves++; afterMove(); return true;
+      }
+      if (hp.length >= 2 && hp[hp.length - 2] === idx) { extendTo(idx); return true; }
+      if (head >= 0 && adjacent(head, idx)) { extendTo(idx); return true; }
+    }
+    // 2) 점을 누르면 그 색을 시작(또는 이어 그리기)
+    var c = -1;
+    for (var k = 0; k < S.paths.length; k++) if (isEnd(k, idx)) c = k;
+    if (c >= 0) {
+      var p = S.paths[c];
+      if (p.length && (p[0] === idx || p[p.length - 1] === idx)) S.drawing = c;
+      else startColor(c, idx);
+      startTimer();
+      paint();
+      return true;
+    }
+    // 3) 그려진 칸을 누르면 그 지점까지 되돌려 이어 그리기
+    var o = ownerOf(idx);
+    if (o) {
+      snapshot();
+      S.paths[o.c] = S.paths[o.c].slice(0, o.p + 1);
+      S.drawing = o.c;
+      startTimer();
+      paint();
+      return true;
+    }
+    return false;
+  }
+
+  function onDown(e) {
+    if (S.done) return;
+    var idx = cellAt(e.clientX, e.clientY);
+    if (idx < 0) return;
+    if (e.cancelable) e.preventDefault();
+    dragging = true;
+    handleTap(idx);
+  }
+
+  function onMove(e) {
+    if (!dragging || S.done) return;
+    var idx = cellAt(e.clientX, e.clientY);
+    if (idx < 0) return;
+    if (S.drawing >= 0) extendTo(idx);
+  }
+  function onUp() { dragging = false; }
+
+  function bind() {
+    var b = $('#board');
+    b.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+    $('#undoBtn').addEventListener('click', undo);
+    $('#resetBtn').addEventListener('click', function () { loadLevel(S.lv); toast('판을 처음 상태로 되돌렸어요'); });
+    $('#hintBtn').addEventListener('click', hint);
+    $('#solBtn').addEventListener('click', toggleSol);
+    $('#againBtn').addEventListener('click', function () { loadLevel(S.lv); toast('같은 판을 다시 시작해요'); });
+    $('#prevBtn').addEventListener('click', function () { if (S.lv > 0) loadLevel(S.lv - 1); });
+    $('#nextBtn').addEventListener('click', function () { if (S.lv < LEVELS.length - 1) loadLevel(S.lv + 1); });
+    $('#lvChips').addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-lv]');
+      if (!chip) return;
+      var i = Number(chip.getAttribute('data-lv'));
+      if (i === S.lv) return;
+      loadLevel(i);
+      toast('레벨 ' + (i + 1) + ' · ' + LEVELS[i].n + '×' + LEVELS[i].n);
+    });
+  }
+
+  window.ColorLink = {
+    levels: function () { return LEVELS.map(function (l) { return { id: l.id, n: l.n, colors: l.segs.length }; }); },
+    state: function () {
+      return {
+        lv: S.lv, id: cur().id, n: cur().n, colors: cur().segs.length,
+        paths: S.paths.map(function (p) { return p.slice(); }),
+        filled: filledCount(), total: cur().n * cur().n,
+        solved: solvedCount(), moves: S.moves, elapsed: elapsedMs(),
+        done: S.done, hints: S.hints, helped: S.helped, showSol: S.showSol,
+        best: best()[cur().id] || null, drawing: S.drawing
+      };
+    },
+    endpoints: function (c) { return ends(c); },
+    solution: function (c) { return cur().segs[c].slice(); },
+    setLevel: function (i) { loadLevel(i); return window.ColorLink.state(); },
+    cellDown: function (i) { return handleTap(i); },
+    press: function (i) { return handleTap(i); },
+    undo: undo,
+    hint: hint,
+    toggleSol: toggleSol,
+    reset: function () { loadLevel(S.lv); return window.ColorLink.state(); },
+    solve: function () { var s = window.ColorLink.state(); return { ok: filledCount() === cur().n * cur().n && solvedCount() === cur().segs.length }; }
+  };
+
+  bind();
+  if (!restore()) loadLevel(0);
+})();
+</script>
+</body>
+</html>

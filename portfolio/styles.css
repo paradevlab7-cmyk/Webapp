@@ -405,6 +405,34 @@ html[data-theme="light"] .icon-btn .ico-moon{opacity:0;transform:rotate(60deg) s
   display:flex;gap:8px;flex-wrap:wrap;
   padding:16px 0 4px;
 }
+
+/* 2026-12-09 개선: 검색어가 앱 태그와 정확히 같으면 '태그 검색' 배지로 알려 준다 */
+.tag-hit{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  margin:14px 0 0;padding:8px 12px;border-radius:12px;
+  border:1px solid color-mix(in srgb, var(--accent-2) 42%, var(--line));
+  background:color-mix(in srgb, var(--accent-2) 11%, transparent);
+  font-size:12px;font-weight:700;color:var(--txt-2);min-width:0;
+}
+.tag-hit[hidden]{display:none!important}
+.tag-hit-b{
+  font-size:10.5px;font-weight:900;letter-spacing:.04em;
+  color:var(--accent-ink);background:var(--accent-2);
+  border-radius:999px;padding:2px 9px;
+}
+.tag-hit-t{font-size:13px;font-weight:900;color:var(--txt)}
+.tag-hit-n{color:var(--dim);font-size:11.5px}
+.tag-hit-x{
+  margin-left:auto;appearance:none;border:1px solid var(--line);background:transparent;
+  color:var(--dim);font:inherit;font-size:11px;font-weight:900;
+  width:24px;height:24px;border-radius:999px;cursor:pointer;line-height:1;
+}
+.tag-hit-x:hover{color:var(--txt);border-color:var(--line-strong);background:var(--surface)}
+.tag-hit-x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:520px){
+  .tag-hit{padding:7px 10px;gap:6px}
+  .tag-hit-n{font-size:11px}
+}
 .chip{
   display:inline-flex;align-items:center;gap:7px;
   padding:8px 14px;border-radius:999px;

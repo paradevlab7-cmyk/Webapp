@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1420">
+<title>수도·가스 요금 계산기 — 고지서 두 장을 한 번에</title>
+<meta name="description" content="이번 달 수도 사용량(㎥)과 도시가스 사용량(㎥)을 넣으면 기본요금·사용요금·물이용부담금·하수도요금·부가세까지 항목별로 계산해 수도·가스 요금 합계를 보여 줍니다. 지난달 대비 증감과 절약 시나리오, 요금표 수정도 지원합니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#0b1420;--panel:#111d2b;--panel2:#0d1725;--line:rgba(255,255,255,.10);
+    --txt:#eef6ff;--dim:#a8bdd2;--dim2:#7f97ae;
+    --water:#38bdf8;--gas:#fb923c;--ok:#4ade80;--warn:#fbbf24;--bad:#fb7185;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 4% -14%,rgba(56,189,248,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(251,146,60,.13),transparent 58%),
+      linear-gradient(180deg,#0b1420,#070c14);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:26px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .tag{font-size:11.5px;font-weight:800;color:#06202c;background:rgba(56,189,248,.92);border-radius:999px;padding:5px 12px}
+  h1{font-size:clamp(23px,4.6vw,32px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 16px;max-width:760px;word-break:keep-all}
+  .sub b{color:#e6f4ff}
+
+  .hero{background:linear-gradient(125deg,rgba(56,189,248,.20),rgba(251,146,60,.09));
+    border:1px solid rgba(56,189,248,.32);border-radius:22px;padding:16px 18px;margin-bottom:14px}
+  .hero .d{font-size:11px;font-weight:900;letter-spacing:.12em;color:#cdf1ff}
+  .hero .big{font-size:clamp(29px,8vw,44px);font-weight:900;letter-spacing:-1.6px;
+    font-variant-numeric:tabular-nums;line-height:1.1;margin-top:2px}
+  .hero .big small{font-size:14px;font-weight:800;color:var(--dim);letter-spacing:0;margin-left:8px}
+  .hero .meta{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:10px;font-size:12px;color:var(--dim)}
+  .hero .meta b{color:#f2faff;font-variant-numeric:tabular-nums}
+  .hero .split{display:grid;gap:8px;margin-top:12px}
+  @media(min-width:560px){.hero .split{grid-template-columns:1fr 1fr}}
+  .hpill{display:flex;align-items:center;justify-content:space-between;gap:8px;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:13px;padding:9px 12px;min-width:0}
+  .hpill .k{font-size:11px;font-weight:800;color:var(--dim);white-space:nowrap}
+  .hpill .v{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  .layout{display:grid;gap:14px}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,.95fr);align-items:start}}
+  .stack{display:grid;gap:14px;min-width:0}
+  .card{background:linear-gradient(180deg,rgba(17,29,43,.97),rgba(10,18,28,.97));
+    border:1px solid var(--line);border-radius:18px;padding:15px;min-width:0;box-shadow:0 26px 60px -48px #000}
+  .card h3{font-size:11.5px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0 0 10px}
+  .card h3 .side{float:right;font-size:10.5px;letter-spacing:0;color:var(--dim2);font-weight:800}
+
+  .row{display:grid;gap:9px}
+  @media(min-width:540px){.row.two{grid-template-columns:1fr 1fr}}
+  label.f{display:grid;grid-template-columns:auto 1fr;gap:4px 6px;align-items:center;font-size:11px;font-weight:800;color:var(--dim)}
+  label.f input,label.f select{grid-column:1/-1}
+  label.f .unit{grid-column:2;grid-row:1;justify-self:start;color:var(--dim2);font-weight:800;margin-left:2px}
+  input[type=text],input[type=number],select{
+    background:#060f18;color:var(--txt);border:1px solid var(--line);border-radius:10px;
+    padding:9px 11px;font:inherit;font-size:14.5px;outline:none;width:100%;
+    font-variant-numeric:tabular-nums;transition:border-color .15s,box-shadow .15s}
+  input:focus,select:focus{border-color:rgba(56,189,248,.75);box-shadow:0 0 0 3px rgba(56,189,248,.16)}
+  input.bad{border-color:rgba(251,113,133,.9)}
+  select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dim2) 50%),linear-gradient(135deg,var(--dim2) 50%,transparent 50%);
+    background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+  .presets{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 10px}
+  .presets button{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);
+    font:inherit;font-size:11.5px;font-weight:800;padding:6px 10px;border-radius:999px;cursor:pointer}
+  .presets button:hover{color:var(--txt);border-color:rgba(56,189,248,.5)}
+  .hint{font-size:11px;color:var(--dim2);margin:8px 0 0;line-height:1.75;word-break:keep-all}
+  .err{font-size:11.5px;font-weight:800;color:#fecdd3;margin:8px 0 0}
+  .rules{margin:0;padding:0;list-style:none;display:grid;gap:7px}
+  .rules li{display:grid;grid-template-columns:auto 1fr;gap:8px;font-size:12px;color:var(--dim2);word-break:keep-all}
+  .rules b{color:#e8f4ff}
+  .rules .ic{font-size:13px;line-height:1.45}
+
+  .bill{margin:0;padding:0;list-style:none;display:grid;gap:2px}
+  .bill .bl{display:flex;justify-content:space-between;gap:10px;align-items:baseline;
+    padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.07);font-size:12.5px;min-width:0}
+  .bill .bl:last-child{border-bottom:0}
+  .bill .bl .lb{color:var(--dim);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bill .bl .lb em{font-style:normal;color:var(--dim2);font-size:10.5px;margin-left:4px}
+  .bill .bl .amt{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .bill .bl.sum{border-top:1px solid rgba(255,255,255,.16);margin-top:4px;padding-top:8px;font-size:13.5px}
+  .bill .bl.sum .lb{color:#e8f4ff;font-weight:800}
+  .billwrap{margin-bottom:12px}
+  .billwrap:last-child{margin-bottom:0}
+  .billhead{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:900;margin-bottom:5px}
+  .dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .billhead .tot{margin-left:auto;font-variant-numeric:tabular-nums;color:#e8f4ff}
+  .billhead.w .dot{background:var(--water);box-shadow:0 0 0 3px rgba(56,189,248,.16)}
+  .billhead.g .dot{background:var(--gas);box-shadow:0 0 0 3px rgba(251,146,60,.16)}
+
+  .mix{margin-top:6px}
+  .mixrow{display:grid;grid-template-columns:78px minmax(0,1fr) 62px;gap:8px;align-items:center;font-size:11.5px;margin-bottom:5px}
+  .mixrow .mk{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mixrow .mb{height:9px;background:rgba(255,255,255,.06);border-radius:5px;overflow:hidden}
+  .mixrow .mb i{display:block;height:100%;border-radius:5px}
+  .mixrow .mv{text-align:right;font-weight:800;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  .cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .stat{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:12px;padding:9px 10px;min-width:0}
+  .stat .k{font-size:10.5px;font-weight:800;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat .v{font-size:15.5px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.3px;white-space:nowrap}
+  .stat .v small{font-size:10px;font-weight:800;color:var(--dim2);margin-left:2px}
+  .stat.down .v{color:#bbf7d0}
+  .stat.up .v{color:#fecdd3}
+
+  .saves{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+  .save{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;
+    background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:11px;padding:8px 10px;min-width:0}
+  .save .s1{font-size:12.5px;font-weight:900;min-width:0}
+  .save .s2{grid-column:1;font-size:10.5px;color:var(--dim2);word-break:keep-all}
+  .save .sa{grid-column:2;grid-row:1/3;font-size:12.5px;font-weight:900;color:#bbf7d0;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  details.rates{margin-top:2px}
+  details.rates summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--dim);
+    padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.03);list-style:none}
+  details.rates summary::-webkit-details-marker{display:none}
+  details.rates summary:before{content:"⚙ ";color:var(--dim2)}
+  details.rates[open] summary{border-color:rgba(56,189,248,.4);color:#e8f4ff}
+  .ratebox{margin-top:9px;display:grid;gap:9px}
+  .ratebox .row.three{display:grid;gap:9px}
+  @media(min-width:540px){.ratebox .row.three{grid-template-columns:repeat(3,1fr)}}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .btn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);
+    font:inherit;font-size:12.5px;font-weight:800;padding:9px 14px;border-radius:11px;cursor:pointer}
+  .btn:hover{border-color:rgba(255,255,255,.28)}
+  .btn.primary{background:linear-gradient(120deg,#38bdf8,#fb923c);color:#08131d;border-color:transparent}
+  .btn:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:#122536;border:1px solid rgba(56,189,248,.5);color:#e8f4ff;font-size:12.5px;font-weight:800;
+    padding:10px 16px;border-radius:999px;transition:opacity .2s,transform .2s;z-index:40;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .foot{margin-top:22px;font-size:11.5px;color:#6c8398;text-align:center;line-height:1.9;word-break:keep-all}
+  .foot code{background:rgba(255,255,255,.06);padding:1px 5px;border-radius:5px;font-size:11px}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <span class="tag">💧 실용·계산</span>
+  </div>
+
+  <h1>수도·가스 요금 계산기</h1>
+  <p class="sub">이번 달 <b>수도 사용량</b>과 <b>도시가스 사용량</b>만 넣으면 기본요금·사용요금·물이용부담금·하수도요금·부가세까지 항목별로 계산합니다. 고지서 두 장을 펴기 전에 대략 얼마 나올지, 지난달보다 얼마나 늘었는지 확인해 보세요.</p>
+
+  <div class="hero">
+    <div class="d" id="heroLabel">이번 달 수도 + 가스 요금</div>
+    <div class="big"><span id="heroTotal">0</span><small>원</small></div>
+    <div class="meta" id="heroMeta"></div>
+    <div class="split">
+      <div class="hpill"><span class="k">💧 수도</span><span class="v" id="heroWater">0원</span></div>
+      <div class="hpill"><span class="k">🔥 가스</span><span class="v" id="heroGas">0원</span></div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="stack">
+      <section class="card">
+        <h3>사용량 입력</h3>
+        <div class="presets" id="presets"></div>
+        <div class="row two">
+          <label class="f"><span>수도 사용량</span><span class="unit">㎥</span>
+            <input type="number" id="wUse" min="0" max="9999" step="1" value="18" inputmode="numeric">
+          </label>
+          <label class="f"><span>계량기 구경</span>
+            <select id="wCal">
+              <option value="15" selected>15mm (가정용 기본)</option>
+              <option value="20">20mm</option>
+              <option value="25">25mm</option>
+              <option value="32">32mm</option>
+              <option value="40">40mm</option>
+              <option value="50">50mm</option>
+            </select>
+          </label>
+        </div>
+        <div class="row two" style="margin-top:9px">
+          <label class="f"><span>도시가스 사용량</span><span class="unit">㎥</span>
+            <input type="number" id="gUse" min="0" max="99999" step="1" value="35" inputmode="numeric">
+          </label>
+          <label class="f"><span>가구원 수 (1인당 계산)</span><span class="unit">명</span>
+            <input type="number" id="people" min="1" max="12" step="1" value="3" inputmode="numeric">
+          </label>
+        </div>
+        <div class="row two" style="margin-top:9px">
+          <label class="f"><span>지난달 수도 (선택)</span><span class="unit">㎥</span>
+            <input type="number" id="wLast" min="0" max="9999" step="1" placeholder="예: 16" inputmode="numeric">
+          </label>
+          <label class="f"><span>지난달 가스 (선택)</span><span class="unit">㎥</span>
+            <input type="number" id="gLast" min="0" max="99999" step="1" placeholder="예: 31" inputmode="numeric">
+          </label>
+        </div>
+        <p class="err" id="formErr" hidden></p>
+        <p class="hint">수도는 상수도 사용요금·물이용부담금·하수도요금이 모두 <b>같은 사용량</b> 기준으로 붙고, 가스는 ㎥를 열량(MJ)으로 환산한 뒤 단가를 곱한 다음 <b>부가세 10%</b>가 더해집니다.</p>
+      </section>
+
+      <section class="card">
+        <h3>요금표 <span class="side" id="rateSide"></span></h3>
+        <details class="rates" id="rateDetails">
+          <summary>서울 기준 요금표 보기·수정</summary>
+          <div class="ratebox">
+            <div class="row three">
+              <label class="f"><span>상수도 사용요금</span><span class="unit">원/㎥</span>
+                <input type="number" id="rWUse" min="0" step="1" inputmode="numeric"></label>
+              <label class="f"><span>물이용부담금</span><span class="unit">원/㎥</span>
+                <input type="number" id="rFund" min="0" step="1" inputmode="numeric"></label>
+              <label class="f"><span>하수도 사용요금</span><span class="unit">원/㎥</span>
+                <input type="number" id="rSewer" min="0" step="1" inputmode="numeric"></label>
+            </div>
+            <div class="row three">
+              <label class="f"><span>가스 열량</span><span class="unit">MJ/㎥</span>
+                <input type="number" id="rMj" min="0" step="0.0001" inputmode="decimal"></label>
+              <label class="f"><span>가스 단가</span><span class="unit">원/MJ</span>
+                <input type="number" id="rGas" min="0" step="0.0001" inputmode="decimal"></label>
+              <label class="f"><span>가스 기본요금</span><span class="unit">원/월</span>
+                <input type="number" id="rGasBase" min="0" step="1" inputmode="numeric"></label>
+            </div>
+            <div class="row three">
+              <label class="f"><span>부가세율</span><span class="unit">%</span>
+                <input type="number" id="rVat" min="0" max="30" step="0.1" inputmode="decimal"></label>
+              <label class="f"><span>15mm 기본요금</span><span class="unit">원/월</span>
+                <input type="number" id="rBase15" min="0" step="1" inputmode="numeric"></label>
+              <label class="f"><span>&nbsp;</span>
+                <button class="btn" type="button" id="rateReset" style="width:100%">기본값 복원</button></label>
+            </div>
+            <p class="hint">기본값은 서울특별시 상수도·하수도 요금(2026년)과 서울 도시가스 주택용 소비자요금(2026-11-01 기준)입니다. 지자체·계절·용도에 따라 다르니 고지서와 다르면 숫자를 고쳐 쓰세요. 구경별 기본요금은 15mm 값을 기준으로 20mm ×2.78, 25mm ×4.81, 32mm ×8.70, 40mm ×14.81, 50mm ×23.15 배로 계산합니다.</p>
+          </div>
+        </details>
+        <div class="actions">
+          <button class="btn" type="button" id="copyBtn">요약 복사</button>
+          <button class="btn" type="button" id="clearBtn">입력 비우기</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>고지서 읽는 법</h3>
+        <ul class="rules">
+          <li><span class="ic">💧</span><span>수도요금은 <b>기본요금(계량기 구경) + 사용요금</b>에 물이용부담금과 하수도요금이 함께 붙어요. 사용량이 0이어도 기본요금은 나갑니다.</span></li>
+          <li><span class="ic">🔥</span><span>도시가스는 ㎥를 <b>열량(MJ)</b>으로 바꿔 단가를 곱하고, 기본요금과 합친 뒤 <b>부가세 10%</b>를 더해요.</span></li>
+          <li><span class="ic">📉</span><span>사용량을 줄이면 붙는 요금만 줄고 기본요금은 그대로라, 절감액은 생각보다 작을 수 있어요.</span></li>
+        </ul>
+        <p class="hint">요금표는 지자체·계절·용도에 따라 달라요. 고지서 금액과 다르면 위 <b>요금표</b>에서 단가를 고쳐 쓰세요.</p>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h3>항목별 명세</h3>
+        <div class="billwrap">
+          <div class="billhead w"><span class="dot"></span>수도요금<span class="tot" id="wTotal">0원</span></div>
+          <ul class="bill" id="wBill"></ul>
+        </div>
+        <div class="billwrap">
+          <div class="billhead g"><span class="dot"></span>도시가스요금<span class="tot" id="gTotal">0원</span></div>
+          <ul class="bill" id="gBill"></ul>
+        </div>
+        <p class="hint" id="billHint"></p>
+      </section>
+
+      <section class="card">
+        <h3>구성 비중 <span class="side" id="mixSide"></span></h3>
+        <div class="mix" id="mix"></div>
+      </section>
+
+      <section class="card">
+        <h3>지난달 대비</h3>
+        <div class="cmp">
+          <div class="stat" id="statTotal"><div class="k">요금 합계</div><div class="v" id="cmpTotal">–</div></div>
+          <div class="stat" id="statWater"><div class="k">수도 사용량</div><div class="v" id="cmpWater">–</div></div>
+          <div class="stat" id="statGas"><div class="k">가스 사용량</div><div class="v" id="cmpGas">–</div></div>
+        </div>
+        <p class="hint" id="cmpHint"></p>
+      </section>
+
+      <section class="card">
+        <h3>줄이면 얼마나 아낄까</h3>
+        <ul class="saves" id="saveList"></ul>
+        <p class="hint">수도는 사용량에 붙는 세 가지 요금(단가 합계 <b id="marginal"></b>/㎥)만큼, 가스는 사용요금의 7%만큼 줄어든다고 보고 계산했습니다. 기본요금은 사용량이 줄어도 그대로입니다.</p>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">요금표 출처: 서울시 상수도사업본부 요율표 · 서울시 물가정보 도시가스 소비자요금 · 물이용부담금 170원/㎥<br>입력한 값은 이 브라우저(localStorage)에만 저장되고 어디로도 전송되지 않습니다. · <code>2026-12-09</code></p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var KEY = 'waterGasBill:v1';
+
+  var DEF = {
+    wUse: 580, fund: 170, sewer: 480,
+    mj: 42.9377, gas: 22.5268, gasBase: 1250, vat: 10, base15: 1080
+  };
+  // 구경별 기본요금(15mm=1,080원 기준 배율) — 서울시 요율표
+  var CAL = { 15: 1, 20: 3000 / 1080, 25: 5200 / 1080, 32: 9400 / 1080, 40: 16000 / 1080, 50: 25000 / 1080 };
+  var CAL_LABEL = { 15: '15mm', 20: '20mm', 25: '25mm', 32: '32mm', 40: '40mm', 50: '50mm' };
+
+  var PRESETS = [
+    { label: '1인 가구', w: 6, g: 12, p: 1 },
+    { label: '2인 가구', w: 12, g: 24, p: 2 },
+    { label: '3인 가구', w: 18, g: 35, p: 3 },
+    { label: '4인 가구', w: 24, g: 48, p: 4 }
+  ];
+
+  var state = {
+    wUse: 18, cal: 15, gUse: 35, people: 3, wLast: null, gLast: null,
+    rates: { wUse: DEF.wUse, fund: DEF.fund, sewer: DEF.sewer, mj: DEF.mj, gas: DEF.gas,
+             gasBase: DEF.gasBase, vat: DEF.vat, base15: DEF.base15 }
+  };
+
+  function R(x) { return Math.floor(Number(x) + 0.5); }
+  function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  function won(n) { return R(n).toLocaleString('ko-KR'); }
+
+  /* ---------------------------- 계산 ---------------------------- */
+  function calcWater(m3, cal, rt) {
+    var base = R(rt.base15 * (CAL[cal] || 1));
+    var use = R(m3 * rt.wUse);
+    var fund = R(m3 * rt.fund);
+    var sewer = R(m3 * rt.sewer);
+    return { base: base, use: use, fund: fund, sewer: sewer, total: base + use + fund + sewer };
+  }
+  function calcGas(m3, rt) {
+    var mj = m3 * rt.mj;
+    var use = R(mj * rt.gas);
+    var base = m3 > 0 ? R(rt.gasBase) : 0;
+    var vat = R((use + base) * rt.vat / 100);
+    return { mj: mj, use: use, base: base, vat: vat, total: use + base + vat };
+  }
+  function calcAll() {
+    var rt = state.rates;
+    var w = calcWater(state.wUse, state.cal, rt);
+    var g = calcGas(state.gUse, rt);
+    var days = 30;
+    var perPerson = state.people > 0 ? (state.wUse * 1000) / state.people / days : 0;
+    var marginal = rt.wUse + rt.fund + rt.sewer;
+    var saves = [
+      { t: '샤워 1분 줄이기', d: '분당 8L × 30일 = 0.24㎥', amt: R(0.24 * marginal) },
+      { t: '세탁 1회 덜하기', d: '회당 60L × 월 8회 = 0.48㎥', amt: R(0.48 * marginal) },
+      { t: '난방 1℃ 낮추기', d: '가스 사용요금의 약 7%', amt: R(g.use * 0.07) }
+    ];
+    return {
+      water: w, gas: g, total: w.total + g.total,
+      m3: { w: state.wUse, g: state.gUse }, perPerson: perPerson,
+      marginal: marginal, saves: saves,
+      saveTotal: saves.reduce(function (s, x) { return s + x.amt; }, 0)
+    };
+  }
+
+  /* ---------------------------- 렌더 ---------------------------- */
+  function billRow(label, note, amt) {
+    return '<li class="bl"><span class="lb">' + label + (note ? '<em>' + note + '</em>' : '') +
+      '</span><span class="amt">' + won(amt) + '원</span></li>';
+  }
+
+  function render() {
+    var r = calcAll();
+    $('#heroTotal').textContent = won(r.total);
+    $('#heroWater').textContent = won(r.water.total) + '원';
+    $('#heroGas').textContent = won(r.gas.total) + '원';
+    $('#heroMeta').innerHTML =
+      '<span>수도 <b>' + state.wUse + '㎥</b> · ' + CAL_LABEL[state.cal] + '</span>' +
+      '<span>가스 <b>' + state.gUse + '㎥</b> (' + won(r.gas.mj) + 'MJ)</span>' +
+      '<span>1인 하루 <b>' + R(r.perPerson) + 'L</b></span>';
+
+    $('#wTotal').textContent = won(r.water.total) + '원';
+    $('#gTotal').textContent = won(r.gas.total) + '원';
+    $('#wBill').innerHTML =
+      billRow('기본요금', CAL_LABEL[state.cal], r.water.base) +
+      billRow('상수도 사용요금', state.wUse + '㎥ × ' + won(state.rates.wUse) + '원', r.water.use) +
+      billRow('물이용부담금', state.wUse + '㎥ × ' + won(state.rates.fund) + '원', r.water.fund) +
+      billRow('하수도 사용요금', state.wUse + '㎥ × ' + won(state.rates.sewer) + '원', r.water.sewer) +
+      '<li class="bl sum"><span class="lb">수도 합계</span><span class="amt">' + won(r.water.total) + '원</span></li>';
+    $('#gBill').innerHTML =
+      billRow('사용요금', won(r.gas.mj) + 'MJ × ' + state.rates.gas + '원', r.gas.use) +
+      billRow('기본요금', '주택용 월 정액', r.gas.base) +
+      billRow('부가세', state.rates.vat + '%', r.gas.vat) +
+      '<li class="bl sum"><span class="lb">가스 합계</span><span class="amt">' + won(r.gas.total) + '원</span></li>';
+
+    $('#billHint').textContent = r.water.base
+      ? '기본요금은 사용량이 0이어도 계량기가 있으면 부과되고, 가스 기본요금은 사용량이 있을 때만 넣었습니다.'
+      : '';
+
+    // 구성 비중 (최대 항목 = 100%)
+    var parts = [
+      { k: '수도 기본', v: r.water.base, c: 'var(--water)', o: .4 },
+      { k: '상수도', v: r.water.use, c: 'var(--water)', o: 1 },
+      { k: '물이용부담금', v: r.water.fund, c: '#22d3ee', o: 1 },
+      { k: '하수도', v: r.water.sewer, c: '#0ea5e9', o: .75 },
+      { k: '가스 사용', v: r.gas.use, c: 'var(--gas)', o: 1 },
+      { k: '가스 기본', v: r.gas.base, c: 'var(--gas)', o: .45 },
+      { k: '가스 부가세', v: r.gas.vat, c: '#f59e0b', o: .7 }
+    ];
+    var max = Math.max.apply(null, parts.map(function (p) { return p.v; }).concat([1]));
+    $('#mix').innerHTML = parts.map(function (p) {
+      var pct = r.total > 0 ? p.v / r.total * 100 : 0;
+      return '<div class="mixrow"><span class="mk">' + p.k + '</span>' +
+        '<span class="mb"><i style="width:' + R(p.v / max * 100) + '%;background:' + p.c + ';opacity:' + p.o + '"></i></span>' +
+        '<span class="mv">' + pct.toFixed(1) + '%</span></div>';
+    }).join('');
+    $('#mixSide').textContent = '합계 ' + won(r.total) + '원';
+    $('#marginal').textContent = won(r.marginal) + '원';
+
+    // 지난달 대비
+    cmpTotal = r.total;
+    var wDiff = (state.wLast === null || state.wLast === '') ? null : state.wUse - state.wLast;
+    var gDiff = (state.gLast === null || state.gLast === '') ? null : state.gUse - state.gLast;
+    setStat('#statWater', '#cmpWater', wDiff, '㎥');
+    setStat('#statGas', '#cmpGas', gDiff, '㎥');
+    var lastTotal = null;
+    if (state.wLast !== null && state.wLast !== '' && state.gLast !== null && state.gLast !== '') {
+      var lw = calcWater(num(state.wLast), state.cal, state.rates);
+      var lg = calcGas(num(state.gLast), state.rates);
+      lastTotal = lw.total + lg.total;
+    }
+    if (lastTotal === null) {
+      $('#cmpTotal').textContent = '–';
+      $('#statTotal').className = 'stat';
+      $('#cmpHint').textContent = '지난달 사용량을 둘 다 넣으면 요금 증감까지 계산해요.';
+    } else {
+      var d = r.total - lastTotal;
+      $('#cmpTotal').textContent = (d > 0 ? '+' : '') + won(d) + '원';
+      $('#statTotal').className = 'stat ' + (d > 0 ? 'up' : d < 0 ? 'down' : '');
+      $('#cmpHint').textContent = '지난달 ' + won(lastTotal) + '원 → 이번 달 ' + won(r.total) + '원 (' +
+        (lastTotal ? ((d / lastTotal) * 100).toFixed(1) : '0.0') + '%)';
+    }
+
+    // 절약
+    $('#saveList').innerHTML = r.saves.map(function (s) {
+      return '<li class="save"><span class="s1">' + s.t + '</span><span class="s2">' + s.d + '</span>' +
+        '<span class="sa">-' + won(s.amt) + '원</span></li>';
+    }).join('') +
+      '<li class="save"><span class="s1">세 가지 모두 실천</span><span class="s2">한 달 기준</span>' +
+      '<span class="sa">-' + won(r.saveTotal) + '원</span></li>';
+
+    $('#rateSide').textContent = '수도 ' + won(r.marginal + 0) + '원/㎥ · 가스 ' + state.rates.gas + '원/MJ';
+    syncRateInputs();
+  }
+
+  var cmpTotal = 0;
+  function setStat(boxSel, valSel, diff, unit) {
+    var box = $(boxSel), val = $(valSel);
+    if (diff === null) { val.textContent = '–'; box.className = 'stat'; val.removeAttribute('title'); return; }
+    val.textContent = (diff > 0 ? '+' : '') + diff + unit;
+    box.className = 'stat ' + (diff > 0 ? 'up' : diff < 0 ? 'down' : '');
+  }
+
+  function syncRateInputs() {
+    var rt = state.rates;
+    var map = { rWUse: rt.wUse, rFund: rt.fund, rSewer: rt.sewer, rMj: rt.mj, rGas: rt.gas,
+                rGasBase: rt.gasBase, rVat: rt.vat, rBase15: rt.base15 };
+    Object.keys(map).forEach(function (id) {
+      var e = document.getElementById(id);
+      if (e && document.activeElement !== e) e.value = map[id];
+    });
+  }
+
+  function fillPresets() {
+    $('#presets').innerHTML = PRESETS.map(function (p, i) {
+      return '<button type="button" data-preset="' + i + '">' + p.label + '</button>';
+    }).join('');
+  }
+
+  /* ---------------------------- 입력 ---------------------------- */
+  var errTimer = null;
+  function bad(id, msg) {
+    var e = document.getElementById(id);
+    if (e) { e.classList.add('bad'); setTimeout(function () { e.classList.remove('bad'); }, 1200); }
+    var box = $('#formErr');
+    box.textContent = msg;
+    box.hidden = false;
+    clearTimeout(errTimer);
+    errTimer = setTimeout(function () { box.hidden = true; }, 2600);
+  }
+
+  function readInputs() {
+    var wv = $('#wUse').value.trim(), gv = $('#gUse').value.trim(), pv = $('#people').value.trim();
+    if (wv === '' || gv === '') { bad(wv === '' ? 'wUse' : 'gUse', '수도·가스 사용량을 모두 넣어 주세요.'); return false; }
+    var w = Number(wv), g = Number(gv), p = Number(pv === '' ? 3 : pv);
+    if (!isFinite(w) || w < 0 || w > 9999) { bad('wUse', '수도 사용량은 0~9,999㎥ 사이로 넣어 주세요.'); return false; }
+    if (!isFinite(g) || g < 0 || g > 99999) { bad('gUse', '가스 사용량은 0~99,999㎥ 사이로 넣어 주세요.'); return false; }
+    if (!isFinite(p) || p < 1 || p > 12) { bad('people', '가구원 수는 1~12명 사이로 넣어 주세요.'); return false; }
+    state.wUse = R(w); state.gUse = R(g); state.people = R(p);
+    state.cal = Number($('#wCal').value) || 15;
+    state.wLast = $('#wLast').value.trim() === '' ? null : Math.max(0, R(Number($('#wLast').value)));
+    state.gLast = $('#gLast').value.trim() === '' ? null : Math.max(0, R(Number($('#gLast').value)));
+    return true;
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== 'object') return;
+      if (typeof s.wUse === 'number') state.wUse = s.wUse;
+      if (typeof s.gUse === 'number') state.gUse = s.gUse;
+      if (typeof s.people === 'number') state.people = s.people;
+      if (typeof s.cal === 'number') state.cal = s.cal;
+      if (s.wLast === null || typeof s.wLast === 'number') state.wLast = s.wLast;
+      if (s.gLast === null || typeof s.gLast === 'number') state.gLast = s.gLast;
+      if (s.rates && typeof s.rates === 'object') {
+        Object.keys(DEF).forEach(function (k) {
+          var v = s.rates[k];
+          if (typeof v === 'number' && isFinite(v) && v >= 0) state.rates[k] = v;
+        });
+      }
+    } catch (e) {}
+  }
+  function paintInputs() {
+    $('#wUse').value = state.wUse;
+    $('#gUse').value = state.gUse;
+    $('#people').value = state.people;
+    $('#wCal').value = String(state.cal);
+    $('#wLast').value = state.wLast === null ? '' : state.wLast;
+    $('#gLast').value = state.gLast === null ? '' : state.gLast;
+  }
+
+  function summary() {
+    var r = calcAll();
+    return [
+      '수도·가스 요금 계산 (' + new Date().toLocaleDateString('ko-KR') + ')',
+      '수도 ' + state.wUse + '㎥ (' + CAL_LABEL[state.cal] + ') → ' + won(r.water.total) + '원',
+      '  기본 ' + won(r.water.base) + ' · 상수도 ' + won(r.water.use) + ' · 물이용부담금 ' + won(r.water.fund) + ' · 하수도 ' + won(r.water.sewer),
+      '가스 ' + state.gUse + '㎥ (' + won(r.gas.mj) + 'MJ) → ' + won(r.gas.total) + '원',
+      '  사용 ' + won(r.gas.use) + ' · 기본 ' + won(r.gas.base) + ' · 부가세 ' + won(r.gas.vat),
+      '합계 ' + won(r.total) + '원 · 1인 하루 ' + R(r.perPerson) + 'L',
+      '절약 3가지 실천 시 월 ' + won(r.saveTotal) + '원 절감 예상'
+    ].join('\n');
+  }
+
+  function copyText(t, msg) {
+    var done = function () { toast(msg); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(done).catch(function () { fallback(t, done); });
+    } else fallback(t, done);
+  }
+  function fallback(t, done) {
+    var ta = document.createElement('textarea');
+    ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta); done();
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+
+  /* ---------------------------- 이벤트 ---------------------------- */
+  function bind() {
+    ['wUse', 'gUse', 'people', 'wLast', 'gLast'].forEach(function (id) {
+      document.getElementById(id).addEventListener('input', function () {
+        if (readInputs()) { render(); save(); }
+      });
+    });
+    $('#wCal').addEventListener('change', function () {
+      if (readInputs()) { render(); save(); }
+    });
+    $('#presets').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-preset]');
+      if (!b) return;
+      var p = PRESETS[Number(b.getAttribute('data-preset'))];
+      if (!p) return;
+      $('#wUse').value = p.w; $('#gUse').value = p.g; $('#people').value = p.p;
+      if (readInputs()) { render(); save(); toast(p.label + ' 기준으로 채웠어요'); }
+    });
+    ['rWUse', 'rFund', 'rSewer', 'rMj', 'rGas', 'rGasBase', 'rVat', 'rBase15'].forEach(function (id) {
+      document.getElementById(id).addEventListener('input', function () {
+        var v = Number(this.value);
+        if (!isFinite(v) || v < 0) return;
+        var key = { rWUse: 'wUse', rFund: 'fund', rSewer: 'sewer', rMj: 'mj', rGas: 'gas',
+                    rGasBase: 'gasBase', rVat: 'vat', rBase15: 'base15' }[id];
+        state.rates[key] = v;
+        render(); save();
+      });
+    });
+    $('#rateReset').addEventListener('click', function () {
+      Object.keys(DEF).forEach(function (k) { state.rates[k] = DEF[k]; });
+      render(); save(); toast('요금표를 기본값으로 되돌렸어요');
+    });
+    $('#copyBtn').addEventListener('click', function () {
+      copyText(summary(), '요약을 복사했어요');
+    });
+    $('#clearBtn').addEventListener('click', function () {
+      $('#wUse').value = ''; $('#gUse').value = ''; $('#people').value = '';
+      $('#wLast').value = ''; $('#gLast').value = '';
+      state.wUse = 0; state.gUse = 0; state.people = 3; state.wLast = null; state.gLast = null;
+      render(); save();
+    });
+  }
+
+  window.WaterGas = {
+    state: function () {
+      var r = calcAll();
+      return {
+        input: { wUse: state.wUse, gUse: state.gUse, people: state.people, cal: state.cal,
+                 wLast: state.wLast, gLast: state.gLast },
+        rates: JSON.parse(JSON.stringify(state.rates)),
+        water: r.water, gas: r.gas, total: r.total, perPerson: r.perPerson,
+        marginal: r.marginal, saves: r.saves, saveTotal: r.saveTotal
+      };
+    },
+    calc: function (w, g, cal, rates) {
+      var rt = rates || state.rates;
+      return { water: calcWater(num(w), Number(cal) || 15, rt), gas: calcGas(num(g), rt) };
+    },
+    set: function (o) {
+      if (o && typeof o === 'object') {
+        ['wUse', 'gUse', 'people', 'cal'].forEach(function (k) { if (typeof o[k] === 'number') state[k] = o[k]; });
+        ['wLast', 'gLast'].forEach(function (k) { if (k in o) state[k] = (o[k] === null ? null : num(o[k])); });
+        paintInputs();
+      }
+      render(); save();
+      return window.WaterGas.state();
+    },
+    defs: function () { return { DEF: DEF, CAL: CAL }; },
+    summary: summary
+  };
+
+  fillPresets();
+  load();
+  paintInputs();
+  bind();
+  render();
+})();
+</script>
+</body>
+</html>
