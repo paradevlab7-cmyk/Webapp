@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0a18">
+<title>거울 레이저 퍼즐 — 거울을 돌려 모든 표적에 빛을</title>
+<meta name="description" content="격자 위의 거울을 눌러 방향을 돌려, 발사기에서 나온 빛이 모든 표적에 닿게 만드는 퍼즐. 10단계, 힌트·되돌리기·정답 보기, 최소 이동 기록과 진행 저장을 지원합니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#0b0a18;--panel:#151329;--panel2:#100e20;--line:rgba(255,255,255,.11);
+    --txt:#f1eeff;--dim:#b4add6;--dim2:#8a82b4;
+    --beam:#7dd3fc;--beam2:#38bdf8;--gem:#fbbf24;--mirror:#e9d5ff;--wall:#3b3557;--game:#c084fc;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 4% -14%,rgba(192,132,252,.22),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(56,189,248,.16),transparent 58%),
+      linear-gradient(180deg,#0b0a18,#070612);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1000px;margin:0 auto;padding:26px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .tag{font-size:11.5px;font-weight:800;color:#1a0b2b;background:rgba(192,132,252,.92);border-radius:999px;padding:5px 12px}
+  h1{font-size:clamp(23px,4.6vw,32px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 16px;max-width:740px;word-break:keep-all}
+  .sub b{color:#f0e9ff}
+
+  .layout{display:grid;gap:14px}
+  @media(min-width:900px){.layout{grid-template-columns:minmax(0,1fr) 320px;align-items:start}}
+  .stack{display:grid;gap:14px;min-width:0}
+  .card{background:linear-gradient(180deg,rgba(21,19,41,.97),rgba(12,10,26,.97));
+    border:1px solid var(--line);border-radius:18px;padding:14px;min-width:0;box-shadow:0 26px 60px -48px #000}
+  .card h3{font-size:11.5px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0 0 10px}
+  .card h3 .side{float:right;font-size:10.5px;letter-spacing:0;color:var(--dim2);font-weight:800}
+
+  .status{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:12px}
+  .st{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:7px 9px;min-width:0}
+  .st .k{display:block;font-size:10px;font-weight:800;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .st .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .st .v small{font-size:10px;color:var(--dim2);font-weight:800;margin-left:1px}
+  .st.gem .v{color:#fde68a}
+  .st.mv .v{color:#ddd6fe}
+
+  .boardwrap{position:relative;margin:0 auto;max-width:560px}
+  .board{position:relative;display:grid;width:100%;aspect-ratio:1/1;gap:3px;padding:3px;
+    background:linear-gradient(160deg,#1b1836,#0d0b1d);border:1px solid rgba(192,132,252,.28);
+    border-radius:16px;box-shadow:inset 0 0 60px rgba(56,189,248,.06)}
+  .cell{position:relative;display:grid;place-items:center;padding:0;margin:0;border:0;cursor:default;
+    background:rgba(255,255,255,.035);border-radius:9px;min-width:0;min-height:0;appearance:none;color:inherit;
+    transition:background .15s,box-shadow .15s}
+  .cell.empty{box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
+  .cell.wall{background:repeating-linear-gradient(45deg,#2b2647,#2b2647 6px,#332d54 6px,#332d54 12px);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+  .cell.wall:after{content:"";position:absolute;inset:26%;border-radius:4px;background:rgba(0,0,0,.25)}
+  .cell.mirror{cursor:pointer;background:radial-gradient(circle at 50% 45%,rgba(233,213,255,.16),rgba(255,255,255,.03) 70%);
+    box-shadow:inset 0 0 0 1px rgba(233,213,255,.28)}
+  .cell.mirror:hover{background:radial-gradient(circle at 50% 45%,rgba(233,213,255,.30),rgba(255,255,255,.05) 70%)}
+  .cell.mirror:focus-visible{outline:2px solid #a5f3fc;outline-offset:2px}
+  .cell .bar{position:absolute;left:16%;top:calc(50% - 1.6px);width:68%;height:3.2px;border-radius:9px;
+    background:linear-gradient(90deg,#f5eaff,#d8b4fe);box-shadow:0 0 8px rgba(216,180,254,.55)}
+  .cell.m1 .bar{transform:rotate(45deg)}
+  .cell.m2 .bar{transform:rotate(-45deg)}
+  .cell .pivot{position:absolute;width:5px;height:5px;border-radius:50%;background:#f8f5ff;opacity:.85;box-shadow:0 0 6px #e9d5ff}
+  .cell.target{background:radial-gradient(circle at 50% 50%,rgba(251,191,36,.16),rgba(255,255,255,.03) 72%)}
+  .cell .gem{width:46%;height:46%;border-radius:50%;background:radial-gradient(circle at 36% 32%,#fef3c7,#f59e0b 58%,#b45309);
+    box-shadow:0 0 0 1px rgba(253,230,138,.5),0 0 10px rgba(251,191,36,.35);transition:box-shadow .2s,filter .2s,background .2s}
+  .cell.target.on .gem{background:radial-gradient(circle at 36% 32%,#fffbeb,#fbbf24 56%,#f59e0b);
+    box-shadow:0 0 0 2px rgba(253,230,138,.9),0 0 18px rgba(251,191,36,.95),0 0 34px rgba(251,191,36,.55)}
+  .cell.target.on{background:radial-gradient(circle at 50% 50%,rgba(251,191,36,.32),rgba(255,255,255,.04) 74%)}
+  .beam{position:absolute;pointer-events:none;overflow:visible}
+  .beam polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .beam .glow{stroke:rgba(56,189,248,.28);stroke-width:.22}
+  .beam .core{stroke:#bae6fd;stroke-width:.07;filter:drop-shadow(0 0 3px rgba(125,211,252,.85))}
+  .beam .dot{fill:#e0f2fe}
+
+  .controls{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px;justify-content:center}
+  .btn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);
+    font:inherit;font-size:12.5px;font-weight:800;padding:8px 13px;border-radius:11px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:rgba(192,132,252,.6)}
+  .btn.primary{background:linear-gradient(120deg,#a78bfa,#7c3aed);color:#12081f;border-color:transparent}
+  .btn.ghost{color:var(--dim)}
+  .btn:disabled{opacity:.45;cursor:default}
+
+  .banner{margin-top:12px;border-radius:14px;padding:11px 13px;border:1px solid rgba(52,211,153,.55);
+    background:linear-gradient(120deg,rgba(52,211,153,.2),rgba(56,189,248,.12));display:grid;gap:6px}
+  .banner .bt{font-size:13.5px;font-weight:900;color:#d1fae5}
+  .banner .bs{font-size:11.5px;color:#c7f9e5}
+  .banner .brow{display:flex;gap:7px;flex-wrap:wrap}
+
+  .levels{display:flex;gap:6px;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+  .levels button{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);
+    font:inherit;font-size:12px;font-weight:900;width:36px;height:34px;border-radius:10px;cursor:pointer;
+    font-variant-numeric:tabular-nums;position:relative}
+  .levels button:hover{color:var(--txt);border-color:rgba(192,132,252,.5)}
+  .levels button[aria-current="true"]{background:linear-gradient(120deg,#a78bfa,#7c3aed);color:#160a26;border-color:transparent}
+  .levels button.done:after{content:"";position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:#34d399}
+
+  .rules{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+  .rules li{display:grid;grid-template-columns:auto 1fr;gap:8px;font-size:12px;color:var(--dim);word-break:keep-all}
+  .rules b{color:#f0e9ff}
+  .rules .ic{font-size:13px;line-height:1.5}
+  .hint{font-size:11px;color:var(--dim2);margin:9px 0 0;line-height:1.75;word-break:keep-all}
+  .hint b{color:#e4dcff}
+  .foot{margin-top:22px;font-size:11px;color:var(--dim2);text-align:center;line-height:1.9}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);opacity:0;pointer-events:none;
+    background:#1a1030;color:#f0e9ff;border:1px solid rgba(192,132,252,.5);border-radius:12px;
+    padding:9px 15px;font-size:12.5px;font-weight:800;box-shadow:0 18px 40px -20px #000;transition:.2s;z-index:50}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:420px){
+    .status{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .board{gap:2px;padding:2px}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <span class="tag">🔮 게임·퍼즐</span>
+  </div>
+
+  <h1>거울 레이저 퍼즐</h1>
+  <p class="sub">발사기에서 나온 빛이 <b>모든 표적</b>에 닿도록 거울을 돌리세요. 거울을 누르면 <b>/</b> 와 <b>\</b> 사이로 방향이 바뀌고, 빛은 벽에 막히거나 격자 밖으로 나가면 멈춥니다. 10단계, 최소 이동으로 풀면 기록이 남습니다.</p>
+
+  <div class="layout">
+    <div class="stack">
+      <section class="card">
+        <h3>퍼즐 <span class="side" id="levelName">1단계</span></h3>
+        <div class="status">
+          <div class="st gem"><span class="k">표적</span><span class="v" id="stTargets">0<small>/0</small></span></div>
+          <div class="st mv"><span class="k">이동</span><span class="v" id="stMoves">0</span></div>
+          <div class="st"><span class="k">최고 기록</span><span class="v" id="stBest">–</span></div>
+          <div class="st"><span class="k">크기</span><span class="v" id="stSize">5<small>×5</small></span></div>
+        </div>
+
+        <div class="boardwrap" id="boardwrap">
+          <div class="board" id="board" role="grid" aria-label="레이저 퍼즐 판"></div>
+          <svg class="beam" id="beam" aria-hidden="true"></svg>
+        </div>
+
+        <div class="controls">
+          <button class="btn primary" type="button" id="hintBtn">💡 힌트</button>
+          <button class="btn" type="button" id="undoBtn">↩ 되돌리기</button>
+          <button class="btn ghost" type="button" id="resetBtn">↺ 처음부터</button>
+          <button class="btn ghost" type="button" id="solBtn">정답 보기</button>
+        </div>
+
+        <div class="banner" id="win" hidden>
+          <div class="bt" id="winTitle">완성!</div>
+          <div class="bs" id="winSub"></div>
+          <div class="brow">
+            <button class="btn primary" type="button" id="nextBtn">다음 단계 →</button>
+            <button class="btn ghost" type="button" id="againBtn">다시 풀기</button>
+          </div>
+        </div>
+        <p class="hint" id="tip">거울을 눌러 빛의 길을 만들고, 표적이 모두 켜지면 완성입니다. 키보드로는 <b>방향키</b>로 칸을 옮기고 <b>Enter·Space</b>로 거울을 돌립니다.</p>
+      </section>
+
+      <section class="card">
+        <h3>단계 <span class="side" id="doneSide"></span></h3>
+        <ul class="levels" id="levels"></ul>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h3>규칙</h3>
+        <ul class="rules">
+          <li><span class="ic">🔦</span><span>발사기에서 나온 빛은 <b>직진</b>하고, 거울을 만나면 <b>90도</b>로 꺾입니다.</span></li>
+          <li><span class="ic">🪞</span><span><b>/</b> 거울은 ↗·↙ 방향으로, <b>\</b> 거울은 ↘·↖ 방향으로 빛을 보냅니다.</span></li>
+          <li><span class="ic">🧱</span><span>벽에 닿은 빛은 <b>멈춥니다</b>. 격자 밖으로 나가도 그대로 사라집니다.</span></li>
+          <li><span class="ic">💎</span><span><b>모든 표적</b>이 켜지면 완성입니다. 표적은 빛이 지나가도 계속 빛을 통과시킵니다.</span></li>
+          <li><span class="ic">🏆</span><span>힌트나 정답 보기 없이 <b>최소 이동</b>으로 풀면 최고 기록이 남습니다.</span></li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h3>이 퍼즐에 대해</h3>
+        <p class="hint">모든 판은 <b>정답이 있는 판</b>만 넣었습니다. 거울 12개·표적 4개까지 늘어나는 10단계는 빛의 경로를 먼저 설계해 만들었고, 거울 하나만 잘못 돌려도 표적이 꺼지도록 검증했습니다.<br><br>진행 상황은 이 브라우저에만 저장됩니다. 서버로 보내는 값은 없습니다.</p>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">설치·로그인 없이 동작하는 웹앱 · 외부 라이브러리 0개 · 기록은 내 기기에만 저장됩니다.</p>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var STATE_KEY = 'laser:state:v1';
+  var BEST_KEY = 'laser:best:v1';
+
+  var LEVELS = [{"w":5,"h":5,"mirrors":[{"x":3,"y":2},{"x":0,"y":2}],"walls":[[2,0]],"targets":[[0,3]],"emitters":[{"x":3,"y":5,"d":"U"}],"sol":["2","1"],"start":["1","2"],"par":2},{"w":5,"h":5,"mirrors":[{"x":2,"y":4},{"x":0,"y":4},{"x":0,"y":3}],"walls":[[2,0]],"targets":[[4,3]],"emitters":[{"x":2,"y":5,"d":"U"}],"sol":["2","2","1"],"start":["1","2","2"],"par":2},{"w":6,"h":6,"mirrors":[{"x":0,"y":2},{"x":0,"y":3},{"x":2,"y":3},{"x":2,"y":5}],"walls":[[2,0],[5,0]],"targets":[[0,5],[1,5]],"emitters":[{"x":-1,"y":2,"d":"R"}],"sol":["2","2","2","1"],"start":["1","1","2","2"],"par":3},{"w":6,"h":6,"mirrors":[{"x":5,"y":0},{"x":5,"y":2},{"x":3,"y":2},{"x":3,"y":0},{"x":1,"y":0}],"walls":[[0,5],[4,1]],"targets":[[1,3],[1,5]],"emitters":[{"x":6,"y":0,"d":"L"}],"sol":["1","1","2","2","1"],"start":["2","1","2","1","2"],"par":3},{"w":7,"h":7,"mirrors":[{"x":6,"y":1},{"x":4,"y":1},{"x":4,"y":4},{"x":2,"y":4},{"x":2,"y":6},{"x":1,"y":6}],"walls":[[3,1],[4,5],[6,6]],"targets":[[1,1],[1,5]],"emitters":[{"x":6,"y":-1,"d":"D"}],"sol":["1","1","1","1","1","2"],"start":["1","1","2","2","2","1"],"par":4},{"w":7,"h":7,"mirrors":[{"x":5,"y":4},{"x":5,"y":5},{"x":4,"y":5},{"x":4,"y":6},{"x":6,"y":6},{"x":6,"y":3},{"x":5,"y":3}],"walls":[[3,3],[3,4],[6,2]],"targets":[[5,0],[5,2],[5,6]],"emitters":[{"x":7,"y":4,"d":"L"}],"sol":["1","1","1","2","1","2","2"],"start":["2","1","1","1","2","1","2"],"par":4},{"w":8,"h":8,"mirrors":[{"x":0,"y":4},{"x":0,"y":5},{"x":1,"y":5},{"x":1,"y":7},{"x":7,"y":1},{"x":3,"y":1},{"x":3,"y":3},{"x":6,"y":3}],"walls":[[0,2],[0,7],[1,0],[5,6]],"targets":[[3,7],[4,7],[6,4]],"emitters":[{"x":-1,"y":4,"d":"R"},{"x":7,"y":-1,"d":"D"}],"sol":["2","2","2","2","1","1","2","2"],"start":["1","1","2","2","2","1","1","2"],"par":4},{"w":8,"h":8,"mirrors":[{"x":0,"y":0},{"x":0,"y":1},{"x":3,"y":1},{"x":3,"y":2},{"x":0,"y":5},{"x":3,"y":5},{"x":3,"y":6},{"x":4,"y":6},{"x":4,"y":3}],"walls":[[0,3],[5,4],[7,4],[7,5]],"targets":[[0,2],[2,2],[6,3]],"emitters":[{"x":-1,"y":0,"d":"R"},{"x":0,"y":8,"d":"U"}],"sol":["2","2","2","1","1","2","2","1","1"],"start":["1","2","2","2","1","2","1","2","2"],"par":5},{"w":9,"h":9,"mirrors":[{"x":3,"y":0},{"x":0,"y":0},{"x":0,"y":2},{"x":1,"y":2},{"x":1,"y":3},{"x":7,"y":0},{"x":7,"y":2},{"x":5,"y":2},{"x":5,"y":0},{"x":6,"y":0}],"walls":[[0,4],[0,6],[4,8],[7,7],[8,2]],"targets":[[1,0],[4,3],[6,4]],"emitters":[{"x":3,"y":-1,"d":"D"},{"x":9,"y":0,"d":"L"}],"sol":["1","1","2","2","2","1","1","2","1","2"],"start":["2","2","1","2","2","2","2","2","1","2"],"par":5},{"w":9,"h":9,"mirrors":[{"x":8,"y":7},{"x":8,"y":8},{"x":6,"y":8},{"x":6,"y":5},{"x":4,"y":5},{"x":4,"y":6},{"x":2,"y":1},{"x":4,"y":1},{"x":4,"y":2},{"x":7,"y":2},{"x":7,"y":4},{"x":6,"y":4}],"walls":[[0,5],[1,2],[4,8],[5,8],[8,1],[8,3]],"targets":[[5,6],[6,1],[6,6],[7,3]],"emitters":[{"x":9,"y":7,"d":"L"},{"x":2,"y":-1,"d":"D"}],"sol":["1","1","2","2","1","2","2","2","2","2","1","2"],"start":["2","1","1","1","2","1","2","1","2","2","1","2"],"par":6}];
+
+  var DIRS = { R: [1, 0], L: [-1, 0], U: [0, -1], D: [0, 1] };
+  var MIR = {
+    '1': { R: 'U', U: 'R', L: 'D', D: 'L' },
+    '2': { R: 'D', D: 'R', L: 'U', U: 'L' }
+  };
+  var FLIP = { '1': '2', '2': '1' };
+
+  var $ = function (s) { return document.querySelector(s); };
+  var el = {
+    board: $('#board'), wrap: $('#boardwrap'), beam: $('#beam'),
+    levelName: $('#levelName'), levels: $('#levels'), doneSide: $('#doneSide'),
+    stTargets: $('#stTargets'), stMoves: $('#stMoves'), stBest: $('#stBest'), stSize: $('#stSize'),
+    win: $('#win'), winTitle: $('#winTitle'), winSub: $('#winSub'),
+    next: $('#nextBtn'), again: $('#againBtn'),
+    hint: $('#hintBtn'), undo: $('#undoBtn'), reset: $('#resetBtn'), sol: $('#solBtn'),
+    tip: $('#tip'), toast: $('#toast')
+  };
+
+  var state = {
+    i: 0,
+    orients: [],
+    moves: 0,
+    hint: false,
+    cheat: false,
+    done: {},
+    undo: []
+  };
+
+  function loadStore() {
+    try {
+      var best = JSON.parse(localStorage.getItem(BEST_KEY) || '{}');
+      if (best && typeof best === 'object') state.done = best;
+    } catch (e) { state.done = {}; }
+  }
+  function saveBest() {
+    try { localStorage.setItem(BEST_KEY, JSON.stringify(state.done)); } catch (e) {}
+  }
+
+  function level() { return LEVELS[state.i]; }
+
+  /* ---------------- 빛의 경로 ---------------- */
+  function trace(lv, orients) {
+    var mk = {}, tg = {}, wl = {};
+    lv.mirrors.forEach(function (m, k) { mk[m.x + ',' + m.y] = orients[k]; });
+    lv.targets.forEach(function (t) { tg[t[0] + ',' + t[1]] = true; });
+    lv.walls.forEach(function (w) { wl[w[0] + ',' + w[1]] = true; });
+
+    var lit = {}, used = {}, paths = [];
+    lv.emitters.forEach(function (em) {
+      var d = em.d, x = em.x, y = em.y;
+      var pts = [[x + 0.5, y + 0.5]];
+      var seen = {};
+      for (var step = 0; step < 400; step++) {
+        var key = x + ',' + y + ',' + d;
+        if (seen[key]) break;
+        seen[key] = 1;
+        var dx = DIRS[d][0], dy = DIRS[d][1];
+        var nx = x + dx, ny = y + dy;
+        if (nx < 0 || nx >= lv.w || ny < 0 || ny >= lv.h) {
+          pts.push([x + 0.5 + dx * 0.5, y + 0.5 + dy * 0.5]);
+          break;
+        }
+        x = nx; y = ny;
+        var ck = x + ',' + y;
+        used[ck] = 1;
+        if (wl[ck]) { pts.push([x + 0.5, y + 0.5]); break; }
+        if (mk[ck]) { d = MIR[mk[ck]][d]; pts.push([x + 0.5, y + 0.5]); }
+        if (tg[ck]) lit[ck] = 1;
+      }
+      paths.push(pts);
+    });
+    return { lit: lit, used: used, paths: paths };
+  }
+
+  function litCount(r) { return Object.keys(r.lit).length; }
+  function solved(r, lv) { return litCount(r) === lv.targets.length; }
+
+  /* ---------------- 그리기 ---------------- */
+  function buildCells() {
+    var lv = level();
+    var mk = {}, tg = {}, wl = {};
+    lv.mirrors.forEach(function (m, k) { mk[m.x + ',' + m.y] = k; });
+    lv.targets.forEach(function (t) { tg[t[0] + ',' + t[1]] = true; });
+    lv.walls.forEach(function (w) { wl[w[0] + ',' + w[1]] = true; });
+
+    var html = '';
+    for (var y = 0; y < lv.h; y++) {
+      for (var x = 0; x < lv.w; x++) {
+        var k = x + ',' + y;
+        var cls = 'cell', inner = '', label = (y + 1) + '행 ' + (x + 1) + '열';
+        if (mk[k] != null) {
+          var o = state.orients[mk[k]];
+          cls += ' mirror m' + o;
+          inner = '<span class="bar" aria-hidden="true"></span><span class="pivot" aria-hidden="true"></span>';
+          label += ' 거울 ' + (o === '1' ? '/' : '\\') + ' — 눌러서 회전';
+        } else if (wl[k]) {
+          cls += ' wall';
+          label += ' 벽';
+        } else if (tg[k]) {
+          cls += ' target';
+          inner = '<span class="gem" aria-hidden="true"></span>';
+          label += ' 표적';
+        } else {
+          cls += ' empty';
+        }
+        html += '<button type="button" class="' + cls + '" data-x="' + x + '" data-y="' + y + '"' +
+          (mk[k] != null ? ' data-mi="' + mk[k] + '"' : '') +
+          (tg[k] ? ' data-tg="' + k + '"' : '') +
+          ' aria-label="' + label + '">' + inner + '</button>';
+      }
+    }
+    el.board.innerHTML = html;
+    el.board.style.gridTemplateColumns = 'repeat(' + lv.w + ', minmax(0,1fr))';
+    layout();
+    paint();
+  }
+
+  function layout() {
+    var lv = level();
+    var first = el.board.querySelector('.cell');
+    if (!first) return;
+    var fr = first.getBoundingClientRect();
+    var gr = el.wrap.getBoundingClientRect();
+    var gap = parseFloat(getComputedStyle(el.board).columnGap) || 0;
+    var pitch = (fr.width + gap) || 1;
+    el.beam.style.left = (fr.left - gr.left - gap / 2) + 'px';
+    el.beam.style.top = (fr.top - gr.top - gap / 2) + 'px';
+    el.beam.style.width = (lv.w * pitch) + 'px';
+    el.beam.style.height = (lv.h * pitch) + 'px';
+    el.beam.setAttribute('viewBox', '0 0 ' + lv.w + ' ' + lv.h);
+    el.beam.setAttribute('preserveAspectRatio', 'none');
+  }
+
+  function paint() {
+    var lv = level();
+    var r = trace(lv, state.orients);
+    // 표적 상태
+    Array.prototype.forEach.call(el.board.querySelectorAll('[data-tg]'), function (b) {
+      var k = b.getAttribute('data-tg');
+      b.classList.toggle('on', !!r.lit[k]);
+    });
+    // 빛줄기
+    var g = '';
+    r.paths.forEach(function (pts) {
+      if (pts.length < 2) return;
+      var d = pts.map(function (p) { return p[0].toFixed(3) + ',' + p[1].toFixed(3); }).join(' ');
+      g += '<polyline class="glow" points="' + d + '"></polyline>' +
+        '<polyline class="core" points="' + d + '"></polyline>';
+    });
+    lv.emitters.forEach(function (em) {
+      var cx = em.x + 0.5, cy = em.y + 0.5;
+      var d = DIRS[em.d];
+      if (cx < 0) cx = 0.03; else if (cx > lv.w) cx = lv.w - 0.03;
+      if (cy < 0) cy = 0.03; else if (cy > lv.h) cy = lv.h - 0.03;
+      var px = -d[1], py = d[0];
+      var s = 0.2;
+      var p1 = [cx + d[0] * s, cy + d[1] * s];
+      var p2 = [cx - d[0] * s * .5 + px * s * .8, cy - d[1] * s * .5 + py * s * .8];
+      var p3 = [cx - d[0] * s * .5 - px * s * .8, cy - d[1] * s * .5 - py * s * .8];
+      g += '<polygon points="' + p1.join(',') + ' ' + p2.join(',') + ' ' + p3.join(',') + '" fill="#a5f3fc" opacity=".95"></polygon>';
+    });
+    el.beam.innerHTML = g;
+
+    // 상태 표시
+    el.stTargets.innerHTML = litCount(r) + '<small>/' + lv.targets.length + '</small>';
+    el.stMoves.textContent = state.moves;
+    var best = state.done[state.i];
+    el.stBest.textContent = best ? best + '수' : '–';
+    el.stSize.innerHTML = lv.w + '<small>×' + lv.h + '</small>';
+    el.levelName.textContent = (state.i + 1) + '단계';
+
+    // 단계 칩
+    var chips = LEVELS.map(function (lv2, i) {
+      return '<li><button type="button" data-lv="' + i + '" aria-current="' + (i === state.i) + '"' +
+        (state.done[i] ? ' class="done" title="최고 ' + state.done[i] + '수"' : '') + '>' + (i + 1) + '</button></li>';
+    }).join('');
+    el.levels.innerHTML = chips;
+    var doneN = Object.keys(state.done).length;
+    el.doneSide.textContent = doneN + ' / ' + LEVELS.length + ' 완료';
+
+    // 완성 배너
+    var win = solved(r, lv);
+    if (win) {
+      el.win.hidden = false;
+      var perfect = state.moves === lv.par && !state.hint && !state.cheat;
+      el.winTitle.textContent = perfect ? '완벽해요! 최소 이동으로 완성' : '완성!';
+      var sub = '이동 ' + state.moves + '수 · 최소 ' + lv.par + '수';
+      if (state.hint) sub += ' · 힌트 사용';
+      if (state.cheat) sub += ' · 정답 보기';
+      if (!state.hint && !state.cheat && state.moves === lv.par && !state.done[state.i]) sub += ' · 새 최고 기록';
+      el.winSub.textContent = sub;
+      el.next.hidden = state.i >= LEVELS.length - 1;
+    } else {
+      el.win.hidden = true;
+    }
+    saveState();
+  }
+
+  /* ---------------- 조작 ---------------- */
+  function rotate(index) {
+    var lv = level();
+    if (solved(trace(lv, state.orients), lv)) return;
+    var prev = state.orients[index];
+    state.orients[index] = FLIP[prev];
+    state.moves++;
+    state.undo.push({ mi: index, prev: prev });
+    paint();
+  }
+
+  function checkBest() {
+    var lv = level();
+    var r = trace(lv, state.orients);
+    if (!solved(r, lv)) return;
+    if (state.hint || state.cheat) return;
+    var prev = state.done[state.i];
+    if (!prev || state.moves < prev) {
+      state.done[state.i] = state.moves;
+      saveBest();
+    }
+  }
+
+  function goto(i) {
+    state.i = Math.max(0, Math.min(LEVELS.length - 1, i));
+    state.orients = level().start.slice();
+    state.moves = 0;
+    state.hint = false;
+    state.cheat = false;
+    state.undo = [];
+    buildCells();
+  }
+
+  function undo() {
+    var last = state.undo.pop();
+    if (!last) { toast('되돌릴 이동이 없어요'); return; }
+    state.orients[last.mi] = last.prev;
+    state.moves = Math.max(0, state.moves - 1);
+    paint();
+  }
+
+  function hint() {
+    var lv = level();
+    for (var k = 0; k < lv.mirrors.length; k++) {
+      if (state.orients[k] !== lv.sol[k]) {
+        var prev = state.orients[k];
+        state.orients[k] = lv.sol[k];
+        state.moves++;
+        state.hint = true;
+        state.undo.push({ mi: k, prev: prev });
+        paint();
+        toast('거울 하나를 제자리로 돌렸어요');
+        return;
+      }
+    }
+    toast('거울은 이미 정답 배치예요');
+  }
+
+  function showSolution() {
+    var lv = level();
+    state.orients = lv.sol.slice();
+    state.cheat = true;
+    paint();
+    toast('정답 배치를 보여 줬어요 · 기록에는 남지 않아요');
+  }
+
+  /* ---------------- 저장 ---------------- */
+  function saveState() {
+    try {
+      localStorage.setItem(STATE_KEY, JSON.stringify({ i: state.i, orients: state.orients, moves: state.moves,
+        hint: state.hint, cheat: state.cheat }));
+    } catch (e) {}
+  }
+  function loadState() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(STATE_KEY) || 'null'); } catch (e) {}
+    if (!raw || typeof raw !== 'object' || !LEVELS[raw.i]) return false;
+    state.i = raw.i;
+    state.orients = Array.isArray(raw.orients) && raw.orients.length === LEVELS[raw.i].mirrors.length
+      ? raw.orients.map(function (o) { return o === '2' ? '2' : '1'; })
+      : LEVELS[raw.i].start.slice();
+    state.moves = Number(raw.moves) || 0;
+    state.hint = !!raw.hint;
+    state.cheat = !!raw.cheat;
+    return true;
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = el.toast;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+
+  /* ---------------- 이벤트 ---------------- */
+  el.board.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-mi]');
+    if (!b) return;
+    rotate(Number(b.getAttribute('data-mi')));
+    checkBest();
+    paint();
+  });
+
+  el.board.addEventListener('keydown', function (e) {
+    var b = e.target.closest('.cell');
+    if (!b) return;
+    var lv = level();
+    var x = Number(b.getAttribute('data-x')), y = Number(b.getAttribute('data-y'));
+    var moved = false;
+    if (e.key === 'ArrowRight') { x = Math.min(lv.w - 1, x + 1); moved = true; }
+    else if (e.key === 'ArrowLeft') { x = Math.max(0, x - 1); moved = true; }
+    else if (e.key === 'ArrowDown') { y = Math.min(lv.h - 1, y + 1); moved = true; }
+    else if (e.key === 'ArrowUp') { y = Math.max(0, y - 1); moved = true; }
+    if (!moved) return;
+    e.preventDefault();
+    var nb = el.board.querySelector('[data-x="' + x + '"][data-y="' + y + '"]');
+    if (nb) nb.focus();
+  });
+
+  el.levels.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-lv]');
+    if (!b) return;
+    var i = Number(b.getAttribute('data-lv'));
+    var lv = LEVELS[i];
+    if (i !== state.i) {
+      goto(i);
+      toast((i + 1) + '단계 · ' + lv.w + '×' + lv.h);
+    }
+  });
+
+  el.next.addEventListener('click', function () { goto(state.i + 1); });
+  el.again.addEventListener('click', function () {
+    var i = state.i;
+    goto(i);
+    toast('같은 단계를 다시 시작합니다');
+  });
+  el.hint.addEventListener('click', hint);
+  el.undo.addEventListener('click', undo);
+  el.reset.addEventListener('click', function () {
+    state.orients = level().start.slice();
+    state.moves = 0;
+    state.hint = false;
+    state.cheat = false;
+    state.undo = [];
+    buildCells();
+    toast('처음 배치로 되돌렸어요');
+  });
+  el.sol.addEventListener('click', showSolution);
+
+  window.addEventListener('resize', function () { layout(); });
+
+  /* ---------------- 외부 검증용 API ---------------- */
+  window.LaserMirror = {
+    levels: function () {
+      return LEVELS.map(function (lv) { return { w: lv.w, h: lv.h, mirrors: lv.mirrors.length, walls: lv.walls.length,
+        targets: lv.targets.length, emitters: lv.emitters.length, par: lv.par, start: lv.start.slice(), sol: lv.sol.slice() }; });
+    },
+    state: function () {
+      var lv = level();
+      var r = trace(lv, state.orients);
+      return { i: state.i, orients: state.orients.slice(), moves: state.moves, hint: state.hint, cheat: state.cheat,
+        lit: Object.keys(r.lit).length, targets: lv.targets.length,
+        solved: solved(r, lv), best: state.done[state.i] || null, done: JSON.parse(JSON.stringify(state.done)) };
+    },
+    trace: function (i, orients) {
+      var r = trace(LEVELS[i], orients);
+      return { lit: Object.keys(r.lit), used: Object.keys(r.used), paths: r.paths };
+    },
+    level: function (i) { return LEVELS[i]; },
+    go: function (i) { goto(i); return window.LaserMirror.state(); },
+    rotate: function (k) { rotate(k); checkBest(); paint(); return window.LaserMirror.state(); },
+    apply: function (i, orients) {
+      goto(i);
+      state.orients = orients.slice();
+      paint(); checkBest(); paint();
+      return window.LaserMirror.state();
+    },
+    hint: hint, undo: undo, solution: showSolution
+  };
+
+  loadStore();
+  if (!loadState()) {
+    state.orients = level().start.slice();
+  }
+  buildCells();
+  paint();
+  checkBest();
+  paint();
+})();
+</script>
+</body>
+</html>

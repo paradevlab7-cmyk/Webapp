@@ -463,6 +463,50 @@
       '</article>';
   }
 
+  /* ------------------------------ 그룹 전체 즐겨찾기 (2026-12-10 개선) ------------------------------
+     날짜 그룹 헤더 옆 버튼으로 그날 만든 앱을 한 번에 즐겨찾기에 넣거나 뺀다.
+     버튼에는 그날 앱 중 즐겨찾기한 개수(2/3)가 표시되고, 모두 즐겨찾기면 노란 별로 바뀐다. */
+  function dayFavHtml(d, arr) {
+    var n = arr.filter(function (a) { return isFav(a.slug); }).length;
+    var all = arr.length > 0 && n === arr.length;
+    return '<button class="dg-fav' + (all ? ' all' : '') + '" type="button" data-dayfav="' + esc(d) + '"' +
+      ' aria-pressed="' + (all ? 'true' : 'false') + '"' +
+      ' title="' + esc(fmtDate(d)) + ' 앱 ' + arr.length + '개를 한 번에 즐겨찾기' +
+      (all ? ' 해제' : '') + '">★ <span class="dg-fav-n">' + n + '/' + arr.length + '</span></button>';
+  }
+
+  function toggleDayFav(d) {
+    var arr = state.apps.filter(function (a) { return a.date === d; });
+    if (!arr.length) return;
+    var n = arr.filter(function (a) { return isFav(a.slug); }).length;
+    var all = n === arr.length;
+    if (all) {
+      state.favs = state.favs.filter(function (s) {
+        return !arr.some(function (a) { return a.slug === s; });
+      });
+    } else {
+      arr.forEach(function (a) { if (!isFav(a.slug)) state.favs.push(a.slug); });
+    }
+    saveFavs();
+    render();
+    toast(all ? fmtDate(d) + ' 앱 ' + arr.length + '개의 즐겨찾기를 뺐어요'
+              : arr.length + '개를 즐겨찾기에 추가했어요');
+  }
+
+  /** 개별 카드 즐겨찾기가 바뀌었을 때 그룹 버튼의 개수만 다시 칠한다. */
+  function paintDayFav() {
+    Array.prototype.forEach.call(el.grid.querySelectorAll('[data-dayfav]'), function (b) {
+      var d = b.getAttribute('data-dayfav');
+      var arr = state.apps.filter(function (a) { return a.date === d; });
+      var n = arr.filter(function (a) { return isFav(a.slug); }).length;
+      var all = arr.length > 0 && n === arr.length;
+      b.classList.toggle('all', all);
+      b.setAttribute('aria-pressed', all ? 'true' : 'false');
+      var sp = b.querySelector('.dg-fav-n');
+      if (sp) sp.textContent = n + '/' + arr.length;
+    });
+  }
+
   /** 날짜별 그룹 보기: 같은 날 만든 앱을 한 묶음으로 보여 준다. */
   function groupHtml(list, toks) {
     var order = [], byDate = {};
@@ -496,6 +540,7 @@
       var gid = 'dgc-' + d.replace(/[^0-9]/g, '');
       return '<section class="daygroup' + (folded ? ' folded' : '') + (d === state.latest ? ' is-latest' : '') +
         '" data-date="' + esc(d) + '" style="--dg-tint:' + tint + '" aria-label="' + fmtDate(d) + ' · ' + arr.length + '개">' +
+        '<div class="daygroup-top">' +
         '<button class="daygroup-head" type="button" data-day="' + esc(d) + '"' +
           ' aria-expanded="' + (folded ? 'false' : 'true') + '" aria-controls="' + gid + '"' +
           ' title="' + fmtDate(d) + ' 그룹 접기/펼치기">' +
@@ -506,6 +551,8 @@
           '<span class="dg-cats">' + catChips + '</span>' +
           '<span class="dg-n">' + arr.length + '개</span>' +
         '</button>' +
+        dayFavHtml(d, arr) +
+        '</div>' +
         '<div class="daygroup-cards" id="' + gid + '"' + (folded ? ' hidden' : '') + '>' +
           arr.map(function (a) { return cardHtml(a, list.indexOf(a), toks); }).join('') +
         '</div>' +
@@ -589,6 +636,7 @@
     el.grid.innerHTML = state.group
       ? groupHtml(list, toks)
       : list.map(function (a, i) { return cardHtml(a, i, toks); }).join('');
+    paintDayFav();
     renderLegend(list);
 
     // 모달이 열린 앱이 필터에서 사라졌다면 닫는다
@@ -930,6 +978,7 @@
     el.favCount.textContent = state.favs.filter(function (s) {
       return state.apps.some(function (a) { return a.slug === s; });
     }).length;
+    paintDayFav();
     toast(on ? '즐겨찾기에 추가했어요' : '즐겨찾기에서 뺐어요');
   }
 
@@ -1044,6 +1093,12 @@
   });
 
   el.grid.addEventListener('click', function (e) {
+    var dayFav = e.target.closest('[data-dayfav]');
+    if (dayFav) {
+      e.preventDefault();
+      toggleDayFav(dayFav.getAttribute('data-dayfav'));
+      return;
+    }
     var head = e.target.closest('.daygroup-head');
     if (head) {
       e.preventDefault();

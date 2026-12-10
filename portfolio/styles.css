@@ -501,26 +501,44 @@ html[data-theme="light"] .icon-btn .ico-moon{opacity:0;transform:rotate(60deg) s
 .grid.grouped{display:block}
 .daygroup{margin:0 0 30px}
 .daygroup:last-child{margin-bottom:0}
-.daygroup-head{
-  display:flex;align-items:center;gap:9px;flex-wrap:wrap;position:relative;
+/* 그룹 헤더 줄: 접기 버튼 + 그날 전체 즐겨찾기 버튼 (2026-12-10 개선) */
+.daygroup-top{
+  display:flex;align-items:center;gap:8px;position:relative;
   margin:0 0 12px;padding:0 2px 9px 10px;
-  width:100%;text-align:left;font:inherit;color:inherit;
-  background:none;border:0;border-bottom:1px solid var(--line);
-  cursor:pointer;border-radius:8px 8px 0 0;
+  border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;
 }
 /* 그날의 대표 분류 색 — 헤더 왼쪽 막대 (2026-12-03 개선) */
-.daygroup-head:before{
+.daygroup-top:before{
   content:"";position:absolute;left:0;top:3px;bottom:9px;width:3px;border-radius:2px;
   background:var(--dg-tint,var(--accent));opacity:.85;
 }
-.daygroup-head[aria-expanded="false"]:before{opacity:.45}
+.daygroup.folded .daygroup-top{margin-bottom:0;border-bottom-color:transparent}
+.daygroup.folded .daygroup-top:before{opacity:.45}
 /* 최신 날짜 그룹은 옅은 틴트로 한 번 더 강조 */
-.daygroup.is-latest .daygroup-head{
+.daygroup.is-latest .daygroup-top{
   background:linear-gradient(90deg,color-mix(in srgb,var(--dg-tint,var(--accent)) 12%,transparent),transparent 72%);
 }
-.daygroup-head:hover{border-bottom-color:var(--line-2,#333)}
-.daygroup-head:hover .dg-date{color:var(--accent,#5ee9a6)}
+.daygroup-top:hover .dg-date{color:var(--accent,#5ee9a6)}
+.daygroup-head{
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;position:relative;
+  flex:1 1 auto;min-width:0;width:auto;
+  margin:0;padding:0;text-align:left;font:inherit;color:inherit;
+  background:none;border:0;cursor:pointer;border-radius:8px;
+}
 .daygroup-head:focus-visible{outline:2px solid var(--accent,#5ee9a6);outline-offset:2px}
+/* 그날 앱 전체 즐겨찾기 버튼 */
+.dg-fav{
+  appearance:none;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;
+  padding:3px 9px;border-radius:999px;cursor:pointer;line-height:1.6;
+  font:inherit;font-size:10.5px;font-weight:900;font-variant-numeric:tabular-nums;
+  color:var(--dim-2);background:rgba(255,255,255,.04);border:1px solid var(--line);
+}
+.dg-fav:hover{color:var(--txt,#eee);border-color:rgba(255,255,255,.3)}
+.dg-fav:focus-visible{outline:2px solid var(--accent,#5ee9a6);outline-offset:2px}
+.dg-fav.all{
+  color:#191203;border-color:transparent;
+  background:linear-gradient(120deg,#fbbf24,#f59e0b);
+}
 .dg-chev{
   display:inline-grid;place-items:center;flex:0 0 auto;
   width:17px;height:17px;margin-left:-2px;border-radius:6px;
@@ -530,7 +548,6 @@ html[data-theme="light"] .icon-btn .ico-moon{opacity:0;transform:rotate(60deg) s
   transition:transform .18s ease;
 }
 .daygroup-head[aria-expanded="false"] .dg-chev{transform:rotate(-90deg)}
-.daygroup-head[aria-expanded="false"]{margin-bottom:0;border-bottom-color:transparent}
 .daygroup.folded .daygroup-cards{display:none}
 .dg-date{transition:color .15s}
 .dg-date{font-size:14.5px;font-weight:800;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
