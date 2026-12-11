@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0f16">
+<title>주차 요금 계산기 — 입차·출차 시각으로 미리 계산</title>
+<meta name="description" content="입차·출차 시각과 무료 시간·기본 요금·추가 단위·1일 최대 요금을 넣으면 주차 요금을 항목별 명세로 계산합니다. 경차·장애인 할인, 시간대별 누적 요금, 10분 일찍 나올 때 절약액까지 한 화면에서 확인하세요.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#0a0f16;--panel:#111a24;--panel2:#0b131b;--line:rgba(255,255,255,.10);
+    --txt:#eaf2fa;--dim:#9db0c3;--dim2:#71869b;
+    --amber:#fbbf24;--sky:#38bdf8;--mint:#34d399;--rose:#fb7185;--violet:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(920px 520px at 0% -12%,rgba(251,191,36,.17),transparent 62%),
+      radial-gradient(760px 480px at 100% 0%,rgba(56,189,248,.15),transparent 58%),
+      linear-gradient(180deg,#0a0f16,#060a0f);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1060px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .topline .right{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:11.5px;font-weight:800;color:#1c1403;background:rgba(251,191,36,.92);border-radius:999px;padding:5px 12px}
+  h1{font-size:clamp(23px,4.6vw,32px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 16px;max-width:760px;word-break:keep-all}
+  .sub b{color:#fff4d6}
+
+  .hero{background:linear-gradient(125deg,rgba(251,191,36,.20),rgba(56,189,248,.12));
+    border:1px solid rgba(251,191,36,.34);border-radius:22px;padding:16px 18px;margin-bottom:14px}
+  .hero .k{font-size:11px;font-weight:900;letter-spacing:.12em;color:#ffe9ab}
+  .hero .big{font-size:clamp(34px,9.4vw,54px);font-weight:900;letter-spacing:-2px;
+    font-variant-numeric:tabular-nums;line-height:1.04;margin-top:2px;word-break:break-all}
+  .hero .big small{font-size:15px;font-weight:800;color:var(--dim);letter-spacing:0;margin-left:5px}
+  .hero .meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--dim);margin-top:6px}
+  .hero .meta b{color:#fff8e6;font-variant-numeric:tabular-nums}
+  .hero .split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+  .hpill{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:13px;padding:8px 10px;min-width:0}
+  .hpill .k2{display:block;font-size:10.5px;font-weight:800;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hpill .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hpill .v small{font-size:10px;font-weight:800;color:var(--dim2);margin-left:1px}
+  .hero .warn{margin:10px 0 0;font-size:12px;font-weight:800;color:#ffd7dd;
+    background:rgba(251,113,133,.14);border:1px solid rgba(251,113,133,.4);border-radius:11px;padding:7px 10px}
+
+  .layout{display:grid;gap:14px;min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);align-items:start}}
+  .stack{display:grid;gap:14px;min-width:0}
+  .card{background:linear-gradient(180deg,rgba(17,26,36,.97),rgba(9,15,21,.97));
+    border:1px solid var(--line);border-radius:18px;padding:15px;min-width:0;box-shadow:0 26px 60px -48px #000}
+  .card h2{font-size:11.5px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0 0 10px}
+  .card h2 .side{float:right;font-size:10.5px;letter-spacing:0;color:var(--dim2);font-weight:800}
+
+  .row{display:grid;gap:9px}
+  @media(min-width:520px){.row.two{grid-template-columns:1fr 1fr}}
+  label.f{display:grid;grid-template-columns:auto 1fr;gap:3px 6px;align-items:center;
+    font-size:11px;font-weight:800;color:var(--dim);min-width:0}
+  label.f input,label.f select{grid-column:1/-1}
+  label.f .unit{grid-column:2;grid-row:1;justify-self:start;color:var(--dim2);font-weight:800;margin-left:2px;min-width:0;word-break:keep-all}
+  input[type=datetime-local],input[type=number],select{
+    background:#060c12;color:var(--txt);border:1px solid var(--line);border-radius:10px;
+    padding:9px 10px;font:inherit;font-size:14px;outline:none;width:100%;min-width:0;
+    font-variant-numeric:tabular-nums;transition:border-color .15s,box-shadow .15s}
+  input:focus,select:focus{border-color:rgba(251,191,36,.7);box-shadow:0 0 0 3px rgba(251,191,36,.15)}
+  input.bad{border-color:rgba(251,113,133,.9)}
+  select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dim2) 50%),linear-gradient(135deg,var(--dim2) 50%,transparent 50%);
+    background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+  .quick{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 0;padding:0;list-style:none}
+  .quick button{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);
+    font:inherit;font-size:11.5px;font-weight:800;padding:5px 10px;border-radius:999px;cursor:pointer}
+  .quick button:hover{color:var(--txt);border-color:rgba(251,191,36,.55);background:rgba(251,191,36,.10)}
+  .quick button:active{transform:translateY(1px)}
+  .hint{font-size:11px;color:var(--dim2);margin:9px 0 0;line-height:1.7;word-break:keep-all}
+  .hint b{color:#e8f3ff}
+  .err{font-size:11.5px;font-weight:800;color:#fecdd3;margin:8px 0 0}
+
+  details.fees{margin-top:12px;border-top:1px dashed rgba(255,255,255,.12);padding-top:10px}
+  details.fees summary{cursor:pointer;font-size:11.5px;font-weight:900;color:var(--amber);letter-spacing:.02em}
+  details.fees summary::marker{color:var(--dim2)}
+  details.fees .row{margin-top:9px}
+
+  ol.spec{margin:0;padding:0;list-style:none;display:grid;gap:0}
+  ol.spec li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:baseline;
+    padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.06);font-size:12.5px;min-width:0}
+  ol.spec li:last-child{border-bottom:0}
+  ol.spec .lk{color:var(--dim);min-width:0;word-break:keep-all}
+  ol.spec .lk em{font-style:normal;color:var(--dim2);font-size:11px;margin-left:4px;font-weight:700}
+  ol.spec .lv{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+  ol.spec .lv.cut{color:#a7f3d0}
+  ol.spec .lv.plus{color:#fde68a}
+  ol.spec li.sum{border-top:1px solid rgba(251,191,36,.35);border-bottom:0;margin-top:2px;padding-top:9px}
+  ol.spec li.sum .lk{color:#ffe9ab;font-weight:900}
+  ol.spec li.sum .lv{font-size:17px;color:#fff8e6}
+  ol.spec li.zero .lv{color:var(--mint)}
+
+  .bars{display:grid;gap:8px;margin-top:2px}
+  .barrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:11.5px}
+  .barrow .bl{color:var(--dim);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .barrow .bb{height:9px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;min-width:0}
+  .barrow .bb i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#fbbf24,#f59e0b);transition:width .3s}
+  .barrow.now .bl{color:var(--amber)}
+  .barrow.now .bb i{background:linear-gradient(90deg,#38bdf8,#0ea5e9)}
+  .barrow .bv{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;color:#dce9f7}
+  .barrow.now .bv{color:#bfe9ff}
+
+  .tip{font-size:12px;color:#d7e6f5;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.28);
+    border-radius:12px;padding:9px 11px;line-height:1.7;word-break:keep-all;margin:10px 0 0}
+  .tip b{color:#bae6fd;font-variant-numeric:tabular-nums}
+  .tip.warm{background:rgba(251,191,36,.10);border-color:rgba(251,191,36,.30)}
+  .tip.warm b{color:#fde68a}
+
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .btn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);
+    font:inherit;font-size:12.5px;font-weight:800;padding:9px 14px;border-radius:11px;cursor:pointer}
+  .btn:hover{border-color:rgba(251,191,36,.55);background:rgba(251,191,36,.10)}
+  .btn.primary{background:linear-gradient(120deg,#fbbf24,#f59e0b);color:#231703;border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .foot{margin-top:22px;font-size:11.5px;color:var(--dim2);line-height:1.8;text-align:center;word-break:keep-all}
+  .foot code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);opacity:0;pointer-events:none;
+    background:#0d1620;border:1px solid rgba(251,191,36,.45);color:#ffeec2;font-size:12.5px;font-weight:800;
+    padding:10px 16px;border-radius:12px;box-shadow:0 20px 40px -20px #000;transition:opacity .2s,transform .2s;z-index:40;
+    max-width:calc(100vw - 28px);text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘 만든 앱</a>
+    <div class="right">
+      <span class="tag">주차 요금</span>
+      <a class="back" href="../../../portfolio/">포트폴리오</a>
+    </div>
+  </div>
+
+  <h1>주차 요금 계산기</h1>
+  <p class="sub">입차·출차 시각과 주차장 규칙(무료 시간·기본 요금·추가 단위·1일 최대)만 넣으면 <b>얼마 나올지 미리</b> 알 수 있습니다. 10분 일찍 나오면 얼마 아끼는지도 함께 계산합니다.</p>
+
+  <section class="hero" aria-live="polite">
+    <div class="k">예상 주차 요금</div>
+    <div class="big" id="totalTxt">—<small>원</small></div>
+    <div class="meta" id="heroMeta"></div>
+    <p class="warn" id="heroWarn" hidden></p>
+    <div class="split">
+      <div class="hpill"><span class="k2">주차 시간</span><span class="v" id="pParked">—</span></div>
+      <div class="hpill"><span class="k2">과금 시간</span><span class="v" id="pBill">—</span></div>
+      <div class="hpill"><span class="k2">1시간당</span><span class="v" id="pPerHour">—</span></div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div class="stack">
+      <section class="card">
+        <h2>주차 시간 <span class="side" id="nowClock"></span></h2>
+        <div class="row two">
+          <label class="f">입차 시각<input type="datetime-local" id="inAt" step="60"></label>
+          <label class="f">출차 시각<input type="datetime-local" id="outAt" step="60"></label>
+        </div>
+        <ul class="quick">
+          <li><button type="button" data-shift="-60">출차 1시간 앞으로</button></li>
+          <li><button type="button" data-shift="-10">10분 앞으로</button></li>
+          <li><button type="button" data-shift="10">10분 뒤로</button></li>
+          <li><button type="button" data-shift="60">1시간 뒤로</button></li>
+          <li><button type="button" id="nowBtn">지금 출차</button></li>
+        </ul>
+        <p class="err" id="timeErr" hidden></p>
+
+        <h2 style="margin-top:16px">주차장 규칙</h2>
+        <label class="f" style="margin-bottom:8px">프리셋<select id="preset"></select></label>
+        <div class="row two">
+          <label class="f">무료 시간<span class="unit">분</span><input type="number" id="freeMin" min="0" max="1440" step="5" inputmode="numeric"></label>
+          <label class="f">기본 시간<span class="unit">분</span><input type="number" id="baseMin" min="1" max="1440" step="10" inputmode="numeric"></label>
+          <label class="f">기본 요금<span class="unit">원</span><input type="number" id="baseFee" min="0" step="100" inputmode="numeric"></label>
+          <label class="f">추가 단위<span class="unit">분</span><input type="number" id="unitMin" min="1" max="1440" step="5" inputmode="numeric"></label>
+          <label class="f">추가 요금<span class="unit">원</span><input type="number" id="unitFee" min="0" step="100" inputmode="numeric"></label>
+          <label class="f">1일 최대 요금<span class="unit">원 · 0이면 없음</span><input type="number" id="dayMax" min="0" step="1000" inputmode="numeric"></label>
+        </div>
+        <div class="row" style="margin-top:9px">
+          <label class="f">할인<select id="discount">
+            <option value="0">없음</option>
+            <option value="50">경차·장애인 50%</option>
+            <option value="30">제휴 30%</option>
+            <option value="10">제휴 10%</option>
+          </select></label>
+        </div>
+        <p class="hint">추가 요금은 <b>기본 시간을 넘긴 뒤</b> 추가 단위마다 <b>올림</b>해서 붙습니다. 1일 최대 요금은 24시간마다 한 번씩 적용됩니다.</p>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h2>요금 명세 <span class="side" id="specSide"></span></h2>
+        <ol class="spec" id="spec"></ol>
+        <p class="tip" id="earlyTip" hidden></p>
+        <p class="tip warm" id="capTip" hidden></p>
+        <div class="btnrow">
+          <button class="btn primary" type="button" id="copyBtn">요약 복사</button>
+          <button class="btn" type="button" id="resetBtn">처음 값으로</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>같은 주차장에서 이만큼 주차하면</h2>
+        <div class="bars" id="bars"></div>
+        <p class="hint">지금 주차 시간과 가장 가까운 줄을 파란색으로 표시합니다.</p>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">
+    순수 HTML/CSS/JS 단일 파일 · 외부 라이브러리·웹폰트 0개 · 입력 값은 이 브라우저(<code>localStorage</code>)에만 저장됩니다.<br>
+    실제 주차장 요금표와 다를 수 있으니 정산 전에 안내문을 확인하세요.
+  </p>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'parkingFee:v1';
+  var $ = function (id) { return document.getElementById(id); };
+
+  var PRESETS = [
+    { id: 'dept', name: '백화점·대형마트', freeMin: 30, baseMin: 60, baseFee: 2000, unitMin: 10, unitFee: 500, dayMax: 30000 },
+    { id: 'public', name: '공영주차장', freeMin: 0, baseMin: 30, baseFee: 1000, unitMin: 15, unitFee: 500, dayMax: 12000 },
+    { id: 'hospital', name: '병원', freeMin: 60, baseMin: 60, baseFee: 1500, unitMin: 10, unitFee: 300, dayMax: 15000 },
+    { id: 'airport', name: '공항·장기 주차', freeMin: 0, baseMin: 30, baseFee: 1000, unitMin: 30, unitFee: 1000, dayMax: 9000 },
+    { id: 'custom', name: '직접 입력', freeMin: 30, baseMin: 60, baseFee: 3000, unitMin: 10, unitFee: 500, dayMax: 24000 }
+  ];
+  var FIELDS = ['freeMin', 'baseMin', 'baseFee', 'unitMin', 'unitFee', 'dayMax'];
+
+  var state = {
+    inAt: '', outAt: '', preset: 'dept', discount: 0,
+    freeMin: 30, baseMin: 60, baseFee: 2000, unitMin: 10, unitFee: 500, dayMax: 30000
+  };
+
+  /* ---------------- 시각 도우미 ---------------- */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function toInput(d) {
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+      'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function parse(s) {
+    if (!s) return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s);
+    if (!m) return null;
+    var d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], 0, 0);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function nowMinute() {
+    var d = new Date();
+    d.setSeconds(0, 0);
+    return d;
+  }
+  function fmtHM(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function fmtDate(d) { return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
+
+  /* ---------------- 참조 계산 (외부 검증용과 동일 규칙) ---------------- */
+  function computeFit(input) {
+    var inAt = parse(input.inAt), outAt = parse(input.outAt);
+    var res = {
+      ok: true, minutes: 0, freeMin: 0, billable: 0, baseFee: 0, extraUnits: 0,
+      extraFee: 0, subtotal: 0, capApplied: 0, capSave: 0, discountRate: 0,
+      discountAmt: 0, total: 0, capDays: 0, error: ''
+    };
+    if (!inAt || !outAt) { res.ok = false; res.error = '입차·출차 시각을 모두 넣어 주세요.'; return res; }
+    var minutes = Math.floor((outAt.getTime() - inAt.getTime()) / 60000);
+    if (minutes <= 0) { res.ok = false; res.error = '출차 시각이 입차 시각보다 늦어야 합니다.'; return res; }
+
+    var free = Math.max(0, Math.round(Number(input.freeMin) || 0));
+    var baseMin = Math.max(1, Math.round(Number(input.baseMin) || 1));
+    var baseFee = Math.max(0, Math.round(Number(input.baseFee) || 0));
+    var unitMin = Math.max(1, Math.round(Number(input.unitMin) || 1));
+    var unitFee = Math.max(0, Math.round(Number(input.unitFee) || 0));
+    var dayMax = Math.max(0, Math.round(Number(input.dayMax) || 0));
+    var rate = Math.max(0, Math.min(100, Math.round(Number(input.discount) || 0)));
+
+    var billable = Math.max(0, minutes - free);
+    var fee = 0, extraUnits = 0, extraFee = 0;
+    if (billable > 0) {
+      fee = baseFee;
+      if (billable > baseMin) {
+        extraUnits = Math.ceil((billable - baseMin) / unitMin);
+        extraFee = extraUnits * unitFee;
+        fee += extraFee;
+      }
+    }
+    var capDays = 0, cap = 0, capSave = 0;
+    if (dayMax > 0 && fee > 0) {
+      capDays = Math.ceil(minutes / 1440);
+      cap = dayMax * capDays;
+      if (fee > cap) { capSave = fee - cap; fee = cap; }
+    }
+    var discountAmt = Math.round(fee * rate / 100);
+
+    res.minutes = minutes;
+    res.freeMin = Math.min(free, minutes);
+    res.billable = billable;
+    res.baseFee = billable > 0 ? baseFee : 0;
+    res.extraUnits = extraUnits;
+    res.extraFee = extraFee;
+    res.subtotal = res.baseFee + extraFee;
+    res.capDays = capDays;
+    res.capApplied = capSave > 0 ? cap : 0;
+    res.capSave = capSave;
+    res.discountRate = rate;
+    res.discountAmt = discountAmt;
+    res.total = Math.max(0, fee - discountAmt);
+    return res;
+  }
+
+  function fmtDuration(min) {
+    min = Math.max(0, Math.round(min));
+    var d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
+    var out = '';
+    if (d) out += d + '일 ';
+    if (h) out += h + '시간 ';
+    if (m || (!d && !h)) out += m + '분';
+    return out.trim();
+  }
+  function won(n) { return (Math.round(n)).toLocaleString('ko-KR'); }
+  function wonUnit(n) { return won(n) + '원'; }
+
+  /* ---------------- 저장 ---------------- */
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function load() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { raw = null; }
+    if (raw && typeof raw === 'object') {
+      if (typeof raw.inAt === 'string') state.inAt = raw.inAt;
+      if (typeof raw.outAt === 'string') state.outAt = raw.outAt;
+      if (typeof raw.preset === 'string' && PRESETS.some(function (p) { return p.id === raw.preset; })) state.preset = raw.preset;
+      state.discount = Math.max(0, Math.min(100, Number(raw.discount) || 0));
+      FIELDS.forEach(function (k) {
+        if (raw[k] != null && isFinite(Number(raw[k]))) state[k] = Number(raw[k]);
+      });
+    }
+  }
+
+  function defaults() {
+    var t = nowMinute();
+    var start = new Date(t.getTime() - 150 * 60000);
+    var end = new Date(t.getTime() + 30 * 60000);
+    start.setSeconds(0, 0); end.setSeconds(0, 0);
+    state.inAt = toInput(start);
+    state.outAt = toInput(end);
+    state.preset = 'dept';
+    applyPreset('dept', false);
+    state.discount = 0;
+  }
+
+  function applyPreset(id, notify) {
+    var p = null;
+    for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) p = PRESETS[i];
+    if (!p) return;
+    state.preset = id;
+    FIELDS.forEach(function (k) { state[k] = p[k]; });
+    if (notify) { paintFields(); }
+  }
+
+  /* ---------------- 화면 ---------------- */
+  function paintFields() {
+    $('inAt').value = state.inAt || '';
+    $('outAt').value = state.outAt || '';
+    $('preset').value = state.preset;
+    $('discount').value = String(state.discount);
+    FIELDS.forEach(function (k) {
+      if (document.activeElement !== $(k)) $(k).value = String(state[k]);
+    });
+    $('inAt').classList.remove('bad');
+    $('outAt').classList.remove('bad');
+  }
+
+  function paintClock() {
+    $('nowClock').textContent = '지금 ' + fmtHM(nowMinute());
+  }
+
+  function render() {
+    var r = computeFit(state);
+    var errEl = $('timeErr');
+    if (!r.ok) {
+      errEl.hidden = false; errEl.textContent = r.error;
+      $('inAt').classList.toggle('bad', !parse(state.inAt));
+      $('outAt').classList.toggle('bad', !parse(state.outAt));
+      $('totalTxt').innerHTML = '—<small>원</small>';
+      $('heroMeta').textContent = '';
+      $('pParked').textContent = '—'; $('pBill').textContent = '—'; $('pPerHour').textContent = '—';
+      $('heroWarn').hidden = true;
+      $('spec').innerHTML = '<li><span class="lk">시각을 확인해 주세요</span><span class="lv">—</span></li>';
+      $('specSide').textContent = '';
+      $('earlyTip').hidden = true; $('capTip').hidden = true;
+      $('bars').innerHTML = '';
+      return;
+    }
+    errEl.hidden = true;
+    $('heroWarn').hidden = true;
+
+    $('totalTxt').innerHTML = won(r.total) + '<small>원</small>';
+    var inAt = parse(state.inAt), outAt = parse(state.outAt);
+    var sameDay = inAt.toDateString() === outAt.toDateString();
+    $('heroMeta').innerHTML =
+      '<span>' + fmtDate(inAt) + ' <b>' + fmtHM(inAt) + '</b> → ' +
+      (sameDay ? '' : fmtDate(outAt) + ' ') + '<b>' + fmtHM(outAt) + '</b></span>' +
+      '<span>총 <b>' + fmtDuration(r.minutes) + '</b></span>' +
+      (r.discountAmt ? '<span>' + r.discountRate + '% 할인 <b>-' + wonUnit(r.discountAmt) + '</b></span>' : '') +
+      (r.capSave ? '<span>1일 최대 적용 <b>-' + wonUnit(r.capSave) + '</b></span>' : '');
+
+    $('pParked').textContent = fmtDuration(r.minutes);
+    $('pBill').textContent = r.billable > 0 ? fmtDuration(r.billable) : '무료';
+    $('pPerHour').textContent = r.total > 0 ? wonUnit(Math.round(r.total / (r.minutes / 60))) : '0원';
+
+    /* 명세 */
+    var rows = [];
+    rows.push(row('주차 시간', fmtDuration(r.minutes), ''));
+    if (r.freeMin > 0) rows.push(row('무료 시간 차감', '-' + fmtDuration(r.freeMin), ''));
+    rows.push(row('과금 시간', r.billable > 0 ? fmtDuration(r.billable) : '0분', r.billable > 0 ? '' : '무료 주차'));
+    rows.push(row('기본 ' + state.baseMin + '분', r.baseFee ? wonUnit(r.baseFee) : '0원', ''));
+    rows.push(row('추가 ' + state.unitMin + '분 × ' + r.extraUnits + '회',
+      r.extraFee ? wonUnit(r.extraFee) : '0원', r.extraUnits ? '올림 계산' : '기본 시간 안'));
+    if (r.capSave > 0) rows.push(row('1일 최대 요금 적용', '-' + wonUnit(r.capSave), r.capDays + '일 기준'));
+    if (r.discountAmt > 0) rows.push(row('할인 ' + r.discountRate + '%', '-' + wonUnit(r.discountAmt), ''));
+    var html = rows.join('');
+    html += '<li class="sum' + (r.total === 0 ? ' zero' : '') + '"><span class="lk">낼 요금</span><span class="lv">' +
+      wonUnit(r.total) + '</span></li>';
+    $('spec').innerHTML = html;
+    $('specSide').textContent = r.total === 0 ? '무료' : (r.capSave ? '1일 최대 적용' : '');
+
+    /* 10분 일찍 나오면 */
+    var early = Object.assign({}, state);
+    var earlyOut = new Date(outAt.getTime() - 10 * 60000);
+    early.outAt = toInput(earlyOut);
+    var e = computeFit(early);
+    var tipEl = $('earlyTip');
+    if (e.ok && e.total < r.total) {
+      tipEl.hidden = false;
+      tipEl.innerHTML = '10분만 일찍 나오면(<b>' + fmtHM(earlyOut) + '</b>) <b>' + wonUnit(r.total - e.total) +
+        '</b> 아껴요. 요금은 <b>' + wonUnit(e.total) + '</b>.';
+    } else if (r.total === 0) {
+      tipEl.hidden = false;
+      tipEl.innerHTML = '지금은 무료 시간 안이라 <b>0원</b>이에요.';
+    } else {
+      tipEl.hidden = true;
+    }
+
+    /* 1일 최대 안내 */
+    var capEl = $('capTip');
+    if (state.dayMax > 0 && r.capDays <= 1) {
+      var remain = state.dayMax - r.total;
+      capEl.hidden = false;
+      capEl.innerHTML = '1일 최대 <b>' + wonUnit(state.dayMax) + '</b>까지예요. 지금 요금에서 <b>' +
+        wonUnit(Math.max(0, remain)) + '</b> 더 차면 최대 요금에 닿습니다.';
+    } else if (r.capDays > 1) {
+      capEl.hidden = false;
+      capEl.innerHTML = r.capDays + '일 주차라 1일 최대 요금이 <b>' + r.capDays + '번</b> 적용됩니다.';
+    } else {
+      capEl.hidden = true;
+    }
+
+    paintBars(r, inAt);
+  }
+
+  function row(label, value, sub) {
+    return '<li><span class="lk">' + label + (sub ? '<em>' + sub + '</em>' : '') +
+      '</span><span class="lv">' + value + '</span></li>';
+  }
+
+  var BAR_STEPS = [30, 60, 90, 120, 180, 240, 360, 480];
+  function paintBars(r, inAt) {
+    var outAt = parse(state.outAt);
+    var maxFee = 1;
+    var data = BAR_STEPS.map(function (min) {
+      var c = Object.assign({}, state);
+      c.outAt = toInput(new Date(inAt.getTime() + min * 60000));
+      var rr = computeFit(c);
+      return { min: min, fee: rr.ok ? rr.total : 0 };
+    });
+    data.forEach(function (d) { if (d.fee > maxFee) maxFee = d.fee; });
+
+    var nearest = 0, best = Infinity;
+    data.forEach(function (d, i) {
+      var diff = Math.abs(d.min - r.minutes);
+      if (diff < best) { best = diff; nearest = i; }
+    });
+    $('bars').innerHTML = data.map(function (d, i) {
+      var w = Math.round(d.fee / maxFee * 100);
+      return '<div class="barrow' + (i === nearest ? ' now' : '') + '">' +
+        '<span class="bl">' + fmtDuration(d.min) + '</span>' +
+        '<span class="bb"><i style="width:' + w + '%"></i></span>' +
+        '<span class="bv">' + (d.fee ? wonUnit(d.fee) : '0원') + '</span></div>';
+    }).join('');
+    void outAt;
+  }
+
+  /* ---------------- 복사 ---------------- */
+  function summary() {
+    var r = computeFit(state);
+    if (!r.ok) return '주차 요금: ' + r.error;
+    var inAt = parse(state.inAt), outAt = parse(state.outAt);
+    var lines = [
+      '주차 요금 계산 결과',
+      '입차 ' + toInput(inAt).replace('T', ' ') + ' / 출차 ' + toInput(outAt).replace('T', ' '),
+      '주차 시간 ' + fmtDuration(r.minutes) + (r.freeMin ? ' (무료 ' + fmtDuration(r.freeMin) + ')' : ''),
+      '과금 시간 ' + fmtDuration(r.billable),
+      '기본 ' + state.baseMin + '분 ' + wonUnit(r.baseFee) + ' + 추가 ' + r.extraUnits + '회 ' + wonUnit(r.extraFee),
+      (r.capSave ? '1일 최대 적용 -' + wonUnit(r.capSave) : null),
+      (r.discountAmt ? '할인 ' + r.discountRate + '% -' + wonUnit(r.discountAmt) : null),
+      '낼 요금 ' + wonUnit(r.total)
+    ].filter(Boolean);
+    return lines.join('\n');
+  }
+
+  function copyText(text) {
+    function done() { toast('요약을 복사했어요'); }
+    function fail() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;top:-1000px';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        ok ? done() : toast('복사에 실패했어요');
+      } catch (e) { toast('복사에 실패했어요'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fail);
+    else fail();
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+
+  /* ---------------- 이벤트 ---------------- */
+  function shiftOut(deltaMin) {
+    var outAt = parse(state.outAt);
+    if (!outAt) outAt = nowMinute();
+    var d = new Date(outAt.getTime() + deltaMin * 60000);
+    d.setSeconds(0, 0);
+    state.outAt = toInput(d);
+    $('outAt').value = state.outAt;
+    save(); render();
+  }
+
+  function bind() {
+    $('preset').addEventListener('change', function () {
+      var id = this.value;
+      applyPreset(id, true);
+      state.inAt = $('inAt').value || state.inAt;
+      state.outAt = $('outAt').value || state.outAt;
+      save(); render();
+      toast(PRESETS.filter(function (p) { return p.id === id; })[0].name + ' 요금표를 넣었어요');
+    });
+    ['inAt', 'outAt'].forEach(function (id) {
+      $(id).addEventListener('change', function () {
+        state[id] = this.value || '';
+        save(); render();
+      });
+    });
+    FIELDS.forEach(function (k) {
+      $(k).addEventListener('input', function () {
+        state[k] = Math.max(0, Number(this.value) || 0);
+        if (k === 'baseMin' || k === 'unitMin') state[k] = Math.max(1, state[k]);
+        state.preset = 'custom';
+        $('preset').value = 'custom';
+        save(); render();
+      });
+      $(k).addEventListener('change', function () {
+        if (document.activeElement === this && String(state[k]) !== this.value) this.value = String(state[k]);
+      });
+    });
+    $('discount').addEventListener('change', function () {
+      state.discount = Math.max(0, Math.min(100, Number(this.value) || 0));
+      save(); render();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-shift]'), function (b) {
+      b.addEventListener('click', function () { shiftOut(Number(b.getAttribute('data-shift'))); });
+    });
+    $('nowBtn').addEventListener('click', function () {
+      state.outAt = toInput(nowMinute());
+      $('outAt').value = state.outAt;
+      if (!parse(state.inAt)) {
+        var start = new Date(nowMinute().getTime() - 60 * 60000);
+        state.inAt = toInput(start);
+        $('inAt').value = state.inAt;
+      }
+      save(); render();
+      toast('출차 시각을 지금으로 맞췄어요');
+    });
+    $('copyBtn').addEventListener('click', function () { copyText(summary()); });
+    $('resetBtn').addEventListener('click', function () {
+      defaults();
+      paintFields(); save(); render();
+      toast('처음 값으로 되돌렸어요');
+    });
+  }
+
+  /* ---------------- 외부 검증용 API ---------------- */
+  window.ParkingFee = {
+    state: function () { return JSON.parse(JSON.stringify(state)); },
+    compute: function (input) { return computeFit(input); },
+    presets: function () { return PRESETS.map(function (p) { return JSON.parse(JSON.stringify(p)); }); },
+    parked: function () { return computeFit(state); },
+    summary: function () { return summary(); },
+    helpers: { fmtDuration: fmtDuration, toInput: toInput, parse: parse },
+    set: function (o) {
+      if (o && typeof o === 'object') {
+        Object.keys(o).forEach(function (k) { if (k in state) state[k] = o[k]; });
+        if (o.preset) applyPreset(o.preset, false);
+        Object.keys(o).forEach(function (k) { if (k in state && o[k] !== undefined) state[k] = o[k]; });
+      }
+      paintFields(); save(); render();
+      return window.ParkingFee.state();
+    }
+  };
+
+  /* ---------------- 시작 ---------------- */
+  (function buildPresets() {
+    $('preset').innerHTML = PRESETS.map(function (p) {
+      return '<option value="' + p.id + '">' + p.name + '</option>';
+    }).join('');
+  })();
+  load();
+  if (!state.inAt || !state.outAt || !parse(state.inAt) || !parse(state.outAt)) defaults();
+  paintFields();
+  bind();
+  paintClock();
+  setInterval(paintClock, 30000);
+  render();
+})();
+</script>
+</body>
+</html>

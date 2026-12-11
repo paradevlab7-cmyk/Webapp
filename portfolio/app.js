@@ -550,6 +550,7 @@
           '<span class="dg-rel">' + relDays(d) + '</span>' +
           '<span class="dg-cats">' + catChips + '</span>' +
           '<span class="dg-n">' + arr.length + '개</span>' +
+          peekHtml(arr) +
         '</button>' +
         dayFavHtml(d, arr) +
         '</div>' +
@@ -558,6 +559,19 @@
         '</div>' +
       '</section>';
     }).join('');
+  }
+
+  /* ------------------------------ 접힌 그룹 미리보기 (2026-12-11 개선) ------------------------------
+     그룹을 접으면 무슨 앱이 들어 있는지 알 수 없어 다시 펼쳐야 했다.
+     접힌 그룹 헤더 아래에 그날 앱의 아이콘과 이름을 한 줄로 보여 준다.
+     펼친 상태에서는 카드가 이미 보이므로 CSS로 숨긴다(.daygroup.folded 에서만 표시). */
+  function peekHtml(arr) {
+    var icons = arr.map(function (a) {
+      return '<span class="pk-ic" aria-hidden="true">' + esc(a.icon || '◈') + '</span>';
+    }).join('');
+    var names = arr.map(function (a) { return a.name; }).join(' · ');
+    return '<span class="dg-peek" title="' + esc(names) + '">' + icons +
+      '<span class="pk-tx">' + esc(names) + '</span></span>';
   }
 
   /* ------------------------------ 날짜 그룹 색 범례 (2026-12-04 개선) ------------------------------
@@ -774,6 +788,7 @@
     var head = sec.querySelector('.daygroup-head');
     var cards = sec.querySelector('.daygroup-cards');
     sec.classList.toggle('folded', !open);
+    syncFoldAll(visibleApps());   // 한 그룹만 접어도 '모두 접기/펼치기' 라벨을 맞춘다
     if (head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (cards) {
       if (open) cards.removeAttribute('hidden');

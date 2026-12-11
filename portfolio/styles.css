@@ -579,6 +579,12 @@ html[data-theme="light"] .icon-btn .ico-moon{opacity:0;transform:rotate(60deg) s
 @media(max-width:560px){
   .dg-cats{order:5;flex-basis:100%}
 }
+/* 접힌 그룹 미리보기 (2026-12-11 개선) — 접었을 때만 아이콘·이름 한 줄 */
+.dg-peek{display:none;align-items:center;gap:6px;order:9;flex-basis:100%;min-width:0;
+  margin-top:3px;font-size:11px;font-weight:700;color:var(--dim-2);line-height:1.5}
+.daygroup.folded .dg-peek{display:flex}
+.dg-peek .pk-ic{font-size:11.5px;line-height:1;flex:0 0 auto}
+.dg-peek .pk-tx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* 새로 추가된 앱 배지 */
 .new-badge{

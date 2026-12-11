@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0b1a">
+<title>미로 탈출 — 10단계 미로를 가장 짧게 빠져나가기</title>
+<meta name="description" content="7×7부터 25×25까지 10단계 미로를 방향키·스와이프·버튼으로 탈출하는 미니게임. 이동 수와 시간 기록, 최단 경로 힌트, 정답 보기, 단계별 최고 기록을 지원합니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#0a0b1a;--panel:#12142b;--panel2:#0c0e20;--line:rgba(255,255,255,.10);
+    --txt:#ecebff;--dim:#a7a8cf;--dim2:#7f81ab;
+    --cyan:#38bdf8;--violet:#a78bfa;--amber:#fbbf24;--mint:#34d399;--rose:#fb7185;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 4% -12%,rgba(167,139,250,.20),transparent 62%),
+      radial-gradient(780px 480px at 100% 0%,rgba(56,189,248,.15),transparent 58%),
+      linear-gradient(180deg,#0a0b1a,#070813);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1040px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .topline .right{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:11.5px;font-weight:800;color:#0b1030;background:linear-gradient(120deg,#a78bfa,#38bdf8);border-radius:999px;padding:5px 12px}
+  h1{font-size:clamp(23px,4.6vw,32px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 14px;max-width:760px;word-break:keep-all}
+  .sub b{color:#e6e3ff}
+
+  .levels{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px;padding:0;list-style:none}
+  .levels button{appearance:none;display:inline-flex;align-items:center;gap:5px;
+    border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);
+    font:inherit;font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;cursor:pointer;line-height:1.5}
+  .levels button:hover{color:var(--txt);border-color:rgba(167,139,250,.6)}
+  .levels button[aria-pressed="true"]{color:#0b1030;background:linear-gradient(120deg,#a78bfa,#7dd3fc);border-color:transparent}
+  .levels .ck{font-size:10.5px;font-weight:900;opacity:.9}
+
+  .layout{display:grid;gap:14px;min-width:0}
+  @media(min-width:920px){.layout{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start}}
+  .stack{display:grid;gap:14px;min-width:0}
+  .card{background:linear-gradient(180deg,rgba(18,20,43,.97),rgba(9,10,24,.97));
+    border:1px solid var(--line);border-radius:18px;padding:15px;min-width:0;box-shadow:0 26px 60px -48px #000}
+  .card h2{font-size:11.5px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0 0 10px}
+  .card h2 .side{float:right;font-size:10.5px;letter-spacing:0;color:var(--dim2);font-weight:800}
+
+  .boardwrap{display:grid;place-items:center;width:100%}
+  .board{width:100%;max-width:560px;background:#080a18;border:1px solid rgba(167,139,250,.26);
+    border-radius:16px;padding:7px;box-shadow:inset 0 0 40px -18px #a78bfa;touch-action:none;user-select:none}
+  .bd{display:grid;gap:1px;width:100%;aspect-ratio:1/1}
+  .c{border-radius:2px;background:#06070f;min-width:0;min-height:0;position:relative;
+    display:grid;place-items:center}
+  .c.o{background:#26365e}
+  .c.v{background:rgba(56,189,248,.34)}
+  .c.s{background:#22406b}
+  .c.g{background:linear-gradient(135deg,#fbbf24,#f59e0b)}
+  .c.g::after{content:"";width:38%;height:38%;background:#2a1a02;border-radius:2px;
+    transform:rotate(45deg);opacity:.75}
+  .c.p{background:radial-gradient(circle at 50% 45%,#7dd3fc,#0ea5e9);box-shadow:0 0 9px rgba(56,189,248,.9);z-index:2}
+  .c.p::after{content:"";width:40%;height:40%;border-radius:50%;background:#f0f9ff}
+  .c.h{outline:2px dashed rgba(251,191,36,.85);outline-offset:-2px}
+  .c.sol{background:rgba(167,139,250,.42)}
+  .c.sol::after{content:"";width:34%;height:34%;border-radius:50%;background:#efe9ff;opacity:.85}
+
+  .pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,46px);
+    gap:7px;justify-content:center;margin:12px auto 0}
+  .pad button{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);
+    font-size:18px;font-weight:900;border-radius:12px;cursor:pointer;line-height:1}
+  .pad button:hover{border-color:rgba(56,189,248,.6);background:rgba(56,189,248,.12)}
+  .pad button:active{transform:translateY(1px)}
+  .pad .up{grid-column:2;grid-row:1}
+  .pad .left{grid-column:1;grid-row:2}
+  .pad .down{grid-column:2;grid-row:2}
+  .pad .right{grid-column:3;grid-row:2}
+
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .stat{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:13px;padding:8px 10px;min-width:0}
+  .stat .k{display:block;font-size:10.5px;font-weight:800;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat .v{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat .v small{font-size:10px;font-weight:800;color:var(--dim2);margin-left:2px}
+
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .btn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);
+    font:inherit;font-size:12.5px;font-weight:800;padding:9px 13px;border-radius:11px;cursor:pointer}
+  .btn:hover{border-color:rgba(167,139,250,.6);background:rgba(167,139,250,.12)}
+  .btn.primary{background:linear-gradient(120deg,#a78bfa,#38bdf8);color:#0b1030;border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn .cnt{font-size:10.5px;font-weight:900;opacity:.85;margin-left:2px}
+
+  .win{margin-top:12px;border:1px solid rgba(52,211,153,.4);background:linear-gradient(120deg,rgba(52,211,153,.16),rgba(56,189,248,.12));
+    border-radius:14px;padding:11px 13px}
+  .win .wt{font-size:13.5px;font-weight:900;color:#d8ffee;margin:0 0 3px}
+  .win .wd{font-size:12px;color:#cfe9f8;margin:0;word-break:keep-all}
+  .win .wd b{color:#fff;font-variant-numeric:tabular-nums}
+  .win .btnrow{margin-top:9px}
+
+  .hintbox{font-size:12px;color:#d9e6ff;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.26);
+    border-radius:12px;padding:9px 11px;line-height:1.7;word-break:keep-all;margin:10px 0 0}
+  .hintbox b{color:#bae6fd;font-variant-numeric:tabular-nums}
+  .hintbox.warm{background:rgba(251,191,36,.10);border-color:rgba(251,191,36,.30)}
+  .hintbox.warm b{color:#fde68a}
+
+  table.t{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;table-layout:fixed}
+  table.t th:nth-child(2),table.t td:nth-child(2){width:46px}
+  table.t th:nth-child(3),table.t td:nth-child(3){width:56px}
+  table.t th:nth-child(4),table.t td:nth-child(4){width:58px}
+  @media(max-width:380px){
+    table.t{font-size:11px}
+    table.t th:nth-child(2),table.t td:nth-child(2){width:38px}
+    table.t th:nth-child(3),table.t td:nth-child(3){width:50px}
+    table.t th:nth-child(4),table.t td:nth-child(4){width:52px}
+  }
+  table.t th,table.t td{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.07);text-align:left}
+  table.t th{font-size:10.5px;letter-spacing:.04em;color:var(--dim2);font-weight:800}
+  table.t td.r{text-align:right;font-weight:900;white-space:nowrap}
+  table.t tr.now td{background:rgba(167,139,250,.16);color:#efeaff}
+  table.t tr:last-child td{border-bottom:0}
+  table.t td .nm{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .hint{font-size:11px;color:var(--dim2);margin:9px 0 0;line-height:1.75;word-break:keep-all}
+  .hint b{color:#dcd9ff}
+  .kbd{display:inline-block;border:1px solid rgba(255,255,255,.18);border-bottom-width:2px;border-radius:5px;
+    padding:0 4px;font-size:10.5px;font-weight:900;background:rgba(255,255,255,.06);line-height:1.5}
+  .foot{margin-top:22px;font-size:11.5px;color:var(--dim2);line-height:1.8;text-align:center;word-break:keep-all}
+  .foot code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);opacity:0;pointer-events:none;
+    background:#0f1226;border:1px solid rgba(167,139,250,.5);color:#efeaff;font-size:12.5px;font-weight:800;
+    padding:10px 16px;border-radius:12px;box-shadow:0 20px 40px -20px #000;transition:opacity .2s,transform .2s;z-index:40;
+    max-width:calc(100vw - 28px);text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘 만든 앱</a>
+    <div class="right">
+      <span class="tag">미로 퍼즐</span>
+      <a class="back" href="../../../portfolio/">포트폴리오</a>
+    </div>
+  </div>
+
+  <h1>미로 탈출</h1>
+  <p class="sub">7×7부터 25×25까지 <b>10단계</b> 미로. 방향키·스와이프·버튼으로 출발점에서 깃발까지 이동합니다. 이동 수가 <b>최단 경로</b>에 가까울수록 잘한 판이에요.</p>
+
+  <ul class="levels" id="levelChips" aria-label="단계 선택"></ul>
+
+  <div class="layout">
+    <div class="stack">
+      <section class="card">
+        <h2>미로 <span class="side" id="boardSide">1단계</span></h2>
+        <div class="boardwrap">
+          <div class="board" id="board">
+            <div class="bd" id="bd" role="grid" aria-label="미로"></div>
+          </div>
+        </div>
+        <div class="pad" aria-label="이동 버튼">
+          <button type="button" class="up" data-dir="up" aria-label="위로 이동">↑</button>
+          <button type="button" class="left" data-dir="left" aria-label="왼쪽으로 이동">←</button>
+          <button type="button" class="down" data-dir="down" aria-label="아래로 이동">↓</button>
+          <button type="button" class="right" data-dir="right" aria-label="오른쪽으로 이동">→</button>
+        </div>
+        <div class="win" id="winBox" hidden>
+          <p class="wt" id="winTitle">탈출 성공!</p>
+          <p class="wd" id="winDesc"></p>
+          <div class="btnrow">
+            <button class="btn primary" type="button" id="nextBtn">다음 단계 →</button>
+            <button class="btn" type="button" id="againBtn">다시 도전</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h2>이번 판 <span class="side" id="parSide"></span></h2>
+        <div class="stats">
+          <div class="stat"><span class="k">이동 수</span><span class="v" id="sSteps">0<small>수</small></span></div>
+          <div class="stat"><span class="k">시간</span><span class="v" id="sTime">0.0<small>초</small></span></div>
+          <div class="stat"><span class="k">힌트</span><span class="v" id="sHints">3<small>회</small></span></div>
+        </div>
+        <div class="btnrow">
+          <button class="btn" type="button" id="hintBtn">힌트 <span class="cnt" id="hintCnt">3</span></button>
+          <button class="btn" type="button" id="solveBtn">정답 보기</button>
+          <button class="btn" type="button" id="resetBtn">처음부터</button>
+        </div>
+        <p class="hintbox" id="msgBox" hidden></p>
+        <p class="hint"><span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">←</span><span class="kbd">→</span> 또는 <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> 키, 모바일은 미로를 밀어서 이동합니다. 진행 상황은 자동 저장돼요.</p>
+      </section>
+
+      <section class="card">
+        <h2>단계별 최고 기록</h2>
+        <table class="t">
+          <thead><tr><th>단계</th><th class="r">최단</th><th class="r">내 최고</th><th class="r">시간</th></tr></thead>
+          <tbody id="bestBody"></tbody>
+        </table>
+        <p class="hint">정답 보기를 쓴 판은 기록에 남지 않습니다.</p>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">
+    순수 HTML/CSS/JS 단일 파일 · 외부 라이브러리·웹폰트 0개 · 모든 판은 <b>정답이 있는 완전 미로</b>입니다.<br>
+    기록은 이 브라우저(<code>localStorage</code>)에만 저장됩니다.
+  </p>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var LEVELS = [{"id":1,"name":"연습 미로","size":7,"rows":["#######","#...#.#","###.#.#","#.#.#.#","#.#.#.#","#.....#","#######"],"start":[1,1],"goal":[5,5],"par":8,"opens":17},{"id":2,"name":"좁은 골목","size":9,"rows":["#########","#.#.....#","#.###.#.#","#.....#.#","#######.#","#.....#.#","#.#.###.#","#.#.....#","#########"],"start":[1,1],"goal":[7,7],"par":16,"opens":31},{"id":3,"name":"갈림길","size":11,"rows":["###########","#...#.....#","###.#.###.#","#...#.#...#","#.###.#.###","#...#.#...#","###.#.###.#","#.#...#.#.#","#.#####.#.#","#.........#","###########"],"start":[1,1],"goal":[9,9],"par":36,"opens":49},{"id":4,"name":"되돌아가기","size":13,"rows":["#############","#.#.........#","#.###.#####.#","#...#.#.#...#","###.#.#.#.###","#...#.#...#.#","#.###.#.###.#","#.....#.#...#","#######.#.#.#","#.....#...#.#","#.#.#######.#","#.#.........#","#############"],"start":[1,1],"goal":[11,11],"par":48,"opens":71},{"id":5,"name":"지그재그","size":15,"rows":["###############","#.#...#.......#","#.#.#.#.#######","#.#.#.#...#...#","#.#.#.###.#.#.#","#...#...#.#.#.#","#######.#.#.#.#","#.......#...#.#","#.###########.#","#.....#.......#","#####.#.#####.#","#...#...#.#...#","#.#.#####.#.###","#.#...........#","###############"],"start":[1,1],"goal":[13,13],"par":52,"opens":97},{"id":6,"name":"긴 복도","size":17,"rows":["#################","#...#.........#.#","###.###.#####.#.#","#.#...#.#...#.#.#","#.###.#.#.###.#.#","#...#...#...#.#.#","###.#######.#.#.#","#.....#.....#...#","#.###.#.###.###.#","#.#.#...#...#...#","#.#.#####.###.###","#.#.........#...#","#.#############.#","#.......#...#...#","#.#####.#.#.#.###","#.....#...#.....#","#################"],"start":[1,1],"goal":[15,15],"par":44,"opens":127},{"id":7,"name":"안개 골목","size":19,"rows":["###################","#.#.........#.....#","#.#.#####.#.###.###","#.#.#.#...#...#...#","#.#.#.#.#####.###.#","#.#...#.#...#...#.#","#.#####.#.#.###.#.#","#.#.....#.#...#.#.#","#.#.#####.#####.#.#","#...#.#.........#.#","#####.#.#########.#","#.....#...#.....#.#","###.#####.#.###.#.#","#...#...#...#...#.#","#.###.#.#####.###.#","#.#...#.#...#.#...#","#.#.###.#.#.#.###.#","#.....#...#.......#","###################"],"start":[1,1],"goal":[17,17],"par":72,"opens":161},{"id":8,"name":"두 갈래 숲","size":21,"rows":["#####################","#.#...#.......#.....#","#.###.#.#####.#.#.###","#...#.#.....#...#...#","###.#.###.#########.#","#.#.#...#.#.........#","#.#.#.#.#.#.#######.#","#...#.#...#...#...#.#","#.###########.#.###.#","#.#...#...#...#...#.#","#.#.#.#.#.#.#####.#.#","#.#.#...#.#.#.....#.#","#.#.#####.#.###.#.#.#","#.#...#.#.#.#...#.#.#","#.###.#.#.#.#.#####.#","#.....#.#.#.#.......#","#######.#.#.#######.#","#.#.......#.......#.#","#.#.#############.#.#","#.................#.#","#####################"],"start":[1,1],"goal":[19,19],"par":116,"opens":199},{"id":9,"name":"미로의 심장","size":23,"rows":["#######################","#.#...#...........#...#","#.#.#.#.###.#####.#.#.#","#...#.#.#...#.....#.#.#","#####.###.###.#####.#.#","#...#.....#...#.....#.#","#.#.#######.###.#.###.#","#.#...#.....#...#.#.#.#","#.#.###.#########.#.#.#","#.#.#...#.........#...#","#.###.#######.#####.###","#.....#.......#.#...#.#","#.#####.#######.#.###.#","#.#.....#.........#...#","#.#####.#.###########.#","#...#...#.#...........#","###.#.###.#####.###.#.#","#...#.#.#.#...#...#.#.#","#.###.#.#.#.#.#####.###","#...#.#.#...#.....#...#","###.#.#.#########.###.#","#.....#...............#","#######################"],"start":[1,1],"goal":[21,21],"par":156,"opens":241},{"id":10,"name":"마지막 문","size":25,"rows":["#########################","#.......#...............#","#######.###.#######.###.#","#.....#...#...#.....#...#","#.#.#####.###.#.#####.###","#.#.#...#.#.#.#.#...#.#.#","#.#.#.#.#.#.#.#.###.#.#.#","#.#...#...#...#...#.#.#.#","#.#########.#####.#.#.#.#","#.#.....#.....#...#.#...#","#.#####.#.#####.###.###.#","#.....#...#.....#.#...#.#","#####.###.#.#####.#.#.#.#","#...#...#.#...#...#.#...#","#.#####.#####.###.#.#####","#.......#...#...#.....#.#","#.#######.#.#.#.#####.#.#","#.#.......#.#.#...#.#.#.#","#.#######.#.###.#.#.#.#.#","#...#.....#...#.#.#.....#","###.#.#######.###.#######","#.#.#...#...#...#.......#","#.#.###.#.#.###.#######.#","#.......#.#.............#","#########################"],"start":[1,1],"goal":[23,23],"par":104,"opens":287}];
+  var KEY = 'mazeEscape:v1';
+  var DIRS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var state = {
+    level: 1,
+    pos: [1, 1],
+    visited: [],        // "r,c"
+    steps: 0,
+    hints: 3,
+    running: false,
+    elapsed: 0,         // 지금까지 누적(ms)
+    startedAt: 0,       // 이번 구간 시작 시각(ms epoch)
+    done: false,
+    cheated: false,
+    bests: {}           // id -> {steps, time}
+  };
+
+  var cells = [];
+  var hintTimer = null;
+  var tickTimer = null;
+
+  function level() {
+    for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === state.level) return LEVELS[i];
+    return LEVELS[0];
+  }
+  function key(r, c) { return r + ',' + c; }
+  function isWall(L, r, c) {
+    if (r < 0 || c < 0 || r >= L.size || c >= L.size) return true;
+    return L.rows[r].charAt(c) === '#';
+  }
+
+  /* ---------------- 최단 경로 (BFS) ---------------- */
+  function bfsFrom(L, from) {
+    var prev = {}, seen = {}, q = [from], head = 0;
+    seen[key(from[0], from[1])] = true;
+    while (head < q.length) {
+      var cur = q[head++];
+      if (cur[0] === L.goal[0] && cur[1] === L.goal[1]) break;
+      ['up', 'down', 'left', 'right'].forEach(function (d) {
+        var nr = cur[0] + DIRS[d][0], nc = cur[1] + DIRS[d][1];
+        if (isWall(L, nr, nc)) return;
+        var k = key(nr, nc);
+        if (seen[k]) return;
+        seen[k] = true;
+        prev[k] = cur;
+        q.push([nr, nc]);
+      });
+    }
+    if (!seen[key(L.goal[0], L.goal[1])]) return null;
+    var path = [], cur2 = [L.goal[0], L.goal[1]];
+    while (cur2) {
+      path.push(cur2);
+      var p = prev[key(cur2[0], cur2[1])];
+      cur2 = p || null;
+    }
+    path.reverse();
+    return path;
+  }
+
+  /* ---------------- 저장 ---------------- */
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        level: state.level, pos: state.pos, visited: state.visited, steps: state.steps,
+        hints: state.hints, running: state.running, elapsed: elapsedMs(),
+        done: state.done, cheated: state.cheated, bests: state.bests
+      }));
+    } catch (e) {}
+  }
+  function load() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { raw = null; }
+    if (!raw || typeof raw !== 'object') return false;
+    var lid = Number(raw.level);
+    if (!LEVELS.some(function (l) { return l.id === lid; })) return false;
+    var L = LEVELS.filter(function (l) { return l.id === lid; })[0];
+    var pos = Array.isArray(raw.pos) ? [Number(raw.pos[0]), Number(raw.pos[1])] : L.start.slice();
+    if (isWall(L, pos[0], pos[1])) pos = L.start.slice();
+    state.level = lid;
+    state.pos = pos;
+    state.visited = Array.isArray(raw.visited) ? raw.visited.filter(function (k) { return typeof k === 'string'; }) : [key(pos[0], pos[1])];
+    if (!state.visited.length) state.visited = [key(pos[0], pos[1])];
+    state.steps = Math.max(0, Number(raw.steps) || 0);
+    state.hints = Math.max(0, Math.min(3, raw.hints == null ? 3 : Number(raw.hints)));
+    state.elapsed = Math.max(0, Number(raw.elapsed) || 0);
+    state.running = !!raw.running && !raw.done;
+    state.startedAt = state.running ? Date.now() : 0;
+    state.done = !!raw.done;
+    state.cheated = !!raw.cheated;
+    state.bests = (raw.bests && typeof raw.bests === 'object') ? raw.bests : {};
+    return true;
+  }
+
+  function elapsedMs() {
+    return state.elapsed + (state.running ? Date.now() - state.startedAt : 0);
+  }
+
+  /* ---------------- 미로 그리기 ---------------- */
+  function buildBoard() {
+    var L = level();
+    var bd = $('bd');
+    bd.style.gridTemplateColumns = 'repeat(' + L.size + ', minmax(0, 1fr))';
+    bd.style.gridTemplateRows = 'repeat(' + L.size + ', minmax(0, 1fr))';
+    bd.innerHTML = '';
+    cells = [];
+    var frag = document.createDocumentFragment();
+    for (var r = 0; r < L.size; r++) {
+      for (var c = 0; c < L.size; c++) {
+        var d = document.createElement('div');
+        d.className = 'c' + (L.rows[r].charAt(c) === '#' ? '' : ' o');
+        if (L.rows[r].charAt(c) !== '#') d.setAttribute('role', 'gridcell');
+        frag.appendChild(d);
+        cells.push(d);
+      }
+    }
+    bd.appendChild(frag);
+    $('boardSide').textContent = L.id + '단계 · ' + L.size + '×' + L.size;
+    $('parSide').textContent = '최단 ' + L.par + '수';
+    paint();
+  }
+
+  function paint() {
+    var L = level();
+    cells.forEach(function (d) {
+      d.className = d.className.split(' ').filter(function (k) {
+        return k && ['v', 'p', 'g', 'h', 'sol'].indexOf(k) === -1;
+      }).join(' ');
+    });
+    state.visited.forEach(function (k) {
+      var p = k.split(',');
+      var i = Number(p[0]) * L.size + Number(p[1]);
+      if (cells[i] && !cells[i].className.match(/\bo\b/)) return;
+      if (cells[i]) cells[i].classList.add('v');
+    });
+    var gi = L.goal[0] * L.size + L.goal[1];
+    var pi = state.pos[0] * L.size + state.pos[1];
+    if (cells[gi] && gi !== pi) cells[gi].classList.add('g');
+    if (cells[pi]) { cells[pi].classList.add('v'); cells[pi].classList.add('p'); }
+    paintStats();
+  }
+
+  function paintStats() {
+    var L = level();
+    $('sSteps').innerHTML = state.steps + '<small>수</small>';
+    $('sTime').innerHTML = fmtSec(elapsedMs()) + '<small>초</small>';
+    $('sHints').innerHTML = state.hints + '<small>회</small>';
+    $('hintCnt').textContent = String(state.hints);
+    $('hintBtn').disabled = state.hints <= 0 || state.done;
+    $('solveBtn').disabled = state.done;
+    $('resetBtn').disabled = false;
+    var b = state.bests[state.level];
+    $('winBox').hidden = !state.done;
+    if (state.done) {
+      var best = b && b.steps === state.steps && b.time === Math.round(elapsedMs());
+      $('winTitle').textContent = state.cheated ? '정답을 봤어요' : (state.steps === L.par ? '완벽해요! 최단 경로 탈출' : '탈출 성공!');
+      $('winDesc').innerHTML = '이동 <b>' + state.steps + '수</b> · 시간 <b>' + fmtSec(elapsedMs()) + '초</b> · 최단 <b>' +
+        L.par + '수</b>' + (state.cheated ? ' · 정답 보기(기록 제외)' : (best ? ' · 새 최고 기록!' : ''));
+      $('nextBtn').hidden = state.level >= LEVELS.length;
+      $('nextBtn').textContent = '다음 단계 →';
+    }
+    renderBests();
+    renderChips();
+  }
+
+  function fmtSec(ms) { return (Math.round(ms / 100) / 10).toFixed(1); }
+
+  function renderBests() {
+    $('bestBody').innerHTML = LEVELS.map(function (L) {
+      var b = state.bests[L.id];
+      var mine = b ? b.steps + '수' : '—';
+      var t = b ? fmtSec(b.time) + '초' : '—';
+      return '<tr' + (L.id === state.level ? ' class="now"' : '') + '><td><span class="nm">' + L.id + '. ' + L.name +
+        '</span></td><td class="r">' + L.par + '수</td><td class="r">' + mine + '</td><td class="r">' + t + '</td></tr>';
+    }).join('');
+  }
+
+  function renderChips() {
+    $('levelChips').innerHTML = LEVELS.map(function (L) {
+      var done = !!state.bests[L.id];
+      return '<li><button type="button" data-level="' + L.id + '" aria-pressed="' + (L.id === state.level ? 'true' : 'false') +
+        '" title="' + L.name + ' · ' + L.size + '×' + L.size + ' · 최단 ' + L.par + '수">' +
+        L.id + '단계' + (done ? '<span class="ck">✓</span>' : '') + '</button></li>';
+    }).join('');
+  }
+
+  /* ---------------- 이동 ---------------- */
+  function move(dir) {
+    if (state.done) return { ok: false, reason: 'done' };
+    var d = DIRS[dir];
+    if (!d) return { ok: false, reason: 'dir' };
+    var L = level();
+    var nr = state.pos[0] + d[0], nc = state.pos[1] + d[1];
+    if (isWall(L, nr, nc)) {
+      toast('벽이에요');
+      return { ok: false, reason: 'wall', pos: state.pos.slice() };
+    }
+    if (!state.running) { state.running = true; state.startedAt = Date.now(); startTick(); }
+    state.pos = [nr, nc];
+    state.steps += 1;
+    var k = key(nr, nc);
+    if (state.visited.indexOf(k) === -1) state.visited.push(k);
+    clearHint();
+    if (nr === L.goal[0] && nc === L.goal[1]) finish();
+    paint();
+    save();
+    return { ok: true, pos: state.pos.slice(), steps: state.steps, done: state.done };
+  }
+
+  function finish() {
+    state.done = true;
+    if (state.running) { state.elapsed = elapsedMs(); state.running = false; state.startedAt = 0; }
+    stopTick();
+    if (!state.cheated) {
+      var b = state.bests[state.level];
+      var t = Math.round(state.elapsed);
+      if (!b || state.steps < b.steps || (state.steps === b.steps && t < b.time)) {
+        state.bests[state.level] = { steps: state.steps, time: t };
+      }
+    }
+    var L = level();
+    toast(state.cheated ? '정답을 따라 탈출했어요' : (state.steps === L.par ? '최단 경로로 탈출!' : '탈출 성공!'));
+  }
+
+  /* ---------------- 타이머 ---------------- */
+  function startTick() {
+    stopTick();
+    tickTimer = setInterval(function () { $('sTime').innerHTML = fmtSec(elapsedMs()) + '<small>초</small>'; }, 120);
+  }
+  function stopTick() {
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+  }
+
+  /* ---------------- 힌트·정답·초기화 ---------------- */
+  function clearHint() {
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+    cells.forEach(function (d) { d.classList.remove('h'); d.classList.remove('sol'); });
+  }
+
+  function hint() {
+    if (state.hints <= 0 || state.done) return { ok: false, reason: 'none' };
+    var L = level();
+    var path = bfsFrom(L, state.pos);
+    if (!path || path.length < 2) return { ok: false, reason: 'path' };
+    clearHint();
+    state.hints -= 1;
+    var n = Math.min(3, path.length - 1);
+    for (var i = 1; i <= n; i++) {
+      var idx = path[i][0] * L.size + path[i][1];
+      if (cells[idx]) cells[idx].classList.add('h');
+    }
+    hintTimer = setTimeout(function () {
+      cells.forEach(function (d) { d.classList.remove('h'); });
+    }, 3000);
+    var d0 = path[1];
+    var word = d0[0] < state.pos[0] ? '위' : d0[0] > state.pos[0] ? '아래' : d0[1] < state.pos[1] ? '왼쪽' : '오른쪽';
+    showMsg('다음 <b>' + n + '칸</b>은 <b>' + word + '</b>부터예요. 힌트 <b>' + state.hints + '회</b> 남았습니다.');
+    paintStats(); save();
+    return { ok: true, hints: state.hints, next: path.slice(1, n + 1) };
+  }
+
+  function solve() {
+    if (state.done) return { ok: false, reason: 'done' };
+    var L = level();
+    var path = bfsFrom(L, state.pos);
+    if (!path) return { ok: false, reason: 'path' };
+    state.cheated = true;
+    clearHint();
+    path.slice(1).forEach(function (p) {
+      var idx = p[0] * L.size + p[1];
+      if (cells[idx] && !(p[0] === L.goal[0] && p[1] === L.goal[1])) cells[idx].classList.add('sol');
+    });
+    showMsg('정답 경로를 보여 줍니다. 이 판은 <b>기록에 남지 않아요</b>.', true);
+    save();
+    return { ok: true, path: path, cheated: true };
+  }
+
+  function resetLevel(levelId) {
+    var L = levelId ? LEVELS.filter(function (l) { return l.id === levelId; })[0] : level();
+    stopTick();
+    clearHint();
+    state.level = L.id;
+    state.pos = L.start.slice();
+    state.visited = [key(L.start[0], L.start[1])];
+    state.steps = 0;
+    state.hints = 3;
+    state.running = false;
+    state.elapsed = 0;
+    state.startedAt = 0;
+    state.done = false;
+    state.cheated = false;
+    hideMsg();
+    buildBoard();
+    save();
+    return state;
+  }
+
+  /* ---------------- 메시지·토스트 ---------------- */
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1700);
+  }
+  function showMsg(html, warm) {
+    var b = $('msgBox');
+    b.innerHTML = html;
+    b.classList.toggle('warm', !!warm);
+    b.hidden = false;
+  }
+  function hideMsg() { $('msgBox').hidden = true; $('msgBox').innerHTML = ''; }
+
+  /* ---------------- 입력 ---------------- */
+  function bind() {
+    document.addEventListener('keydown', function (e) {
+      var map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+        w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
+      var dir = map[e.key];
+      if (!dir) return;
+      if (e.target && /input|select|textarea/i.test(e.target.tagName)) return;
+      e.preventDefault();
+      move(dir);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dir]'), function (b) {
+      b.addEventListener('click', function () { move(b.getAttribute('data-dir')); });
+    });
+    $('levelChips').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-level]');
+      if (!b) return;
+      var id = Number(b.getAttribute('data-level'));
+      if (id === state.level && !state.done && state.steps === 0) return;
+      resetLevel(id);
+      toast(id + '단계 ' + level().name + ' 시작');
+    });
+    $('hintBtn').addEventListener('click', function () { hint(); });
+    $('solveBtn').addEventListener('click', function () { solve(); });
+    $('resetBtn').addEventListener('click', function () {
+      resetLevel(state.level);
+      toast('이 단계를 처음부터 시작합니다');
+    });
+    $('againBtn').addEventListener('click', function () {
+      resetLevel(state.level);
+      toast('다시 도전!');
+    });
+    $('nextBtn').addEventListener('click', function () {
+      var next = Math.min(LEVELS.length, state.level + 1);
+      if (next === state.level) return;
+      resetLevel(next);
+      toast(next + '단계 ' + level().name);
+    });
+
+    /* 스와이프 */
+    var startX = 0, startY = 0, tracking = false;
+    var board = $('board');
+    board.addEventListener('touchstart', function (e) {
+      if (!e.touches || !e.touches.length) return;
+      startX = e.touches[0].clientX; startY = e.touches[0].clientY; tracking = true;
+    }, { passive: true });
+    board.addEventListener('touchmove', function (e) {
+      if (tracking && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    board.addEventListener('touchend', function (e) {
+      if (!tracking) return;
+      tracking = false;
+      var t = (e.changedTouches && e.changedTouches[0]) || null;
+      if (!t) return;
+      var dx = t.clientX - startX, dy = t.clientY - startY;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left');
+      else move(dy > 0 ? 'down' : 'up');
+    }, { passive: true });
+  }
+
+  /* ---------------- 외부 검증용 API ---------------- */
+  window.MazeEscape = {
+    levels: function () {
+      return LEVELS.map(function (L) {
+        return { id: L.id, name: L.name, size: L.size, par: L.par, rows: L.rows.slice(),
+          start: L.start.slice(), goal: L.goal.slice(), opens: L.opens };
+      });
+    },
+    state: function () {
+      var L = level();
+      return { level: state.level, pos: state.pos.slice(), steps: state.steps, hints: state.hints,
+        done: state.done, cheated: state.cheated, elapsed: Math.round(elapsedMs()),
+        par: L.par, size: L.size, bests: JSON.parse(JSON.stringify(state.bests)) };
+    },
+    go: function (id) { resetLevel(Number(id)); return window.MazeEscape.state(); },
+    reset: function (id) { resetLevel(id != null ? Number(id) : undefined); return window.MazeEscape.state(); },
+    move: function (dir) { return move(String(dir)); },
+    hint: function () { return hint(); },
+    solve: function () { return solve(); },
+    pathFrom: function (r, c) { return bfsFrom(level(), [r, c]); },
+    at: function (r, c) { var L = level(); return L.rows[r].charAt(c); }
+  };
+
+  /* ---------------- 시작 ---------------- */
+  if (!load()) {
+    state.level = 1;
+    state.pos = level().start.slice();
+    state.visited = [key(state.pos[0], state.pos[1])];
+  }
+  buildBoard();
+  bind();
+  if (state.running) startTick();
+  if (state.done) paintStats();
+})();
+</script>
+</body>
+</html>

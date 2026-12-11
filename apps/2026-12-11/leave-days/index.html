@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c1210">
+<title>연차 잔여일 계산기 — 근로기준법 기준 발생·사용·남은 연차</title>
+<meta name="description" content="입사일과 기준일, 사용한 연차, 이월 연차를 넣으면 근로기준법 기준 발생 연차(1년 미만 월 1일, 1년 이상 15일+2년마다 1일)와 남은 연차, 연차연도 종료일, 남은 평일 수, 다음 발생 예상일을 계산합니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#0b1210;--panel:#101d19;--panel2:#0a1512;--line:rgba(255,255,255,.10);
+    --txt:#eafaf2;--dim:#a3c3b5;--dim2:#7a9a8c;
+    --mint:#34d399;--teal:#2dd4bf;--gold:#fbbf24;--sky:#38bdf8;--rose:#fb7185;--lilac:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 0% -12%,rgba(52,211,153,.18),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(45,212,191,.13),transparent 58%),
+      linear-gradient(180deg,#0b1210,#060d0a);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1060px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .topline .right{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:11.5px;font-weight:800;color:#04211a;background:rgba(52,211,153,.92);border-radius:999px;padding:5px 12px}
+  h1{font-size:clamp(23px,4.6vw,32px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 16px;max-width:780px;word-break:keep-all}
+  .sub b{color:#d9fff0}
+
+  .hero{background:linear-gradient(125deg,rgba(52,211,153,.20),rgba(45,212,191,.12));
+    border:1px solid rgba(52,211,153,.34);border-radius:22px;padding:16px 18px;margin-bottom:14px}
+  .hero .k{font-size:11px;font-weight:900;letter-spacing:.12em;color:#c6ffe9}
+  .hero .big{font-size:clamp(34px,9.4vw,54px);font-weight:900;letter-spacing:-2px;
+    font-variant-numeric:tabular-nums;line-height:1.05;margin-top:2px}
+  .hero .big small{font-size:15px;font-weight:800;color:var(--dim);letter-spacing:0;margin-left:5px}
+  .hero .meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--dim);margin-top:5px}
+  .hero .meta b{color:#eafff7;font-variant-numeric:tabular-nums}
+  .hero .split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+  .hpill{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:13px;padding:8px 10px;min-width:0}
+  .hpill .k2{display:block;font-size:10.5px;font-weight:800;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hpill .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hpill .v small{font-size:10px;font-weight:800;color:var(--dim2);margin-left:1px}
+  .gauge{height:11px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;margin:12px 0 6px}
+  .gauge i{display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,#34d399,#2dd4bf 60%,#38bdf8);transition:width .35s ease}
+  .hero .warn{margin:10px 0 0;font-size:12px;font-weight:800;color:#ffd7dd;
+    background:rgba(251,113,133,.14);border:1px solid rgba(251,113,133,.4);border-radius:11px;padding:7px 10px}
+
+  .layout{display:grid;gap:14px;min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+  .stack{display:grid;gap:14px;min-width:0}
+  .card{background:linear-gradient(180deg,rgba(16,29,25,.97),rgba(8,18,15,.97));
+    border:1px solid var(--line);border-radius:18px;padding:15px;min-width:0;box-shadow:0 26px 60px -48px #000}
+  .card h2{font-size:11.5px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0 0 10px}
+  .card h2 .side{float:right;font-size:10.5px;letter-spacing:0;color:var(--dim2);font-weight:800}
+
+  .row{display:grid;gap:9px}
+  @media(min-width:520px){.row.two{grid-template-columns:1fr 1fr}}
+  label.f{display:grid;grid-template-columns:auto 1fr;gap:3px 6px;align-items:center;
+    font-size:11px;font-weight:800;color:var(--dim);min-width:0}
+  label.f input,label.f select{grid-column:1/-1}
+  label.f .unit{grid-column:2;grid-row:1;justify-self:start;color:var(--dim2);font-weight:800;margin-left:2px;min-width:0;word-break:keep-all}
+  input[type=date],input[type=number],select{
+    background:#060f0b;color:var(--txt);border:1px solid var(--line);border-radius:10px;
+    padding:9px 10px;font:inherit;font-size:14px;outline:none;width:100%;min-width:0;
+    font-variant-numeric:tabular-nums;transition:border-color .15s,box-shadow .15s}
+  input:focus,select:focus{border-color:rgba(52,211,153,.72);box-shadow:0 0 0 3px rgba(52,211,153,.15)}
+  input.bad{border-color:rgba(251,113,133,.9)}
+  select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dim2) 50%),linear-gradient(135deg,var(--dim2) 50%,transparent 50%);
+    background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+  .quick{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 0;padding:0;list-style:none}
+  .quick button{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);
+    font:inherit;font-size:11.5px;font-weight:800;padding:5px 10px;border-radius:999px;cursor:pointer}
+  .quick button:hover{color:var(--txt);border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.10)}
+  .hint{font-size:11px;color:var(--dim2);margin:9px 0 0;line-height:1.75;word-break:keep-all}
+  .hint b{color:#d9f7ea}
+  .err{font-size:11.5px;font-weight:800;color:#fecdd3;margin:8px 0 0}
+
+  ol.spec{margin:0;padding:0;list-style:none;display:grid;gap:0}
+  ol.spec li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:baseline;
+    padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.06);font-size:12.5px;min-width:0}
+  ol.spec li:last-child{border-bottom:0}
+  ol.spec .lk{color:var(--dim);min-width:0;word-break:keep-all}
+  ol.spec .lk em{font-style:normal;color:var(--dim2);font-size:11px;margin-left:4px;font-weight:700}
+  ol.spec .lv{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+  ol.spec li.sum{border-top:1px solid rgba(52,211,153,.4);border-bottom:0;margin-top:2px;padding-top:9px}
+  ol.spec li.sum .lk{color:#c6ffe9;font-weight:900}
+  ol.spec li.sum .lv{font-size:17px;color:#eafff7}
+  ol.spec .lv.minus{color:#fecdd3}
+
+  .daybar{display:grid;gap:7px;margin-top:4px}
+  .daybar .b{height:12px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+  .daybar .b i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+  .daybar .lbl{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .daybar .lbl b{color:#ffeab3}
+
+  .plan{display:grid;gap:7px;margin:10px 0 0;padding:0;list-style:none}
+  .plan li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;
+    background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:11px;padding:8px 10px;
+    font-size:12px;color:#d9ede4;word-break:keep-all}
+  .plan .pk{font-size:13px}
+  .plan b{color:#fff;font-variant-numeric:tabular-nums}
+
+  table.t{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;table-layout:fixed}
+  table.t th,table.t td{padding:5px 5px;border-bottom:1px solid rgba(255,255,255,.07);text-align:left}
+  table.t th{font-size:10.5px;letter-spacing:.04em;color:var(--dim2);font-weight:800}
+  table.t td.r{text-align:right;font-weight:900;white-space:nowrap}
+  table.t th:nth-child(2),table.t td:nth-child(2){width:64px}
+  table.t th:nth-child(3),table.t td:nth-child(3){width:62px}
+  table.t tr.now td{background:rgba(52,211,153,.16);color:#eafff7}
+  table.t tr.past td{color:var(--dim2)}
+  table.t tr:last-child td{border-bottom:0}
+  .tblwrap{max-height:250px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:2px 8px}
+  .tblwrap::-webkit-scrollbar{width:8px}
+  .tblwrap::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:9px}
+
+  .tip{font-size:12px;color:#d7f0e6;background:rgba(45,212,191,.10);border:1px solid rgba(45,212,191,.28);
+    border-radius:12px;padding:9px 11px;line-height:1.7;word-break:keep-all;margin:10px 0 0}
+  .tip b{color:#a7f3e4;font-variant-numeric:tabular-nums}
+  .tip.warm{background:rgba(251,191,36,.10);border-color:rgba(251,191,36,.30)}
+  .tip.warm b{color:#fde68a}
+  .tip.rose{background:rgba(251,113,133,.10);border-color:rgba(251,113,133,.32)}
+  .tip.rose b{color:#fecdd3}
+
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .btn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);
+    font:inherit;font-size:12.5px;font-weight:800;padding:9px 14px;border-radius:11px;cursor:pointer}
+  .btn:hover{border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.10)}
+  .btn.primary{background:linear-gradient(120deg,#34d399,#2dd4bf);color:#04211a;border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .foot{margin-top:22px;font-size:11.5px;color:var(--dim2);line-height:1.8;text-align:center;word-break:keep-all}
+  .foot code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);opacity:0;pointer-events:none;
+    background:#0b1a15;border:1px solid rgba(52,211,153,.45);color:#d9ffef;font-size:12.5px;font-weight:800;
+    padding:10px 16px;border-radius:12px;box-shadow:0 20px 40px -20px #000;transition:opacity .2s,transform .2s;z-index:40;
+    max-width:calc(100vw - 28px);text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘 만든 앱</a>
+    <div class="right">
+      <span class="tag">연차 계산</span>
+      <a class="back" href="../../../portfolio/">포트폴리오</a>
+    </div>
+  </div>
+
+  <h1>연차 잔여일 계산기</h1>
+  <p class="sub">입사일과 사용한 연차만 넣으면 <b>근로기준법 기준 발생 연차</b>와 남은 일수를 계산합니다. 연차연도 종료일, 남은 평일 수, 다음 발생 예상일까지 함께 보여 줘요.</p>
+
+  <section class="hero" aria-live="polite">
+    <div class="k">남은 연차</div>
+    <div class="big" id="remainTxt">—<small>일</small></div>
+    <div class="meta" id="heroMeta"></div>
+    <div class="gauge"><i id="useGauge"></i></div>
+    <div class="meta" id="gaugeMeta"></div>
+    <p class="warn" id="heroWarn" hidden></p>
+    <div class="split">
+      <div class="hpill"><span class="k2">근속</span><span class="v" id="pTenure">—</span></div>
+      <div class="hpill"><span class="k2">발생 연차</span><span class="v" id="pAccrued">—</span></div>
+      <div class="hpill"><span class="k2">연차연도 종료</span><span class="v" id="pEnd">—</span></div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div class="stack">
+      <section class="card">
+        <h2>근무 정보 <span class="side" id="modeSide"></span></h2>
+        <div class="row two">
+          <label class="f">입사일<input type="date" id="hire"></label>
+          <label class="f">기준일<input type="date" id="base"></label>
+        </div>
+        <ul class="quick">
+          <li><button type="button" id="todayBtn">기준일 = 오늘</button></li>
+        </ul>
+        <div class="row" style="margin-top:9px">
+          <label class="f">연차 계산 방식<select id="mode">
+            <option value="hire">입사일 기준 (법정 기본)</option>
+            <option value="fiscal">회계연도(1/1) 기준 (참고)</option>
+          </select></label>
+        </div>
+        <div class="row two" style="margin-top:9px">
+          <label class="f">이월 연차<span class="unit">일</span><input type="number" id="carry" min="0" max="60" step="0.5" inputmode="decimal"></label>
+          <label class="f">사용한 연차<span class="unit">일</span><input type="number" id="used" min="0" max="60" step="0.5" inputmode="decimal"></label>
+        </div>
+        <p class="err" id="inputErr" hidden></p>
+        <p class="hint">발생 연차는 <b>1년 미만은 월 개근 1일(최대 11일)</b>, <b>1년 이상은 15일 + 최초 1년을 넘긴 뒤 2년마다 1일(최대 25일)</b>로 계산합니다. 회계연도 기준은 회사 취업규칙에 따라 달라지는 참고값이에요.</p>
+      </section>
+
+      <section class="card">
+        <h2>발생 연차 내역</h2>
+        <ol class="spec" id="spec"></ol>
+        <p class="tip" id="nextTip" hidden></p>
+        <div class="btnrow">
+          <button class="btn primary" type="button" id="copyBtn">요약 복사</button>
+          <button class="btn" type="button" id="resetBtn">처음 값으로</button>
+        </div>
+      </section>
+
+      <section class="card" id="monthlyCard" hidden>
+        <h2>1년 미만 월별 발생 <span class="side">개근 가정</span></h2>
+        <div class="tblwrap">
+          <table class="t">
+            <thead><tr><th>개월</th><th class="r">발생일</th><th class="r">누적</th></tr></thead>
+            <tbody id="monthlyBody"></tbody>
+          </table>
+        </div>
+        <p class="hint">입사일부터 1개월이 지날 때마다 1일씩 생깁니다. 1년이 되면 15일로 다시 계산됩니다.</p>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h2>남은 연차 쓰기 <span class="side" id="planSide"></span></h2>
+        <div class="daybar">
+          <div class="b"><i id="planGauge"></i></div>
+          <div class="lbl"><span id="planLeft">—</span><span id="planRight">—</span></div>
+        </div>
+        <ul class="plan" id="planList"></ul>
+        <p class="tip" id="paceTip" hidden></p>
+      </section>
+
+      <section class="card">
+        <h2>근속 연차 표 <span class="side">법정 발생일</span></h2>
+        <div class="tblwrap">
+          <table class="t">
+            <thead><tr><th>근속</th><th class="r">발생</th><th class="r">누적</th></tr></thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+        <p class="hint">최초 1년을 넘긴 뒤 <b>2년마다 1일</b>씩 늘어 최대 <b>25일</b>입니다.</p>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">
+    순수 HTML/CSS/JS 단일 파일 · 외부 라이브러리·웹폰트 0개 · 입력 값은 이 브라우저(<code>localStorage</code>)에만 저장됩니다.<br>
+    실제 연차는 회사 취업규칙·근로계약·사용촉진 제도에 따라 달라질 수 있습니다. 정확한 일수는 인사팀에 확인하세요.
+  </p>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'leaveDays:v1';
+  var $ = function (id) { return document.getElementById(id); };
+
+  var state = { hire: '', base: '', mode: 'hire', carry: 0, used: 0 };
+
+  /* ---------------- 날짜 도우미 ---------------- */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function toISO(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parseISO(s) {
+    if (!s) return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+    if (!m) return null;
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    d.setHours(0, 0, 0, 0);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function todayISO() { var d = new Date(); d.setHours(0, 0, 0, 0); return toISO(d); }
+  function fmtDate(d) {
+    if (!d) return '—';
+    return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
+  function fmtShort(d) { return (d.getMonth() + 1) + '/' + d.getDate(); }
+  function addYears(d, n) {
+    var y = d.getFullYear() + n, m = d.getMonth(), day = d.getDate();
+    var last = new Date(y, m + 1, 0).getDate();
+    return new Date(y, m, Math.min(day, last));
+  }
+  function addMonths(d, n) {
+    var y = d.getFullYear(), m = d.getMonth() + n, day = d.getDate();
+    var mm = ((m % 12) + 12) % 12;
+    var yy = y + Math.floor(m / 12);
+    var last = new Date(yy, mm + 1, 0).getDate();
+    return new Date(yy, mm, Math.min(day, last));
+  }
+  function daysBetween(a, b) { return Math.round((b.getTime() - a.getTime()) / 86400000); }
+  function monthsBetween(from, to) {
+    var m = (to.getFullYear() - from.getFullYear()) * 12 + (to.getMonth() - from.getMonth());
+    if (to.getDate() < from.getDate()) m -= 1;
+    return Math.max(0, m);
+  }
+  function weekdaysBetween(from, to) {
+    // from(포함) ~ to(포함) 의 평일(월~금) 수
+    if (to < from) return 0;
+    var n = 0, d = new Date(from.getTime());
+    while (d <= to) {
+      var w = d.getDay();
+      if (w !== 0 && w !== 6) n++;
+      d.setDate(d.getDate() + 1);
+    }
+    return n;
+  }
+
+  /* ---------------- 법정 발생일 ---------------- */
+  function accrual(years) {
+    // years: 만 근속 연수 (1 이상)
+    if (years < 1) return 0;
+    return Math.min(25, 15 + Math.floor((years - 1) / 2));
+  }
+
+  /* ---------------- 참조 계산 ---------------- */
+  function computeFit(input) {
+    var r = {
+      ok: true, error: '', mode: input.mode === 'fiscal' ? 'fiscal' : 'hire',
+      years: 0, months: 0, accrued: 0, carry: 0, total: 0, used: 0, remaining: 0,
+      yearStart: null, yearEnd: null, nextDate: null, nextAccrual: 0,
+      daysLeft: 0, weekdaysLeft: 0, usedPct: 0, monthly: [], history: [], partial: false
+    };
+    var hire = parseISO(input.hire), base = parseISO(input.base);
+    if (!hire || !base) { r.ok = false; r.error = '입사일과 기준일을 모두 넣어 주세요.'; return r; }
+    if (base < hire) { r.ok = false; r.error = '기준일이 입사일보다 빠를 수 없습니다.'; return r; }
+
+    var months = monthsBetween(hire, base);
+    var years = Math.floor(months / 12);
+    r.years = years;
+    r.months = months - years * 12;
+    r.carry = Math.max(0, Number(input.carry) || 0);
+    r.used = Math.max(0, Number(input.used) || 0);
+
+    if (r.mode === 'hire') {
+      if (years < 1) {
+        r.partial = true;
+        r.accrued = Math.min(11, months);
+        r.yearStart = hire;
+        r.yearEnd = addYears(hire, 1);
+        r.nextDate = addYears(hire, 1);
+        r.nextAccrual = 15;
+        r.monthly = [];
+        for (var m = 1; m <= 11; m++) {
+          var d = addMonths(hire, m);
+          r.monthly.push({ m: m, date: d, cum: m, done: d <= base });
+        }
+      } else {
+        r.accrued = accrual(years);
+        r.yearStart = addYears(hire, years);
+        r.yearEnd = addYears(hire, years + 1);
+        r.nextDate = r.yearEnd;
+        r.nextAccrual = accrual(years + 1);
+      }
+    } else {
+      // 회계연도(1/1) 기준 참고 계산 — 취업규칙에 따라 달라질 수 있음
+      var year = base.getFullYear();
+      var jan1 = new Date(year, 0, 1);
+      var dec31 = new Date(year, 11, 31);
+      r.yearStart = hire > jan1 ? hire : jan1;
+      r.yearEnd = dec31;
+      r.nextDate = new Date(year + 1, 0, 1);
+      var serviceYearsAtJan1 = Math.floor(Math.max(0, monthsBetween(hire, jan1)) / 12);
+      if (serviceYearsAtJan1 >= 1) {
+        r.accrued = accrual(serviceYearsAtJan1);
+        r.nextAccrual = accrual(serviceYearsAtJan1 + 1);
+      } else {
+        // 첫 회계연도(또는 1년 미만): 연말까지 재직일 비례 (회사 규정에 따라 다름)
+        var worked = daysBetween(hire, dec31) + 1;
+        r.accrued = Math.min(15, Math.floor(15 * worked / 365));
+        r.partial = true;
+        r.nextAccrual = 15;
+      }
+    }
+
+    r.total = r.accrued + r.carry;
+    r.remaining = r.total - r.used;
+    r.usedPct = r.total > 0 ? Math.min(100, Math.round(r.used / r.total * 1000) / 10) : 0;
+    r.daysLeft = Math.max(0, daysBetween(base, r.yearEnd));
+    r.weekdaysLeft = weekdaysBetween(base, r.yearEnd);
+    r.monthly.forEach(function (x) { x.cum = x.m; });
+    for (var y = 1; y <= Math.min(30, Math.max(years, 1) + 2); y++) {
+      r.history.push({ years: y, days: accrual(y) });
+    }
+    return r;
+  }
+
+  /* ---------------- 저장 ---------------- */
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function load() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { raw = null; }
+    if (!raw || typeof raw !== 'object') return false;
+    if (typeof raw.hire === 'string' && parseISO(raw.hire)) state.hire = raw.hire;
+    if (typeof raw.base === 'string' && parseISO(raw.base)) state.base = raw.base;
+    if (raw.mode === 'fiscal' || raw.mode === 'hire') state.mode = raw.mode;
+    state.carry = Math.max(0, Number(raw.carry) || 0);
+    state.used = Math.max(0, Number(raw.used) || 0);
+    return !!(state.hire && state.base);
+  }
+
+  function defaults() {
+    var t = new Date(); t.setHours(0, 0, 0, 0);
+    state.base = toISO(t);
+    state.hire = toISO(addYears(t, -3));
+    state.mode = 'hire';
+    state.carry = 0;
+    state.used = 0;
+  }
+
+  function paintFields() {
+    $('hire').value = state.hire || '';
+    $('base').value = state.base || '';
+    $('mode').value = state.mode;
+    if (document.activeElement !== $('carry')) $('carry').value = String(state.carry);
+    if (document.activeElement !== $('used')) $('used').value = String(state.used);
+    $('hire').classList.remove('bad');
+    $('base').classList.remove('bad');
+  }
+
+  /* ---------------- 화면 ---------------- */
+  function render() {
+    var r = computeFit(state);
+    $('modeSide').textContent = r.mode === 'fiscal' ? '회계연도 기준' : '입사일 기준';
+    var errEl = $('inputErr');
+    if (!r.ok) {
+      errEl.hidden = false; errEl.textContent = r.error;
+      $('hire').classList.toggle('bad', !parseISO(state.hire));
+      $('base').classList.toggle('bad', !parseISO(state.base));
+      $('remainTxt').innerHTML = '—<small>일</small>';
+      $('heroMeta').textContent = '';
+      $('gaugeMeta').textContent = '';
+      $('useGauge').style.width = '0%';
+      $('heroWarn').hidden = true;
+      $('pTenure').textContent = '—'; $('pAccrued').textContent = '—'; $('pEnd').textContent = '—';
+      $('spec').innerHTML = '<li><span class="lk">입사일을 확인해 주세요</span><span class="lv">—</span></li>';
+      $('nextTip').hidden = true; $('paceTip').hidden = true;
+      $('planList').innerHTML = ''; $('planLeft').textContent = ''; $('planRight').textContent = '';
+      $('planGauge').style.width = '0%'; $('planSide').textContent = '';
+      $('monthlyCard').hidden = true;
+      $('historyBody').innerHTML = '';
+      return;
+    }
+    errEl.hidden = true;
+
+    var hire = parseISO(state.hire), base = parseISO(state.base);
+    $('remainTxt').innerHTML = (r.remaining >= 0 ? r.remaining : r.remaining) + '<small>일</small>';
+    $('heroMeta').innerHTML =
+      '<span>발생 <b>' + r.accrued + '일</b>' + (r.carry ? ' + 이월 <b>' + r.carry + '일</b>' : '') +
+      ' − 사용 <b>' + r.used + '일</b></span>' +
+      '<span>기준일 <b>' + fmtDate(base) + '</b></span>';
+
+    $('useGauge').style.width = Math.min(100, r.usedPct) + '%';
+    $('gaugeMeta').innerHTML = r.total > 0
+      ? '<span>사용률 <b>' + r.usedPct + '%</b></span><span>전체 <b>' + r.total + '일</b> 중 <b>' + r.used + '일</b> 사용</span>'
+      : '<span>발생 연차가 아직 없습니다</span>';
+
+    var warn = $('heroWarn');
+    if (r.remaining < 0) {
+      warn.hidden = false;
+      warn.textContent = '사용한 연차가 발생 연차보다 ' + Math.abs(r.remaining) + '일 많습니다. 이월·사용 일수를 확인해 주세요.';
+    } else {
+      warn.hidden = true;
+    }
+
+    $('pTenure').textContent = r.years > 0
+      ? r.years + '년' + (r.months ? ' ' + r.months + '개월' : '')
+      : r.months + '개월';
+    $('pAccrued').innerHTML = r.accrued + '<small>일</small>';
+    $('pEnd').innerHTML = (r.yearEnd.getMonth() + 1) + '/' + r.yearEnd.getDate() +
+      '<small>' + (r.daysLeft ? ' · ' + r.daysLeft + '일 남음' : ' 오늘') + '</small>';
+
+    /* 명세 */
+    var rows = [];
+    rows.push(row('근속 기간', r.years > 0 ? r.years + '년 ' + r.months + '개월' : r.months + '개월',
+      r.partial ? '1년 미만' : ''));
+    rows.push(row(r.partial ? '월 개근 1일 (' + r.months + '개월)' : '기본 15일 + 가산 ' + (r.accrued - 15) + '일',
+      r.accrued + '일', r.partial ? '최대 11일' : '최대 25일'));
+    if (r.carry > 0) rows.push(row('이월 연차', '+' + r.carry + '일', ''));
+    rows.push(row('발생 합계', r.total + '일', ''));
+    rows.push(row('사용한 연차', '-' + r.used + '일', ''));
+    var html = rows.join('');
+    html += '<li class="sum"><span class="lk">남은 연차</span><span class="lv">' + r.remaining + '일</span></li>';
+    $('spec').innerHTML = html;
+
+    /* 다음 발생 */
+    var tip = $('nextTip');
+    tip.hidden = false;
+    tip.innerHTML = '이번 연차연도는 <b>' + fmtDate(r.yearStart) + ' ~ ' + fmtDate(r.yearEnd) + '</b>이고, ' +
+      '<b>' + fmtDate(r.nextDate) + '</b>에 <b>' + r.nextAccrual + '일</b>이 새로 생길 예정이에요' +
+      (r.mode === 'fiscal' ? ' (회계연도 기준 참고값).' : '.');
+    if (r.mode === 'fiscal') tip.classList.add('warm'); else tip.classList.remove('warm');
+
+    /* 1년 미만 월별 표 */
+    if (r.partial && r.mode === 'hire') {
+      $('monthlyCard').hidden = false;
+      $('monthlyBody').innerHTML = r.monthly.map(function (x) {
+        return '<tr class="' + (x.done ? '' : 'past') + '"><td>' + x.m + '개월</td><td class="r">' +
+          fmtShort(x.date) + '</td><td class="r">' + (x.done ? x.cum + '일' : '예정') + '</td></tr>';
+      }).join('');
+    } else {
+      $('monthlyCard').hidden = true;
+    }
+
+    /* 근속 연차 표 */
+    $('historyBody').innerHTML = r.history.map(function (x) {
+      var cum = 0;
+      for (var i = 1; i <= x.years; i++) cum += accrual(i);
+      var cls = x.years === Math.max(1, r.years) ? ' class="now"' : (x.years < r.years ? ' class="past"' : '');
+      return '<tr' + cls + '><td>' + x.years + '년차</td><td class="r">' + x.days + '일</td><td class="r">' + cum + '일</td></tr>';
+    }).join('');
+
+    paintPlan(r, base);
+  }
+
+  function row(label, value, sub) {
+    return '<li><span class="lk">' + label + (sub ? '<em>' + sub + '</em>' : '') +
+      '</span><span class="lv">' + value + '</span></li>';
+  }
+
+  function paintPlan(r, base) {
+    var left = Math.max(0, r.remaining);
+    var total = Math.max(r.total, left + r.used, 1);
+    $('planGauge').style.width = Math.round(left / total * 100) + '%';
+    $('planLeft').innerHTML = '남은 <b>' + left + '일</b> / ' + total + '일';
+    $('planRight').textContent = '연차연도 종료까지 ' + r.daysLeft + '일 (평일 ' + r.weekdaysLeft + '일)';
+    $('planSide').textContent = r.daysLeft > 0 ? '오늘부터 ' + r.daysLeft + '일' : '오늘 종료';
+
+    var list = [];
+    if (left <= 0) {
+      list.push({ ic: '✅', t: '쓸 수 있는 연차가 <b>없습니다</b>. 다음 발생일은 <b>' + fmtDate(r.nextDate) + '</b>입니다.' });
+    } else if (r.daysLeft <= 0) {
+      list.push({ ic: '⏳', t: '연차연도가 <b>오늘</b> 끝납니다. 남은 <b>' + left + '일</b>은 회사 규정에 따라 소멸·이월 여부를 확인하세요.' });
+    } else {
+      var weeks = Math.max(1, Math.ceil(r.daysLeft / 7));
+      var perMonth = Math.ceil(left / Math.max(1, r.daysLeft / 30.4));
+      list.push({ ic: '📅', t: '남은 기간에 <b>한 달에 약 ' + Math.min(left, perMonth) + '일</b>씩 쓰면 모두 소진됩니다.' });
+      list.push({ ic: '🗓️', t: '남은 평일은 <b>' + r.weekdaysLeft + '일</b> — 그중 <b>' + Math.round(left / Math.max(1, r.weekdaysLeft) * 100) + '%</b>를 연차로 씁니다.' });
+      var half = Math.ceil(left / 2);
+      list.push({ ic: '🌤️', t: '반차(0.5일)로 쓰면 <b>' + (left * 2) + '번</b>, 하루씩 쓰면 <b>' + left + '번</b> 쉴 수 있어요.' });
+      list.push({ ic: '📌', t: '연차연도 종료는 <b>' + fmtDate(r.yearEnd) + '</b> (' + weeks + '주 남음).' });
+    }
+    $('planList').innerHTML = list.map(function (x) {
+      return '<li><span class="pk">' + x.ic + '</span><span>' + x.t + '</span></li>';
+    }).join('');
+
+    var pace = $('paceTip');
+    if (r.daysLeft > 0 && left > 0) {
+      pace.hidden = false;
+      pace.innerHTML = '오늘부터 연차연도가 끝날 때까지 <b>' + r.daysLeft + '일</b> 남았습니다. 휴가 계획을 세울 때 참고하세요.';
+      pace.classList.remove('warm');
+    } else if (r.remaining < 0) {
+      pace.hidden = false;
+      pace.classList.add('rose');
+      pace.innerHTML = '사용 일수가 발생 일수보다 많습니다. 이월 연차를 확인하거나 인사팀에 문의하세요.';
+    } else {
+      pace.hidden = true;
+    }
+    void base;
+  }
+
+  /* ---------------- 복사 ---------------- */
+  function summary() {
+    var r = computeFit(state);
+    if (!r.ok) return '연차 계산: ' + r.error;
+    var lines = [
+      '연차 잔여일 계산 결과 (' + (r.mode === 'fiscal' ? '회계연도 기준 참고' : '입사일 기준') + ')',
+      '입사일 ' + fmtDate(parseISO(state.hire)) + ' · 기준일 ' + fmtDate(parseISO(state.base)),
+      '근속 ' + (r.years > 0 ? r.years + '년 ' + r.months + '개월' : r.months + '개월'),
+      '발생 ' + r.accrued + '일 + 이월 ' + r.carry + '일 - 사용 ' + r.used + '일',
+      '남은 연차 ' + r.remaining + '일',
+      '연차연도 ' + fmtDate(r.yearStart) + ' ~ ' + fmtDate(r.yearEnd),
+      '다음 발생 ' + fmtDate(r.nextDate) + ' (' + r.nextAccrual + '일)'
+    ];
+    return lines.join('\n');
+  }
+
+  function copyText(text) {
+    function done() { toast('요약을 복사했어요'); }
+    function fail() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;top:-1000px';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        ok ? done() : toast('복사에 실패했어요');
+      } catch (e) { toast('복사에 실패했어요'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fail);
+    else fail();
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+
+  /* ---------------- 이벤트 ---------------- */
+  function bind() {
+    $('hire').addEventListener('change', function () { state.hire = this.value || ''; save(); render(); });
+    $('base').addEventListener('change', function () { state.base = this.value || ''; save(); render(); });
+    $('mode').addEventListener('change', function () {
+      state.mode = this.value === 'fiscal' ? 'fiscal' : 'hire';
+      save(); render();
+      toast(state.mode === 'fiscal' ? '회계연도 기준(참고)으로 계산했어요' : '입사일 기준으로 계산했어요');
+    });
+    ['carry', 'used'].forEach(function (id) {
+      $(id).addEventListener('input', function () {
+        state[id] = Math.max(0, Number(this.value) || 0);
+        save(); render();
+      });
+      $(id).addEventListener('change', function () {
+        if (String(state[id]) !== this.value) this.value = String(state[id]);
+      });
+    });
+    $('todayBtn').addEventListener('click', function () {
+      state.base = todayISO();
+      $('base').value = state.base;
+      save(); render();
+      toast('기준일을 오늘로 맞췄어요');
+    });
+    $('copyBtn').addEventListener('click', function () { copyText(summary()); });
+    $('resetBtn').addEventListener('click', function () {
+      defaults();
+      paintFields(); save(); render();
+      toast('처음 값으로 되돌렸어요');
+    });
+  }
+
+  /* ---------------- 외부 검증용 API ---------------- */
+  window.LeaveDays = {
+    state: function () { return JSON.parse(JSON.stringify(state)); },
+    compute: function (input) { return computeFit(input); },
+    current: function () { return computeFit(state); },
+    accrual: accrual,
+    summary: function () { return summary(); },
+    helpers: { monthsBetween: monthsBetween, addYears: addYears, addMonths: addMonths,
+      weekdaysBetween: weekdaysBetween, daysBetween: daysBetween, toISO: toISO, parseISO: parseISO },
+    set: function (o) {
+      if (o && typeof o === 'object') {
+        Object.keys(o).forEach(function (k) { if (k in state) state[k] = o[k]; });
+      }
+      paintFields(); save(); render();
+      return window.LeaveDays.current();
+    }
+  };
+
+  /* ---------------- 시작 ---------------- */
+  if (!load()) defaults();
+  paintFields();
+  bind();
+  render();
+})();
+</script>
+</body>
+</html>
