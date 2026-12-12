@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0f14">
+<title>2026-12-12 웹앱 3종 — 전월세 전환율 계산기 · 사다리타기 팀 나누기 · 스트레칭 타이머</title>
+<meta name="description" content="전환율로 월세와 보증금을 바꿔 계산하는 계산기, 이름만 넣으면 팀을 갈라 주는 사다리타기, 동작마다 시간을 세는 스트레칭 타이머 — 설치 없이 바로 쓰는 웹앱 3종.">
+<style>
+  :root{--bg:#0a0f14;--card:#131c24;--line:rgba(255,255,255,.10);--txt:#eef4fa;--dim:#9db0c2;
+    --b:#f5c451;--v:#a78bfa;--g:#34d399}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1000px 500px at 8% -10%,rgba(245,196,81,.16),transparent 60%),
+      radial-gradient(900px 480px at 100% 0%,rgba(167,139,250,.15),transparent 58%),
+      radial-gradient(800px 460px at 50% 110%,rgba(52,211,153,.12),transparent 60%),
+      linear-gradient(180deg,#0a0f14,#070b0f);
+    -webkit-font-smoothing:antialiased;line-height:1.6}
+  .wrap{max-width:1000px;margin:0 auto;padding:34px 18px 66px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .pf{text-decoration:none;font-size:12.5px;font-weight:800;color:#e4e9ff;
+    background:linear-gradient(120deg,rgba(56,189,248,.18),rgba(167,139,250,.16));
+    border:1px solid rgba(167,139,250,.36);border-radius:999px;padding:6px 13px}
+  h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:14px;margin:0 0 26px;word-break:keep-all}
+  .cards{display:grid;gap:14px}
+  @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
+  a.card{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,#16202a,#101820);
+    border:1px solid var(--line);border-radius:18px;padding:19px;
+    transition:transform .15s,border-color .15s,box-shadow .2s}
+  a.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.22);box-shadow:0 20px 40px -26px #000}
+  .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+  .card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.3px}
+  .tagline{color:var(--dim);font-size:13px;margin:0 0 12px;min-height:2.6em;word-break:keep-all}
+  .feat{list-style:none;padding:0;margin:0 0 14px;font-size:12.5px;color:#cfdae6;display:grid;gap:5px;word-break:keep-all}
+  .feat li:before{content:"✓";color:var(--b);margin-right:6px;font-weight:700}
+  .card.v .feat li:before{color:var(--v)}
+  .card.g .feat li:before{color:var(--g)}
+  .go{font-size:13px;font-weight:800;color:#ffeec2}
+  .card.v .go{color:#efe7ff}
+  .card.g .go{color:#d7ffee}
+  .note{margin-top:24px;font-size:12.5px;color:#7d8b98;text-align:center;line-height:1.8;word-break:keep-all}
+  .note code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <a class="pf" href="../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <h1>오늘 만든 웹앱 3종</h1>
+  <p class="sub">2026-12-12 · 설치·로그인 없이 브라우저에서 바로 동작합니다. 모든 기록은 내 기기에 저장됩니다.</p>
+  <div class="cards">
+    <a class="card" href="./jeonse-convert/index.html">
+      <div class="ico" style="background:rgba(245,196,81,.16)">🏠</div>
+      <h2>전월세 전환율 계산기</h2>
+      <p class="tagline">전환율로 월세와 보증금을 서로 바꿔 계산</p>
+      <ul class="feat">
+        <li>월세 → 전세 보증금, 전세 → 반전세 월세 양방향</li>
+        <li>법정 상한(기준금리+2%p) 대비 경고</li>
+        <li>전세 대출 금리로 5년 총 주거비 비교·실제 전환율 역산</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card v" href="./ladder-team/index.html">
+      <div class="ico" style="background:rgba(167,139,250,.16)">🪜</div>
+      <h2>사다리타기 팀 나누기</h2>
+      <p class="tagline">이름만 넣으면 사다리로 팀을 갈라 주는 도구</p>
+      <ul class="feat">
+        <li>2~10명, 2~4팀까지 공정하게 배정</li>
+        <li>사다리 타고 내려가는 길을 애니메이션으로</li>
+        <li>한 명씩 보기·새 사다리·결과 복사</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card g" href="./stretch-timer/index.html">
+      <div class="ico" style="background:rgba(52,211,153,.16)">🧘</div>
+      <h2>스트레칭 타이머</h2>
+      <p class="tagline">3분부터 7분까지 동작마다 시간을 세는 타이머</p>
+      <ul class="feat">
+        <li>앉아서 3분·목어깨 4분·허리 5분·전신 7분</li>
+        <li>시작·일시정지·건너뛰기·동작별 이동</li>
+        <li>오늘·최근 7일·연속 완료 기록 저장</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+  </div>
+  <p class="note">
+    순수 HTML/CSS/JS 단일 파일 · 외부 라이브러리·웹폰트 0개 · <code>localStorage</code>로만 저장<br>
+    앱 폴더: <code>jeonse-convert/</code> · <code>ladder-team/</code> · <code>stretch-timer/</code>
+  </p>
+</div>
+</body>
+</html>

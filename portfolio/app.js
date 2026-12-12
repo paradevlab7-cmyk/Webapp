@@ -854,10 +854,23 @@
 
     var sims = similarApps(a, 3);
     pushRecent(slug);
-    state.lastFocus = document.activeElement;
+    /* 모달 안에서 이전/다음으로 넘어갈 때는 처음 열었던 카드로 포커스를 되돌리기 위해 유지한다 */
+    if (el.modal.hidden) state.lastFocus = document.activeElement;
     state.openSlug = slug;
 
+    var navList = visibleApps();
+    var navIdx = -1;
+    for (var ni = 0; ni < navList.length; ni++) if (navList[ni].slug === slug) { navIdx = ni; break; }
+
     el.modalBody.innerHTML = '' +
+      '<div class="m-nav">' +
+        '<button class="m-nav-btn" id="modalPrev" type="button" aria-label="이전 앱"' +
+          (navList.length < 2 ? ' disabled' : '') + '>← 이전</button>' +
+        '<span class="m-nav-pos" id="modalPos">' +
+          (navIdx < 0 ? '–' : (navIdx + 1) + ' / ' + navList.length) + '</span>' +
+        '<button class="m-nav-btn" id="modalNext" type="button" aria-label="다음 앱"' +
+          (navList.length < 2 ? ' disabled' : '') + '>다음 →</button>' +
+      '</div>' +
       '<div class="m-head">' +
         '<div class="m-ico" aria-hidden="true">' + esc(a.icon || '◈') + '</div>' +
         '<div>' +
@@ -913,6 +926,8 @@
     el.modalCard.style.setProperty('--c', accent);
 
     // 모달 내부 이벤트
+    $('#modalPrev').addEventListener('click', function () { modalGo(-1); });
+    $('#modalNext').addEventListener('click', function () { modalGo(1); });
     $('#copyLink').addEventListener('click', function () { copy(a.url || (location.origin + location.pathname + (a.path || ''))); });
     $('#modalFav').addEventListener('click', function () {
       toggleFav(a.slug);
@@ -943,6 +958,19 @@
     document.body.style.overflow = 'hidden';
     if (!fromHash) syncHash();
     el.modalClose.focus({ preventScroll: true });
+  }
+
+  /** 모달에서 이전/다음 앱으로 이동한다 (2026-12-12 개선) — 지금 보이는 목록 순서를 그대로 따른다 */
+  function modalGo(dir) {
+    if (el.modal.hidden || !state.openSlug) return false;
+    var list = visibleApps();
+    if (list.length < 2) return false;
+    var at = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].slug === state.openSlug) { at = i; break; }
+    if (at < 0) return false;
+    var to = (at + dir + list.length) % list.length;
+    openModal(list[to].slug);
+    return true;
   }
 
   /** 모달에서 태그를 눌렀을 때: 모달을 닫고 그 태그로 검색한다 (2026-12-08 개선) */
@@ -1206,6 +1234,11 @@
   el.modalBackdrop.addEventListener('click', function () { closeModal(); });
 
   document.addEventListener('keydown', function (e) {
+    if (!el.modal.hidden && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      e.preventDefault();
+      modalGo(e.key === 'ArrowRight' ? 1 : -1);
+      return;
+    }
     if (e.key === 'Escape' && !el.modal.hidden) { closeModal(); return; }
     if (e.key === '/' && el.modal.hidden) {
       var t = document.activeElement;
