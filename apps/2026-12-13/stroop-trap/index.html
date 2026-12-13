@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0b14">
+<title>색깔 함정 — 글자와 색이 어긋나는 순간 판단 게임</title>
+<meta name="description" content="글자의 뜻과 잉크 색이 다른 색 이름을 보고, 제한 시간 안에 알맞은 색을 고르는 두뇌 게임. 30·45·60초, 색깔 맞히기와 낱말 맞히기 두 모드, 콤보 점수와 정확도·반응속도 기록.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    --bg:#0e0b14;--panel:#171221;--panel2:#120e1a;--line:rgba(255,255,255,.11);
+    --txt:#f4efff;--dim:#b6a8cc;--dim2:#8b7fa3;
+    --red:#ef4444;--blue:#3b82f6;--yellow:#eab308;--green:#22c55e;
+    --violet:#a78bfa;--gold:#f5c451;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 0% -12%,rgba(167,139,250,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(239,68,68,.10),transparent 58%),
+      linear-gradient(180deg,#0e0b14,#08060c);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#f3ecff;font-size:12.5px;font-weight:800;border:1px solid rgba(167,139,250,.4);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(167,139,250,.18),rgba(56,189,248,.12))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#1c1230;background:rgba(167,139,250,.92);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,4.8vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 16px;max-width:780px;word-break:keep-all}
+  .sub b{color:#e3d5ff}
+
+  .stage{position:relative;border:1px solid rgba(167,139,250,.30);border-radius:22px;overflow:hidden;
+    background:radial-gradient(440px 240px at 50% -10%,rgba(167,139,250,.22),transparent 70%),
+      linear-gradient(160deg,rgba(28,21,40,.98),rgba(13,10,20,.98));
+    padding:16px;min-width:0}
+  .stage.shake{animation:sk .26s}
+  @keyframes sk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+  /* ---- 시작 화면 ---- */
+  .start .lead{font-size:12.5px;color:var(--dim);margin:0 0 12px;word-break:keep-all}
+  .block{margin-bottom:12px;min-width:0}
+  .block .bl{font-size:10.5px;font-weight:900;letter-spacing:.12em;color:var(--dim2);margin-bottom:6px}
+  .segs{display:flex;gap:6px;flex-wrap:wrap}
+  .segs button{appearance:none;flex:1 1 88px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);
+    font:inherit;font-size:12.5px;font-weight:800;padding:9px 10px;border-radius:12px;cursor:pointer;min-width:0;white-space:nowrap}
+  .segs button:hover{color:var(--txt);border-color:rgba(167,139,250,.55)}
+  .segs button[aria-pressed="true"]{background:rgba(167,139,250,.18);border-color:rgba(167,139,250,.65);color:#efe6ff}
+  .segs button small{display:block;font-size:10.5px;font-weight:700;color:var(--dim2);margin-top:1px}
+  .segs button[aria-pressed="true"] small{color:#c9b8f5}
+  .go{appearance:none;width:100%;border:0;border-radius:14px;padding:13px 16px;cursor:pointer;
+    background:linear-gradient(120deg,#a78bfa,#7c3aed);color:#140b24;font:inherit;font-size:15px;font-weight:900;letter-spacing:-.2px}
+  .go:hover{filter:brightness(1.06)}
+  .bestRow{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+  .best{flex:1 1 130px;border:1px solid var(--line);background:rgba(255,255,255,.035);border-radius:12px;padding:8px 10px;min-width:0}
+  .best .bk{font-size:10.5px;font-weight:800;color:var(--dim2)}
+  .best .bv{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
+  .rules{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:5px;font-size:12px;color:var(--dim);word-break:keep-all}
+  .rules li:before{content:"·";color:var(--violet);font-weight:900;margin-right:6px}
+  .rules b{color:#e3d5ff}
+
+  /* ---- 플레이 화면 ---- */
+  .hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}
+  .hu{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:11px;padding:6px 9px;min-width:0}
+  .hu .hk{font-size:10px;font-weight:800;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hu .hv{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.25}
+  .hu .hv small{font-size:10px;color:var(--dim2);font-weight:800;margin-left:2px}
+  .timebar{height:8px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden;margin:0 0 12px}
+  .timebar i{display:block;height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#a78bfa,#c084fc);transition:width .1s linear}
+  .timebar.low i{background:linear-gradient(90deg,#fb7185,#ef4444)}
+
+  .qbox{position:relative;display:grid;place-items:center;min-height:132px;border-radius:18px;border:1px dashed rgba(255,255,255,.14);
+    background:rgba(0,0,0,.22);margin-bottom:10px;padding:10px;min-width:0}
+  .qbox .ask{position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:10.5px;font-weight:900;letter-spacing:.06em;
+    color:var(--dim2);white-space:nowrap}
+  .qword{font-size:clamp(40px,13vw,64px);font-weight:900;letter-spacing:-2px;line-height:1.05;word-break:keep-all;
+    text-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .feedback{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:900;white-space:nowrap;
+    padding:3px 10px;border-radius:999px;opacity:0;transition:opacity .15s}
+  .feedback.on{opacity:1}
+  .feedback.good{background:rgba(34,197,94,.18);color:#8bf3b0;border:1px solid rgba(34,197,94,.45)}
+  .feedback.bad{background:rgba(239,68,68,.18);color:#ffb3b3;border:1px solid rgba(239,68,68,.45)}
+
+  .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  @media(min-width:560px){.opts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .cbtn{appearance:none;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:14px;cursor:pointer;
+    border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);font:inherit;font-size:14px;font-weight:900;
+    padding:14px 8px;min-width:0;transition:transform .08s,background .15s,border-color .15s}
+  .cbtn:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.28)}
+  .cbtn:active{transform:scale(.97)}
+  .cbtn .dot{width:16px;height:16px;border-radius:999px;flex:0 0 auto;box-shadow:0 0 0 2px rgba(0,0,0,.28) inset}
+  .cbtn .kk{font-size:10px;font-weight:800;color:var(--dim2);margin-left:2px}
+  .cbtn.right{border-color:#22c55e;background:rgba(34,197,94,.18)}
+  .cbtn.wrong{border-color:#ef4444;background:rgba(239,68,68,.16)}
+  .cbtn.dim{opacity:.45}
+  .playFoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .kbdHint{font-size:10.5px;color:var(--dim2);font-weight:700}
+  .quit{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);font:inherit;font-size:11.5px;font-weight:800;padding:7px 11px;border-radius:10px;cursor:pointer}
+  .quit:hover{color:var(--txt);border-color:rgba(167,139,250,.5)}
+
+  /* ---- 결과 화면 ---- */
+  .resHead{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:2px}
+  .grade{display:grid;place-items:center;width:64px;height:64px;border-radius:18px;font-size:30px;font-weight:900;
+    background:linear-gradient(140deg,rgba(167,139,250,.35),rgba(124,58,237,.25));border:1px solid rgba(167,139,250,.5);flex:0 0 auto}
+  .resScore{font-size:clamp(30px,8vw,42px);font-weight:900;letter-spacing:-1.4px;line-height:1.05;font-variant-numeric:tabular-nums}
+  .resScore small{font-size:13px;color:var(--dim2);font-weight:800;margin-left:3px;letter-spacing:0}
+  .resCap{font-size:12px;color:var(--dim);margin:4px 0 12px;word-break:keep-all}
+  .resCap b{color:#ffe9a8}
+  .statGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  @media(min-width:560px){.statGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .st{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0}
+  .st .sk{font-size:10px;font-weight:800;color:var(--dim2)}
+  .st .sv{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums}
+  .st .sv small{font-size:10px;color:var(--dim2);margin-left:1px}
+
+  .card{background:linear-gradient(180deg,rgba(23,18,33,.97),rgba(12,9,18,.97));border:1px solid var(--line);border-radius:18px;padding:15px;min-width:0;margin-top:14px}
+  .card h2{font-size:11.5px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0 0 10px;display:flex;justify-content:space-between;gap:8px}
+  .card h2 .side{font-size:10.5px;letter-spacing:0;color:var(--dim2)}
+  .hist{display:grid;gap:5px}
+  .hrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:center;min-width:0}
+  .hrow .hn{font-size:10.5px;font-weight:800;color:var(--dim2);white-space:nowrap}
+  .hrow .hb{height:9px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
+  .hrow .hb i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#a78bfa,#7c3aed)}
+  .hrow .hs{font-size:11px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .hrow.now .hn{color:#e3d5ff}
+  .emptyLine{font-size:12px;color:var(--dim2);margin:0;word-break:keep-all}
+  .tips{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:12px;color:var(--dim);word-break:keep-all}
+  .tips li:before{content:"✓";color:var(--violet);font-weight:900;margin-right:7px}
+  .tips b{color:#e3d5ff}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,18px);opacity:0;pointer-events:none;
+    background:rgba(14,10,20,.96);border:1px solid rgba(167,139,250,.42);color:#efe6ff;font-size:12.5px;font-weight:800;
+    padding:10px 16px;border-radius:999px;transition:opacity .2s,transform .2s;z-index:40;max-width:calc(100vw - 32px);text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .footNote{margin-top:18px;font-size:11.5px;color:var(--dim2);line-height:1.8;word-break:keep-all}
+  .footNote code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11px}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘 만든 앱</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+
+  <span class="tag">게임 · 두뇌</span>
+  <h1>색깔 함정</h1>
+  <p class="sub">‘빨강’이라고 쓰인 <b>파란 글자</b>. 글자의 뜻에 끌리면 틀리는 <b>스트룹 효과</b>로 순간 판단을 시험합니다. 30초 안에 몇 개나 맞힐 수 있나요?</p>
+
+  <section class="stage" id="stage" aria-live="polite">
+    <!-- 시작 -->
+    <div id="startPanel">
+      <p class="lead">아래에서 모드와 시간을 고르고 시작하세요. 시작과 동시에 첫 문제가 나옵니다.</p>
+      <div class="block">
+        <div class="bl">모드</div>
+        <div class="segs" id="modeSegs">
+          <button type="button" data-mode="ink" aria-pressed="true">색깔 맞히기<small>글자의 색을 고르기</small></button>
+          <button type="button" data-mode="word" aria-pressed="false">낱말 맞히기<small>뜻하는 색을 고르기</small></button>
+        </div>
+      </div>
+      <div class="block">
+        <div class="bl">시간</div>
+        <div class="segs" id="durSegs">
+          <button type="button" data-dur="30" aria-pressed="true">30초</button>
+          <button type="button" data-dur="45" aria-pressed="false">45초</button>
+          <button type="button" data-dur="60" aria-pressed="false">60초</button>
+        </div>
+      </div>
+      <button class="go" id="startBtn" type="button">시작하기 <span aria-hidden="true">▶</span></button>
+      <div class="bestRow">
+        <div class="best"><div class="bk">색깔 맞히기 최고</div><div class="bv" id="bestInk">0점</div></div>
+        <div class="best"><div class="bk">낱말 맞히기 최고</div><div class="bv" id="bestWord">0점</div></div>
+      </div>
+      <ul class="rules">
+        <li>정답 <b>10점</b> + 콤보 보너스(최대 +10점)</li>
+        <li>오답이면 콤보가 끊기고 <b>2초</b>가 줄어요</li>
+        <li>단어와 글자 색은 <b>항상 다르게</b> 나옵니다</li>
+      </ul>
+    </div>
+
+    <!-- 플레이 -->
+    <div id="playPanel" hidden>
+      <div class="hud">
+        <div class="hu"><div class="hk">남은 시간</div><div class="hv" id="hudLeft">30.0<small>초</small></div></div>
+        <div class="hu"><div class="hk">점수</div><div class="hv" id="hudScore">0</div></div>
+        <div class="hu"><div class="hk">콤보</div><div class="hv" id="hudCombo">0</div></div>
+      </div>
+      <div class="timebar" id="timeBar"><i></i></div>
+      <div class="qbox">
+        <span class="ask" id="askLine">글자의 색깔을 고르세요</span>
+        <span class="qword" id="qword">빨강</span>
+        <span class="feedback" id="feedback"></span>
+      </div>
+      <div class="opts" id="opts"></div>
+      <div class="playFoot">
+        <span class="kbdHint">키보드 1~4 로도 고를 수 있어요</span>
+        <button class="quit" id="quitBtn" type="button">그만하기</button>
+      </div>
+    </div>
+
+    <!-- 결과 -->
+    <div id="resultPanel" hidden>
+      <div class="resHead">
+        <div class="grade" id="resGrade">A</div>
+        <div>
+          <div class="resScore" id="resScore">0<small>점</small></div>
+          <div class="resCap" id="resCap">수고했어요!</div>
+        </div>
+      </div>
+      <div class="statGrid">
+        <div class="st"><div class="sk">정확도</div><div class="sv" id="resAcc">0<small>%</small></div></div>
+        <div class="st"><div class="sk">맞힌 개수</div><div class="sv" id="resRight">0</div></div>
+        <div class="st"><div class="sk">최고 콤보</div><div class="sv" id="resCombo">0</div></div>
+        <div class="st"><div class="sk">평균 반응</div><div class="sv" id="resRt">0<small>ms</small></div></div>
+      </div>
+      <button class="go" id="againBtn" type="button" style="margin-top:12px">한 번 더 <span aria-hidden="true">↻</span></button>
+      <button class="quit" id="toStartBtn" type="button" style="width:100%;margin-top:7px">모드·시간 바꾸기</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>최근 기록 <span class="side" id="histSide">7판까지</span></h2>
+    <div class="hist" id="hist"></div>
+    <p class="emptyLine" id="histEmpty">아직 기록이 없어요. 한 판 해 보세요!</p>
+  </section>
+
+  <section class="card">
+    <h2>이렇게 하면 점수가 올라요</h2>
+    <ul class="tips">
+      <li><b>글자를 읽지 말고 색만 보세요.</b> 뜻을 해석하는 순간 함정에 걸립니다.</li>
+      <li>콤보가 쌓이면 한 문제당 점수가 커지니, <b>속도보다 정확도</b>가 먼저예요.</li>
+      <li>‘낱말 맞히기’ 모드는 글자 색을 무시하고 <b>쓰인 단어</b>를 읽어야 해서 더 어렵습니다.</li>
+    </ul>
+  </section>
+
+  <p class="footNote">점수·최고 기록은 <b>내 기기에만</b> 저장됩니다. 화면의 색은 기기·조명에 따라 조금 다르게 보일 수 있어요. · <code>stroop-trap</code></p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+  var KEY = 'stroopTrap:v1';
+  var COLORS = [
+    { id:'red',    name:'빨강', hex:'#ef4444' },
+    { id:'blue',   name:'파랑', hex:'#3b82f6' },
+    { id:'yellow', name:'노랑', hex:'#eab308' },
+    { id:'green',  name:'초록', hex:'#22c55e' }
+  ];
+  var $ = function(s){ return document.querySelector(s); };
+  var el = {
+    stage:$('#stage'), startPanel:$('#startPanel'), playPanel:$('#playPanel'), resultPanel:$('#resultPanel'),
+    modeSegs:$('#modeSegs'), durSegs:$('#durSegs'), startBtn:$('#startBtn'), againBtn:$('#againBtn'), toStartBtn:$('#toStartBtn'),
+    bestInk:$('#bestInk'), bestWord:$('#bestWord'),
+    hudLeft:$('#hudLeft'), hudScore:$('#hudScore'), hudCombo:$('#hudCombo'),
+    timeBar:$('#timeBar'), askLine:$('#askLine'), qword:$('#qword'), feedback:$('#feedback'), opts:$('#opts'),
+    quitBtn:$('#quitBtn'), resGrade:$('#resGrade'), resScore:$('#resScore'), resCap:$('#resCap'),
+    resAcc:$('#resAcc'), resRight:$('#resRight'), resCombo:$('#resCombo'), resRt:$('#resRt'),
+    hist:$('#hist'), histEmpty:$('#histEmpty'), histSide:$('#histSide'), toast:$('#toast')
+  };
+
+  var S = {
+    mode: 'ink', dur: 30,
+    best: { ink: 0, word: 0 },
+    history: []
+  };
+  var G = {
+    playing: false, left: 0, score: 0, combo: 0, maxCombo: 0, right: 0, wrong: 0, rtSum: 0, rtN: 0,
+    q: null, qAt: 0, tick: null, fb: null
+  };
+
+  function load(){
+    try {
+      var o = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!o || typeof o !== 'object') return;
+      if (o.mode === 'ink' || o.mode === 'word') S.mode = o.mode;
+      if ([30,45,60].indexOf(o.dur) !== -1) S.dur = o.dur;
+      if (o.best) { S.best.ink = Number(o.best.ink) || 0; S.best.word = Number(o.best.word) || 0; }
+      if (Array.isArray(o.history)) S.history = o.history.slice(0, 7);
+    } catch(e){}
+  }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify({ mode:S.mode, dur:S.dur, best:S.best, history:S.history })); } catch(e){}
+  }
+
+  function colorById(id){ for (var i=0;i<COLORS.length;i++) if (COLORS[i].id === id) return COLORS[i]; return null; }
+  function nameOf(id){ var c = colorById(id); return c ? c.name : ''; }
+
+  function rand(n){ return Math.floor(Math.random() * n); }
+
+  /** 단어 색(word)과 잉크 색(ink)을 항상 다르게 뽑는다 → 함정이 확실히 생긴다. */
+  function makeQuestion(){
+    var w = rand(COLORS.length);
+    var i = rand(COLORS.length - 1);
+    if (i >= w) i += 1;
+    var word = COLORS[w].id, ink = COLORS[i].id;
+    return { word: word, ink: ink, expect: S.mode === 'ink' ? ink : word };
+  }
+
+  function paintStart(){
+    Array.prototype.forEach.call(el.modeSegs.querySelectorAll('button'), function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-mode') === S.mode ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(el.durSegs.querySelectorAll('button'), function(b){
+      b.setAttribute('aria-pressed', Number(b.getAttribute('data-dur')) === S.dur ? 'true' : 'false');
+    });
+    el.bestInk.textContent = S.best.ink + '점';
+    el.bestWord.textContent = S.best.word + '점';
+    el.startPanel.hidden = false;
+    el.playPanel.hidden = true;
+    el.resultPanel.hidden = true;
+  }
+
+  function paintOpts(){
+    el.opts.innerHTML = COLORS.map(function(c, i){
+      return '<button class="cbtn" type="button" data-color="' + c.id + '" aria-label="' + c.name + '">' +
+        '<span class="dot" style="background:' + c.hex + '"></span>' + c.name +
+        '<span class="kk">' + (i + 1) + '</span></button>';
+    }).join('');
+  }
+
+  function paintHud(){
+    el.hudLeft.innerHTML = (Math.max(0, G.left) / 1000).toFixed(1) + '<small>초</small>';
+    el.hudScore.textContent = G.score;
+    el.hudCombo.textContent = G.combo;
+    var pct = S.dur > 0 ? Math.max(0, Math.min(1, G.left / (S.dur * 1000))) : 0;
+    el.timeBar.querySelector('i').style.width = (pct * 100) + '%';
+    el.timeBar.className = 'timebar' + (pct <= 0.25 ? ' low' : '');
+  }
+
+  function paintQuestion(){
+    if (!G.q) return;
+    el.askLine.textContent = S.mode === 'ink' ? '글자의 색깔을 고르세요' : '낱말이 뜻하는 색을 고르세요';
+    el.qword.textContent = nameOf(G.q.word);
+    el.qword.style.color = colorById(G.q.ink).hex;
+    Array.prototype.forEach.call(el.opts.querySelectorAll('.cbtn'), function(b){
+      b.classList.remove('right','wrong','dim');
+    });
+    el.opts.setAttribute('aria-label', '색 선택');
+  }
+
+  function flash(kind, text){
+    el.feedback.className = 'feedback on ' + kind;
+    el.feedback.textContent = text;
+    clearTimeout(G.fb);
+    G.fb = setTimeout(function(){ el.feedback.className = 'feedback'; }, 620);
+  }
+
+  function start(){
+    G.playing = true;
+    G.left = S.dur * 1000;
+    G.score = 0; G.combo = 0; G.maxCombo = 0; G.right = 0; G.wrong = 0; G.rtSum = 0; G.rtN = 0;
+    G.q = makeQuestion(); G.qAt = performance.now();
+    el.startPanel.hidden = true; el.resultPanel.hidden = true; el.playPanel.hidden = false;
+    paintOpts(); paintQuestion(); paintHud();
+    el.feedback.className = 'feedback';
+    clearInterval(G.tick);
+    G.tick = setInterval(function(){ advance(100); }, 100);
+    return state();
+  }
+
+  function advance(ms){
+    if (!G.playing) return state();
+    G.left -= Math.max(0, Number(ms) || 0);
+    if (G.left <= 0) { G.left = 0; paintHud(); finish(); return state(); }
+    paintHud();
+    return state();
+  }
+
+  function answer(id){
+    if (!G.playing || !G.q) return state();
+    var hit = id === G.q.expect;
+    var rt = Math.max(0, performance.now() - G.qAt);
+    var btn = el.opts.querySelector('.cbtn[data-color="' + id + '"]');
+    if (hit) {
+      G.combo += 1;
+      if (G.combo > G.maxCombo) G.maxCombo = G.combo;
+      var gain = 10 + Math.min(G.combo - 1, 10);
+      G.score += gain;
+      G.right += 1;
+      G.rtSum += rt; G.rtN += 1;
+      flash('good', '+' + gain + '점' + (G.combo >= 3 ? ' · ' + G.combo + '콤보' : ''));
+      if (btn) btn.classList.add('right');
+    } else {
+      G.combo = 0;
+      G.wrong += 1;
+      G.left = Math.max(0, G.left - 2000);
+      flash('bad', '오답 · 2초 감소');
+      if (btn) btn.classList.add('wrong');
+      el.stage.classList.remove('shake');
+      void el.stage.offsetWidth;
+      el.stage.classList.add('shake');
+      Array.prototype.forEach.call(el.opts.querySelectorAll('.cbtn'), function(b){
+        if (b.getAttribute('data-color') === G.q.expect) b.classList.add('right');
+        else if (b !== btn) b.classList.add('dim');
+      });
+    }
+    paintHud();
+    if (G.left <= 0) { finish(); return state(); }
+    G.q = makeQuestion();
+    G.qAt = performance.now();
+    // 정답/오답 표시를 잠깐 보여 준 뒤 다음 문제로
+    clearTimeout(G._next);
+    G._next = setTimeout(function(){
+      if (!G.playing) return;
+      paintQuestion();
+    }, hit ? 150 : 380);
+    return state();
+  }
+
+  function grade(score){
+    // 초당 점수 기준: 10점 기본 + 콤보 보너스라 초당 8점 이상이면 S
+    var per = S.dur > 0 ? score / S.dur : 0;
+    if (per >= 8) return 'S';
+    if (per >= 6.5) return 'A';
+    if (per >= 5) return 'B';
+    if (per >= 3.5) return 'C';
+    return 'D';
+  }
+
+  function finish(){
+    if (!G.playing) return results();
+    G.playing = false;
+    clearInterval(G.tick); G.tick = null;
+    clearTimeout(G._next);
+    var total = G.right + G.wrong;
+    var acc = total ? Math.round(G.right / total * 100) : 0;
+    var avgRt = G.rtN ? Math.round(G.rtSum / G.rtN) : 0;
+    var g = grade(G.score);
+    var prev = S.best[S.mode] || 0;
+    var isBest = G.score > prev;
+    if (isBest) S.best[S.mode] = G.score;
+    S.history.unshift({ score: G.score, acc: acc, mode: S.mode, dur: S.dur, combo: G.maxCombo, ts: Date.now() });
+    S.history = S.history.slice(0, 7);
+    save();
+
+    el.playPanel.hidden = true;
+    el.resultPanel.hidden = false;
+    el.resGrade.textContent = g;
+    el.resScore.innerHTML = G.score + '<small>점</small>';
+    el.resCap.innerHTML = isBest
+      ? '<b>최고 기록 갱신!</b> ' + (S.mode === 'ink' ? '색깔 맞히기' : '낱말 맞히기') + ' 최고 ' + S.best[S.mode] + '점'
+      : (S.mode === 'ink' ? '색깔 맞히기' : '낱말 맞히기') + ' 최고 ' + S.best[S.mode] + '점 · 이번 판은 ' + G.score + '점';
+    el.resAcc.innerHTML = acc + '<small>%</small>';
+    el.resRight.textContent = G.right + ' / ' + total;
+    el.resCombo.textContent = G.maxCombo;
+    el.resRt.innerHTML = avgRt + '<small>ms</small>';
+    paintHistory();
+    return results();
+  }
+
+  function results(){
+    var total = G.right + G.wrong;
+    return {
+      mode: S.mode, dur: S.dur, score: G.score, right: G.right, wrong: G.wrong,
+      combo: G.maxCombo, acc: total ? Math.round(G.right / total * 100) : 0,
+      avgRt: G.rtN ? Math.round(G.rtSum / G.rtN) : 0, playing: G.playing
+    };
+  }
+
+  function paintHistory(){
+    var h = S.history;
+    el.histSide.textContent = h.length + '판 기록';
+    el.histEmpty.hidden = h.length > 0;
+    el.hist.innerHTML = h.map(function(r, i){
+      var max = Math.max.apply(null, h.map(function(x){ return x.score; })) || 1;
+      return '<div class="hrow' + (i === 0 ? ' now' : '') + '">' +
+        '<span class="hn">' + (i === 0 ? '이번' : (i + 1) + '판 전') + ' · ' + (r.dur || 30) + '초</span>' +
+        '<span class="hb"><i style="width:' + Math.max(4, Math.round(r.score / max * 100)) + '%"></i></span>' +
+        '<span class="hs">' + r.score + '점</span></div>';
+    }).join('');
+  }
+
+  function state(){
+    return {
+      mode: S.mode, dur: S.dur, score: G.score, left: G.left, playing: G.playing,
+      combo: G.combo, maxCombo: G.maxCombo, right: G.right, wrong: G.wrong,
+      best: { ink: S.best.ink, word: S.best.word }, history: S.history.slice(),
+      q: G.q ? { word: G.q.word, ink: G.q.ink, expect: G.q.expect } : null
+    };
+  }
+
+  /* ------------------------------ 이벤트 ------------------------------ */
+  el.modeSegs.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-mode]');
+    if (!b || G.playing) return;
+    S.mode = b.getAttribute('data-mode');
+    save(); paintStart();
+  });
+  el.durSegs.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-dur]');
+    if (!b || G.playing) return;
+    S.dur = Number(b.getAttribute('data-dur'));
+    save(); paintStart();
+  });
+  el.startBtn.addEventListener('click', start);
+  el.againBtn.addEventListener('click', start);
+  el.toStartBtn.addEventListener('click', function(){ paintStart(); paintHistory(); });
+  el.quitBtn.addEventListener('click', function(){
+    if (G.playing) finish();
+    else paintStart();
+  });
+
+  el.opts.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-color]');
+    if (!b) return;
+    answer(b.getAttribute('data-color'));
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName)) return;
+    if (e.key === ' ' || e.key === 'Enter') {
+      if (!G.playing) {
+        if (!el.startPanel.hidden || !el.resultPanel.hidden) { e.preventDefault(); start(); }
+      }
+      return;
+    }
+    var n = parseInt(e.key, 10);
+    if (n >= 1 && n <= COLORS.length && G.playing) {
+      e.preventDefault();
+      answer(COLORS[n - 1].id);
+    }
+  });
+
+  var toastTimer = null;
+  function toast(msg){
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.toast.classList.remove('show'); }, 1800);
+  }
+
+  /* ------------------------------ 테스트·외부 API ------------------------------ */
+  window.StroopTrap = {
+    COLORS: COLORS,
+    state: state,
+    results: results,
+    question: function(){ return G.q ? JSON.parse(JSON.stringify(G.q)) : null; },
+    start: start,
+    answer: answer,
+    advance: advance,
+    pause: function(){
+      if (G.tick) { clearInterval(G.tick); G.tick = null; }
+      return state();
+    },
+    resume: function(){
+      if (!G.playing || G.tick) return state();
+      G.tick = setInterval(function(){ advance(100); }, 100);
+      return state();
+    },
+    finish: finish,
+    set: function(o){
+      o = o || {};
+      if (o.mode === 'ink' || o.mode === 'word') S.mode = o.mode;
+      if ([30,45,60].indexOf(o.dur) !== -1) S.dur = o.dur;
+      if (o.best) { if (typeof o.best.ink === 'number') S.best.ink = o.best.ink; if (typeof o.best.word === 'number') S.best.word = o.best.word; }
+      if (Array.isArray(o.history)) S.history = o.history.slice(0, 7);
+      save(); paintStart(); paintHistory();
+      return state();
+    },
+    reset: function(){
+      S = { mode:'ink', dur:30, best:{ink:0,word:0}, history:[] };
+      G.playing = false; clearInterval(G.tick);
+      if (localStorage) localStorage.removeItem(KEY);
+      paintStart(); paintHistory();
+    },
+    toast: toast
+  };
+
+  load();
+  paintStart();
+  paintHistory();
+})();
+</script>
+</body>
+</html>

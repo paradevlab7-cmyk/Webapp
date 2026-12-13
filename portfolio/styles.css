@@ -851,6 +851,17 @@ html[data-layout="grid"] .card-foot{display:none}
 .m-nav-btn:hover{color:var(--txt);border-color:var(--line-strong);background:var(--surface-2)}
 .m-nav-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .m-nav-btn:disabled{opacity:.38;cursor:default}
+.m-nav-btn .nav-arw{font-size:12px;font-weight:900;opacity:.9}
+.m-nav-btn .nav-lb{margin:0 3px}
+/* 2026-12-13 개선: 이동할 앱 이름 미리보기 — 좁은 화면에서는 숨기고 title로 안내 */
+.m-nav-btn .nav-nm{
+  display:none;max-width:120px;margin-left:2px;overflow:hidden;text-overflow:ellipsis;
+  vertical-align:bottom;font-weight:700;color:var(--dim-2);
+}
+@media(min-width:720px){
+  .m-nav-btn .nav-nm{display:inline-block}
+  .m-nav-btn:hover .nav-nm{color:var(--dim)}
+}
 .m-nav-pos{font-size:11px;font-weight:800;color:var(--dim-2);font-variant-numeric:tabular-nums;letter-spacing:.03em}
 
 .m-head{display:flex;gap:14px;align-items:flex-start;padding-right:40px}

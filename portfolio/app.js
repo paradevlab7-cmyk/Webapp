@@ -861,15 +861,33 @@
     var navList = visibleApps();
     var navIdx = -1;
     for (var ni = 0; ni < navList.length; ni++) if (navList[ni].slug === slug) { navIdx = ni; break; }
+    /* 2026-12-13 개선: 이전/다음 버튼에 이동할 앱 이름을 미리 보여 준다 */
+    var navSingle = navList.length < 2;
+    var navPrev = navIdx >= 0 ? navList[(navIdx - 1 + navList.length) % navList.length] : null;
+    var navNext = navIdx >= 0 ? navList[(navIdx + 1) % navList.length] : null;
+    var navName = function (o) {
+      if (!o) return '';
+      return String(o.name).length > 12 ? String(o.name).slice(0, 12) + '…' : String(o.name);
+    };
 
     el.modalBody.innerHTML = '' +
       '<div class="m-nav">' +
-        '<button class="m-nav-btn" id="modalPrev" type="button" aria-label="이전 앱"' +
-          (navList.length < 2 ? ' disabled' : '') + '>← 이전</button>' +
+        '<button class="m-nav-btn" id="modalPrev" type="button"' +
+          ' aria-label="' + (navSingle ? '이전 앱' : '이전 앱: ' + esc(navPrev.name)) + '"' +
+          ' title="' + (navSingle ? '이동할 앱이 없어요' : '이전 앱: ' + esc(navPrev.name)) + '"' +
+          (navSingle ? ' disabled' : '') + '>' +
+          '<span class="nav-arw" aria-hidden="true">←</span><span class="nav-lb">이전</span>' +
+          (navSingle ? '' : '<span class="nav-nm" aria-hidden="true">' + esc(navName(navPrev)) + '</span>') +
+        '</button>' +
         '<span class="m-nav-pos" id="modalPos">' +
           (navIdx < 0 ? '–' : (navIdx + 1) + ' / ' + navList.length) + '</span>' +
-        '<button class="m-nav-btn" id="modalNext" type="button" aria-label="다음 앱"' +
-          (navList.length < 2 ? ' disabled' : '') + '>다음 →</button>' +
+        '<button class="m-nav-btn" id="modalNext" type="button"' +
+          ' aria-label="' + (navSingle ? '다음 앱' : '다음 앱: ' + esc(navNext.name)) + '"' +
+          ' title="' + (navSingle ? '이동할 앱이 없어요' : '다음 앱: ' + esc(navNext.name)) + '"' +
+          (navSingle ? ' disabled' : '') + '>' +
+          (navSingle ? '' : '<span class="nav-nm" aria-hidden="true">' + esc(navName(navNext)) + '</span>') +
+          '<span class="nav-lb">다음</span><span class="nav-arw" aria-hidden="true">→</span>' +
+        '</button>' +
       '</div>' +
       '<div class="m-head">' +
         '<div class="m-ico" aria-hidden="true">' + esc(a.icon || '◈') + '</div>' +
