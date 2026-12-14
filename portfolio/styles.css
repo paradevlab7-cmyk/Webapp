@@ -1037,3 +1037,36 @@ html[data-layout="grid"] .card-foot{display:none}
 .kbd-hint kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;
   line-height:1;padding:4px 5px;border-radius:5px;border:1px solid var(--line-strong);
   background:rgba(255,255,255,.05);color:var(--dim);min-width:18px;text-align:center}
+
+
+/* ---- 키보드 단축키 도움말 (2026-12-14 개선) ---- */
+.kbd-hint-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.kbd-help-btn{display:inline-flex;align-items:center;gap:5px;appearance:none;border:1px solid var(--line-strong);
+  background:var(--surface);color:var(--txt-2);font:inherit;font-size:11.5px;font-weight:800;
+  padding:5px 11px;border-radius:999px;cursor:pointer;transition:border-color .15s,color .15s}
+.kbd-help-btn:hover{border-color:var(--accent);color:var(--txt)}
+.kbd-help-btn kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;line-height:1;
+  padding:3px 5px;border-radius:5px;border:1px solid var(--line-strong);background:rgba(127,127,127,.12);color:var(--dim)}
+.kbd-help{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:18px;background:rgba(4,7,10,.62)}
+.kbd-help-card{position:relative;width:min(430px,100%);max-height:86vh;overflow:auto;background:var(--bg-2);
+  border:1px solid var(--line-strong);border-radius:var(--radius);padding:22px 22px 16px;box-shadow:var(--shadow)}
+.kbd-help-card:focus,.kbd-help-card:focus-visible{outline:none}
+.kbd-help-card h2{font-size:15px;margin:0 0 12px;letter-spacing:-.2px;display:flex;align-items:center;gap:7px}
+.kbd-help-card h2 kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1;
+  padding:5px 7px;border-radius:7px;border:1px solid var(--line-strong);background:rgba(127,127,127,.12);color:var(--txt)}
+.kbd-help-x{position:absolute;top:10px;right:10px;appearance:none;border:1px solid var(--line);
+  background:var(--surface);color:var(--dim);width:32px;height:32px;border-radius:999px;cursor:pointer;
+  font:inherit;font-weight:900;line-height:1}
+.kbd-help-x:hover{color:var(--txt);border-color:var(--line-strong)}
+.kbd-list{display:grid;gap:7px;margin:0}
+.kbd-list > div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:center;
+  padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.kbd-list dt{display:flex;gap:4px;flex-wrap:wrap;margin:0}
+.kbd-list dd{margin:0;font-size:12.5px;color:var(--txt-2);word-break:keep-all;text-align:left}
+.kbd-list kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:1;
+  padding:4px 6px;border-radius:6px;border:1px solid var(--line-strong);background:rgba(127,127,127,.12);
+  color:var(--txt);min-width:20px;text-align:center}
+.kbd-help-foot{margin:12px 0 0;font-size:11.5px;color:var(--dim);line-height:1.7}
+.kbd-help-foot kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;
+  padding:2px 5px;border-radius:5px;border:1px solid var(--line-strong);background:rgba(127,127,127,.12)}
+@media(max-width:420px){.kbd-list > div{grid-template-columns:88px minmax(0,1fr)}}

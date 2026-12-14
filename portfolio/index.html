@@ -164,7 +164,10 @@
 
   <footer class="foot">
     <p>외부 라이브러리 0개 · 기록은 내 브라우저에만 저장됩니다.</p>
-    <p class="kbd-hint"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 카드 이동 · <kbd>Enter</kbd> 상세 · <kbd>/</kbd> 검색 · 🔗 보기 공유로 지금 화면 링크 복사</p>
+    <div class="kbd-hint-row">
+      <p class="kbd-hint"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 카드 이동 · <kbd>Enter</kbd> 상세 · <kbd>/</kbd> 검색</p>
+      <button class="kbd-help-btn" id="kbdHelpBtn" type="button"><kbd>?</kbd> 단축키 전체 보기</button>
+    </div>
     <p class="foot-links">
       <a href="../">아카이브</a>
       <a href="https://github.com/paradevlab7-cmyk/Webapp" target="_blank" rel="noopener">GitHub 저장소</a>
@@ -178,6 +181,25 @@
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
     <button class="modal-close" id="modalClose" type="button" aria-label="닫기">✕</button>
     <div id="modalBody"></div>
+  </div>
+</div>
+
+<div class="kbd-help" id="kbdHelp" hidden>
+  <div class="kbd-help-card" id="kbdHelpCard" role="dialog" aria-modal="true" aria-labelledby="kbdHelpTitle" tabindex="-1">
+    <button class="kbd-help-x" id="kbdHelpClose" type="button" aria-label="단축키 도움말 닫기">✕</button>
+    <h2 id="kbdHelpTitle"><kbd>?</kbd> 키보드 단축키</h2>
+    <dl class="kbd-list">
+      <div><dt><kbd>/</kbd></dt><dd>검색창으로 이동</dd></div>
+      <div><dt><kbd>g</kbd></dt><dd>날짜별 그룹 보기 켜고 끄기</dd></div>
+      <div><dt><kbd>l</kbd></dt><dd>리스트 ↔ 그리드 보기 바꾸기</dd></div>
+      <div><dt><kbd>f</kbd></dt><dd>즐겨찾기한 앱만 보기</dd></div>
+      <div><dt><kbd>t</kbd></dt><dd>다크 ↔ 라이트 테마</dd></div>
+      <div><dt><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></dt><dd>카드 사이로 이동</dd></div>
+      <div><dt><kbd>Enter</kbd></dt><dd>카드 상세 열기</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>검색어 지우기 · 모달·도움말 닫기</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>이 도움말 열고 닫기</dd></div>
+    </dl>
+    <p class="kbd-help-foot">상세 모달이 열려 있으면 <kbd>←</kbd><kbd>→</kbd>로 이전·다음 앱으로 이동해요.</p>
   </div>
 </div>
 

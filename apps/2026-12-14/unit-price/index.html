@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07110f">
+<title>단가 비교 계산기 — 100g·100ml·1개당 가격으로 장바구니 비교</title>
+<meta name="description" content="같은 종류의 상품 여러 개를 가격과 용량만 넣으면 100g·100ml·1개당 단가로 줄 세워 비교합니다. 한 달 사용량을 넣으면 월 비용과 절약액까지 계산해요. 설치·로그인 없이 브라우저에서.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#07110f;--panel:#0f1e1b;--panel2:#0b1715;--line:rgba(255,255,255,.10);
+    --txt:#eefaf5;--dim:#9fbcb2;--dim2:#7b968d;
+    --mint:#34d399;--mint2:#10b981;--sky:#38bdf8;--amber:#fbbf24;--rose:#fb7185;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 4% -10%,rgba(52,211,153,.18),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(56,189,248,.12),transparent 58%),
+      linear-gradient(180deg,#07110f,#050b0a);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1040px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e6fff6;font-size:12.5px;font-weight:800;border:1px solid rgba(52,211,153,.4);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(52,211,153,.18),rgba(56,189,248,.12))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#052e22;background:rgba(52,211,153,.92);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:800px;word-break:keep-all}
+  .sub b{color:#c8f7e5}
+
+  .layout{display:grid;gap:14px;min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(15,30,27,.98),rgba(8,17,15,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0}
+  .panel-h h2 b{color:var(--mint);font-size:12.5px}
+  .panel-h-r{display:flex;gap:6px}
+  .addBtn{appearance:none;border:1px solid rgba(52,211,153,.42);background:rgba(52,211,153,.14);color:#c9fbe7;
+    font:inherit;font-size:12px;font-weight:900;padding:6px 11px;border-radius:10px;cursor:pointer;white-space:nowrap}
+  .addBtn:hover{background:rgba(52,211,153,.22)}
+  .addBtn:disabled{opacity:.42;cursor:not-allowed}
+
+  .rows{display:grid;gap:8px}
+  .row{display:grid;grid-template-columns:minmax(0,1fr) 84px 74px 66px 52px 30px;gap:6px;align-items:end;
+    background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:8px;min-width:0}
+  .row.bad{border-color:rgba(251,113,133,.42);background:rgba(251,113,133,.07)}
+  .row .fld{display:grid;gap:3px;min-width:0}
+  .row .fld > span{font-size:10px;font-weight:800;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row input,.row select{width:100%;min-width:0;appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:rgba(0,0,0,.28);
+    color:var(--txt);font:inherit;font-size:13px;font-weight:700;border-radius:9px;padding:7px 8px;font-variant-numeric:tabular-nums}
+  .row input:focus,.row select:focus{outline:2px solid rgba(52,211,153,.55);outline-offset:1px;border-color:rgba(52,211,153,.5)}
+  .row input::placeholder{color:#5d756d;font-weight:600}
+  .row .r-name{font-size:13px}
+  .row .del{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim2);
+    font:inherit;font-size:13px;font-weight:900;border-radius:9px;padding:7px 0;cursor:pointer;line-height:1}
+  .row .del:hover{color:#ffc2cb;border-color:rgba(251,113,133,.5)}
+  @media(max-width:620px){
+    .row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 68px;grid-template-areas:
+      "name name del" "price amount unit" "pack pack pack";align-items:end}
+    .row .f-name{grid-area:name}.row .f-price{grid-area:price}.row .f-amount{grid-area:amount}
+    .row .f-unit{grid-area:unit}.row .f-pack{grid-area:pack}.row .del{grid-area:del}
+    .row .del{padding:6px 0}
+    .row .f-pack input{max-width:100%}
+  }
+
+  .usage{margin-top:12px;display:grid;gap:6px}
+  .usage label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;font-weight:800;color:var(--dim)}
+  .usage input{width:118px;appearance:none;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--txt);
+    font:inherit;font-size:14px;font-weight:900;border-radius:10px;padding:7px 9px;font-variant-numeric:tabular-nums}
+  .usage input:focus{outline:2px solid rgba(56,189,248,.5);outline-offset:1px}
+  .usage .u{font-size:12px;font-weight:900;color:var(--sky)}
+  .hint{font-size:11px;color:var(--dim2);margin:0;word-break:keep-all;line-height:1.55}
+  .actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}
+  .btn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.045);color:var(--txt);
+    font:inherit;font-size:12px;font-weight:800;padding:8px 12px;border-radius:11px;cursor:pointer}
+  .btn:hover{border-color:rgba(255,255,255,.28)}
+  .btn.primary{background:linear-gradient(120deg,#34d399,#0ea5a4);color:#04231c;border-color:transparent;font-weight:900}
+  .btn.primary:hover{filter:brightness(1.06)}
+
+  .sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}
+  @media(min-width:520px){.sum{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .sc{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0}
+  .sc .k{font-size:10px;font-weight:800;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sc .v{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.3px;word-break:keep-all}
+  .sc .v small{font-size:10px;font-weight:800;color:var(--dim2);margin-left:2px}
+  .sc.hero .v{color:#a7f3d0}
+  .sc.save .v{color:#ffe9a8}
+
+  .grp{margin-bottom:12px}
+  .grp-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 6px}
+  .grp-h b{font-size:12px;font-weight:900;color:#cdeee2}
+  .grp-h span{font-size:10.5px;color:var(--dim2);font-weight:700}
+  .rankList{display:grid;gap:6px}
+  .rk{display:grid;grid-template-columns:24px minmax(0,1fr) 78px 30px;gap:7px;align-items:center;
+    border:1px solid var(--line);border-radius:12px;padding:7px 9px;background:rgba(255,255,255,.03);min-width:0}
+  .rk.best{border-color:rgba(52,211,153,.55);background:linear-gradient(120deg,rgba(52,211,153,.14),rgba(52,211,153,.04))}
+  .rk .no{font-size:11px;font-weight:900;color:var(--dim2);text-align:center}
+  .rk.best .no{color:#8df0c8}
+  .rk .nm{min-width:0}
+  .rk .nm b{display:block;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rk .nm small{display:block;font-size:10.5px;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .rk .pr{text-align:right;font-variant-numeric:tabular-nums}
+  .rk .pr b{display:block;font-size:14.5px;font-weight:900;letter-spacing:-.3px}
+  .rk .pr small{font-size:9.5px;color:var(--dim2);font-weight:800}
+  .rk .diff{font-size:10.5px;font-weight:900;text-align:center;color:var(--dim2);white-space:nowrap}
+  .rk.best .diff{color:#8df0c8}
+  .rk .bars{grid-column:2 / -1;height:4px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:-2px}
+  .rk .bars i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#34d399,#38bdf8)}
+  .rk .mc{grid-column:2 / -1;font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums;margin-top:-1px}
+  .rk .mc b{color:#cdeee2}
+
+  .empty{margin:8px 0 0;padding:18px 12px;text-align:center;border:1px dashed var(--line);border-radius:14px;
+    color:var(--dim);font-size:12.5px;word-break:keep-all;line-height:1.65}
+  .empty b{color:#cdeee2}
+  .warn{font-size:11px;color:#ffc2cb;background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.32);
+    border-radius:10px;padding:6px 9px;margin:0 0 9px;word-break:keep-all;line-height:1.5}
+  .note{font-size:11px;color:var(--dim2);margin:10px 0 0;line-height:1.6;word-break:keep-all}
+  .note b{color:#cdeee2}
+  .foot{margin-top:22px;font-size:11.5px;color:#6a837b;text-align:center;line-height:1.8;word-break:keep-all}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);opacity:0;pointer-events:none;
+    background:#0b221c;border:1px solid rgba(52,211,153,.5);color:#dcfff3;font-size:12.5px;font-weight:800;
+    padding:9px 15px;border-radius:999px;transition:opacity .18s,transform .18s;z-index:40;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <a class="pf" href="../../portfolio/">✨ 포트폴리오</a>
+  </div>
+
+  <span class="tag">실용 · 계산</span>
+  <h1>단가 비교 계산기</h1>
+  <p class="sub">같은 종류인데 용량이 달라 고르기 어려울 때, <b>100g·100ml·1개당 가격</b>으로 줄 세워 비교합니다. 한 달 사용량을 넣으면 월 비용과 <b>얼마 아끼는지</b>까지 보여 드려요.</p>
+
+  <div class="layout">
+    <!-- 입력 -->
+    <section class="panel" aria-label="상품 입력">
+      <div class="panel-h">
+        <h2>상품 <b id="rowCount">3</b>개 · 최대 8개</h2>
+        <div class="panel-h-r">
+          <button class="addBtn" id="addRow" type="button">+ 상품 추가</button>
+        </div>
+      </div>
+      <div id="rows" class="rows"></div>
+
+      <div class="usage">
+        <label for="usage">한 달 사용량 <input id="usage" type="number" step="any" min="0" inputmode="decimal" value="1500" aria-describedby="usageHint"><span class="u" id="usageUnit">g</span></label>
+        <p class="hint" id="usageHint">비교하는 단위와 같은 단위로 적어 주세요. 비워 두면 단가만 비교합니다.</p>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="copyBtn" type="button">요약 복사</button>
+        <button class="btn" id="sampleBtn" type="button">예시로 채우기</button>
+        <button class="btn" id="clearBtn" type="button">전체 지우기</button>
+      </div>
+      <p class="note"><b>계산식</b> — 100g·100ml당 = 가격 ÷ (용량×묶음 수량) × 100 · 개·매당 = 가격 ÷ (용량×묶음 수량). 단위가 다른 상품은 서로 비교하지 않고 따로 줄 세웁니다.</p>
+    </section>
+
+    <!-- 결과 -->
+    <section class="panel" aria-label="비교 결과" aria-live="polite">
+      <div class="panel-h"><h2>비교 결과</h2><span id="resNote" class="hint"></span></div>
+      <div class="sum" id="summary"></div>
+      <p class="warn" id="warn" hidden></p>
+      <div id="groups"></div>
+      <div class="empty" id="emptyRes" hidden>상품을 <b>2개 이상</b> 채우면 단가를 비교해 드려요.</div>
+    </section>
+  </div>
+
+  <p class="foot">기록은 이 브라우저에만 저장됩니다 · 외부 라이브러리·서버 요청 0개</p>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'unitprice:v1';
+  var MAX_ROWS = 8;
+  var UNITS = {
+    g: { label: 'g', per: '100g', base: 'g', step: 100 },
+    ml: { label: 'ml', per: '100ml', base: 'ml', step: 100 },
+    ea: { label: '개', per: '개', base: '개', step: 1 },
+    sheet: { label: '매', per: '매', base: '매', step: 1 }
+  };
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+
+  var el = {
+    rows: $('#rows'),
+    rowCount: $('#rowCount'),
+    addRow: $('#addRow'),
+    usage: $('#usage'),
+    usageUnit: $('#usageUnit'),
+    usageHint: $('#usageHint'),
+    summary: $('#summary'),
+    groups: $('#groups'),
+    emptyRes: $('#emptyRes'),
+    warn: $('#warn'),
+    resNote: $('#resNote'),
+    copyBtn: $('#copyBtn'),
+    sampleBtn: $('#sampleBtn'),
+    clearBtn: $('#clearBtn'),
+    toast: $('#toast')
+  };
+
+  var SAMPLES = [
+    { name: 'A사 세탁세제 1.2kg', price: 9900, amount: 1200, unit: 'g', pack: 1 },
+    { name: 'B사 세탁세제 2.4kg', price: 15900, amount: 2400, unit: 'g', pack: 1 },
+    { name: 'C사 세탁세제 리필 3kg', price: 21000, amount: 3000, unit: 'g', pack: 1 }
+  ];
+  var USAGE_DEFAULT = 1500;
+
+  var state = { rows: [], usage: USAGE_DEFAULT, seq: 1 };
+  var saveTimer = null;
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return false;
+      var d = JSON.parse(raw);
+      if (!d || !Array.isArray(d.rows) || !d.rows.length) return false;
+      state.rows = d.rows.slice(0, MAX_ROWS).map(function (r) {
+        return {
+          id: ++state.seq,
+          name: String(r.name == null ? '' : r.name),
+          price: r.price === '' || r.price == null ? '' : Number(r.price),
+          amount: r.amount === '' || r.amount == null ? '' : Number(r.amount),
+          unit: UNITS[r.unit] ? r.unit : 'g',
+          pack: r.pack === '' || r.pack == null || Number(r.pack) < 1 ? 1 : Number(r.pack)
+        };
+      });
+      state.usage = d.usage === '' || d.usage == null ? '' : Number(d.usage);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try {
+        localStorage.setItem(KEY, JSON.stringify({
+          rows: state.rows.map(function (r) {
+            return { name: r.name, price: r.price, amount: r.amount, unit: r.unit, pack: r.pack };
+          }),
+          usage: state.usage
+        }));
+      } catch (e) {}
+    }, 120);
+  }
+
+  function reset(sample) {
+    state.rows = [];
+    state.seq = 1;
+    if (sample) {
+      SAMPLES.forEach(function (s) { addRow(s, true); });
+      state.usage = USAGE_DEFAULT;
+    } else {
+      addRow(null, true);
+      addRow(null, true);
+      state.usage = '';
+    }
+  }
+
+  function addRow(data, silent) {
+    if (state.rows.length >= MAX_ROWS) { toast('상품은 8개까지 넣을 수 있어요'); return; }
+    var d = data || {};
+    state.rows.push({
+      id: ++state.seq,
+      name: d.name || '',
+      price: d.price === undefined ? '' : d.price,
+      amount: d.amount === undefined ? '' : d.amount,
+      unit: UNITS[d.unit] ? d.unit : 'g',
+      pack: d.pack === undefined ? 1 : d.pack
+    });
+    if (!silent) { paintRows(); paintUsage(); render(); save(); }
+  }
+
+  function num(v) {
+    if (v === '' || v == null) return NaN;
+    var n = Number(String(v).replace(/,/g, ''));
+    return isFinite(n) ? n : NaN;
+  }
+
+  function R(x) { return Math.floor(x + 0.5); }
+  function r1(x) { return Math.floor(x * 10 + 0.5 + 1e-9) / 10; }
+
+  function won(n) {
+    var s = String(R(Math.abs(n)));
+    var out = '';
+    for (var i = 0; i < s.length; i++) {
+      if (i && (s.length - i) % 3 === 0) out += ',';
+      out += s.charAt(i);
+    }
+    return (n < 0 ? '-' : '') + out;
+  }
+  function won1(n) {
+    var v = r1(n);
+    var neg = v < 0;
+    var abs = Math.abs(v);
+    var whole = Math.floor(abs + 1e-9);
+    var frac = Math.round((abs - whole) * 10);
+    if (frac === 10) { whole += 1; frac = 0; }
+    var s = won(whole);
+    if (frac) s += '.' + frac;
+    return (neg ? '-' : '') + s;
+  }
+
+  /* ---------------- 계산 ---------------- */
+  function analyze() {
+    var valid = [], invalid = 0;
+    state.rows.forEach(function (r, i) {
+      var p = num(r.price), a = num(r.amount), k = num(r.pack);
+      var ok = isFinite(p) && p > 0 && isFinite(a) && a > 0;
+      if (!ok) {
+        if (String(r.name).trim() || String(r.price) !== '' || String(r.amount) !== '') invalid++;
+        return;
+      }
+      var pack = isFinite(k) && k >= 1 ? k : 1;
+      var total = a * pack;
+      var perBase = p / total;
+      var isWeight = r.unit === 'g' || r.unit === 'ml';
+      var shown = isWeight ? perBase * 100 : perBase;
+      valid.push({
+        idx: i, name: String(r.name).trim() || ('상품 ' + (i + 1)),
+        price: p, amount: a, unit: r.unit, pack: pack, total: total,
+        perBase: perBase, shown: shown,
+        formula: won(p) + '원 ÷ ' + won(total) + UNITS[r.unit].label + (isWeight ? ' × 100' : '')
+      });
+    });
+    return { valid: valid, invalid: invalid };
+  }
+
+  function unitLabel(u) { return UNITS[u].per + '당'; }
+
+  function paintSummary(groups, usage) {
+    var html = '';
+    var allValid = [];
+    groups.forEach(function (g) { allValid = allValid.concat(g.items); });
+    if (!allValid.length) {
+      el.summary.innerHTML = '';
+      return;
+    }
+    var best = allValid[0];
+    groups.forEach(function (g) { if (g.items[0].shown < best.shown) best = g.items[0]; });
+    var pct = 0;
+    groups.forEach(function (g) {
+      var hi = g.items[g.items.length - 1], lo = g.items[0];
+      if (hi.shown > 0) pct = Math.max(pct, (hi.shown - lo.shown) / hi.shown * 100);
+    });
+    var saveMonth = 0;
+    if (usage > 0) {
+      groups.forEach(function (g) {
+        var hi = g.items[g.items.length - 1], lo = g.items[0];
+        saveMonth += R(hi.perBase * usage) - R(lo.perBase * usage);
+      });
+    }
+    html += '<div class="sc hero"><div class="k">가장 싼 단가</div><div class="v">' + esc(won1(best.shown)) + '<small>원/' + esc(unitLabel(best.unit)) + '</small></div></div>';
+    html += '<div class="sc"><div class="k">비교 상품</div><div class="v">' + allValid.length + '<small>개</small></div></div>';
+    html += '<div class="sc"><div class="k">최고가 대비</div><div class="v">' + (pct > 0 ? '-' + pct.toFixed(1) + '<small>%</small>' : '동일') + '</div></div>';
+    html += '<div class="sc save"><div class="k">월 절약액</div><div class="v">' + (usage > 0 ? won(saveMonth) + '<small>원</small>' : '—') + '</div></div>';
+    el.summary.innerHTML = html;
+  }
+
+  function paintGroups(groups, usage) {
+    el.groups.innerHTML = '';
+    if (!groups.length) return;
+    groups.forEach(function (g) {
+      var box = document.createElement('div');
+      box.className = 'grp';
+      var head = document.createElement('p');
+      head.className = 'grp-h';
+      head.innerHTML = '<b>' + esc(UNITS[g.unit].per) + '당 비교</b><span>' + g.items.length + '개 · 낮을수록 좋아요</span>';
+      box.appendChild(head);
+      var list = document.createElement('div');
+      list.className = 'rankList';
+      var lo = g.items[0], hi = g.items[g.items.length - 1];
+      g.items.forEach(function (it, rank) {
+        var row = document.createElement('div');
+        row.className = 'rk' + (rank === 0 ? ' best' : '');
+        row.setAttribute('data-name', it.name);
+        var diff;
+        if (rank === 0) diff = '최저';
+        else if (lo.shown > 0) diff = '+' + ((it.shown - lo.shown) / lo.shown * 100).toFixed(1) + '%';
+        else diff = '—';
+        var width = hi.shown > 0 ? Math.max(12, Math.min(100, it.shown / hi.shown * 100)) : 0;
+        var monthly = '';
+        if (usage > 0) {
+          monthly = '<div class="mc">한 달 ' + won(R(it.perBase * usage)) + '원' +
+            (rank === 0 && g.items.length > 1 ? ' · 가장 비싼 것보다 <b>' + won(R(hi.perBase * usage) - R(it.perBase * usage)) + '원</b> 아껴요' : '') + '</div>';
+        }
+        row.innerHTML =
+          '<span class="no">' + (rank + 1) + '</span>' +
+          '<div class="nm"><b>' + esc(it.name) + '</b><small>' + esc(won(it.price)) + '원 · ' + esc(won(it.total)) + esc(UNITS[it.unit].label) + (it.pack > 1 ? ' (' + it.pack + '묶음)' : '') + '</small></div>' +
+          '<div class="pr"><b>' + esc(won1(it.shown)) + '</b><small>원/' + esc(unitLabel(it.unit)) + '</small></div>' +
+          '<div class="diff">' + esc(diff) + '</div>' +
+          '<div class="bars"><i style="width:' + width.toFixed(1) + '%"></i></div>' +
+          monthly;
+        row.title = it.formula;
+        list.appendChild(row);
+      });
+      box.appendChild(list);
+      el.groups.appendChild(box);
+    });
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function currentGroups() {
+    var a = analyze();
+    var map = {}, order = [];
+    a.valid.forEach(function (it) {
+      if (!map[it.unit]) { map[it.unit] = []; order.push(it.unit); }
+      map[it.unit].push(it);
+    });
+    return order.map(function (u) {
+      var items = map[u].slice().sort(function (x, y) {
+        if (Math.abs(x.shown - y.shown) > 1e-9) return x.shown - y.shown;
+        return x.idx - y.idx;
+      });
+      return { unit: u, items: items };
+    });
+  }
+
+  function usageValue() {
+    var u = num(state.usage);
+    return isFinite(u) && u > 0 ? u : 0;
+  }
+
+  function render() {
+    var a = analyze();
+    var groups = currentGroups();
+    var usage = usageValue();
+    el.warn.hidden = a.invalid === 0;
+    if (a.invalid) {
+      el.warn.textContent = '값을 채우지 않았거나 0인 상품 ' + a.invalid + '개는 비교에서 뺐어요. 가격과 용량을 숫자로 적어 주세요.';
+    }
+    el.emptyRes.hidden = groups.length > 0 && a.valid.length >= 2;
+    if (!el.emptyRes.hidden) {
+      el.emptyRes.innerHTML = groups.length === 0
+        ? '상품의 <b>가격</b>과 <b>용량</b>을 채우면 단가를 계산해 드려요.'
+        : '상품을 <b>2개 이상</b> 채우면 단가를 비교해 드려요.';
+    }
+    paintSummary(groups, usage);
+    paintGroups(groups, usage);
+
+    var mainUnit = groups.length === 1 ? groups[0].unit : (groups.length ? groups[0].unit : 'g');
+    el.usageUnit.textContent = UNITS[mainUnit].label;
+    el.usageHint.textContent = groups.length > 1
+      ? '단위가 여러 개라 월 비용은 ' + UNITS[mainUnit].label + ' 기준으로 계산했어요.'
+      : '비교하는 단위(' + UNITS[mainUnit].label + ')와 같은 단위로 적어 주세요. 비워 두면 단가만 비교합니다.';
+    el.resNote.textContent = groups.length > 1 ? '단위가 달라 따로 비교했어요' : '';
+    el.rowCount.textContent = state.rows.length;
+    el.addRow.disabled = state.rows.length >= MAX_ROWS;
+  }
+
+  /* ---------------- 입력 그리기 ---------------- */
+  function paintRows() {
+    el.rows.innerHTML = '';
+    state.rows.forEach(function (r) {
+      var row = document.createElement('div');
+      row.className = 'row';
+      row.dataset.id = String(r.id);
+
+      var name = document.createElement('div');
+      name.className = 'fld f-name';
+      name.innerHTML = '<span>상품 이름</span>';
+      var nameIn = document.createElement('input');
+      nameIn.className = 'r-name';
+      nameIn.type = 'text';
+      nameIn.maxLength = 40;
+      nameIn.placeholder = '예) B사 세탁세제 2.4kg';
+      nameIn.value = r.name;
+      nameIn.setAttribute('aria-label', '상품 이름');
+      name.appendChild(nameIn);
+
+      row.appendChild(name);
+      row.appendChild(field('f-price', '가격(원)', 'number', r.price, 'r-price', '0'));
+      row.appendChild(field('f-amount', '용량', 'number', r.amount, 'r-amount', '0'));
+
+      var unit = document.createElement('div');
+      unit.className = 'fld f-unit';
+      unit.innerHTML = '<span>단위</span>';
+      var sel = document.createElement('select');
+      sel.className = 'r-unit';
+      sel.setAttribute('aria-label', '용량 단위');
+      ['g', 'ml', 'ea', 'sheet'].forEach(function (u) {
+        var o = document.createElement('option');
+        o.value = u;
+        o.textContent = UNITS[u].label;
+        if (u === r.unit) o.selected = true;
+        sel.appendChild(o);
+      });
+      unit.appendChild(sel);
+      row.appendChild(unit);
+
+      row.appendChild(field('f-pack', '묶음 수량', 'number', r.pack, 'r-pack', '1'));
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del';
+      del.textContent = '✕';
+      del.setAttribute('aria-label', '이 상품 지우기');
+      del.addEventListener('click', function () {
+        state.rows = state.rows.filter(function (x) { return x.id !== r.id; });
+        if (!state.rows.length) addRow(null, true);
+        paintRows(); render(); save();
+      });
+      row.appendChild(del);
+
+      row.addEventListener('input', function (e) {
+        var t = e.target;
+        if (t.classList.contains('r-name')) r.name = t.value;
+        else if (t.classList.contains('r-price')) r.price = t.value === '' ? '' : Number(t.value);
+        else if (t.classList.contains('r-amount')) r.amount = t.value === '' ? '' : Number(t.value);
+        else if (t.classList.contains('r-pack')) {
+          if (t.value !== '' && Number(t.value) < 1) { t.value = '1'; r.pack = 1; }
+          else r.pack = t.value === '' ? 1 : Number(t.value);
+        }
+        render(); save();
+      });
+      row.addEventListener('change', function (e) {
+        if (e.target.classList.contains('r-unit')) { r.unit = e.target.value; render(); save(); }
+      });
+
+      el.rows.appendChild(row);
+    });
+  }
+
+  function field(cls, label, type, value, inputCls, placeholder) {
+    var wrap = document.createElement('div');
+    wrap.className = 'fld ' + cls;
+    var sp = document.createElement('span');
+    sp.textContent = label;
+    var inp = document.createElement('input');
+    inp.type = type;
+    inp.className = inputCls;
+    inp.inputMode = 'decimal';
+    inp.step = 'any';
+    inp.min = '0';
+    inp.placeholder = placeholder;
+    inp.value = value === '' || value == null ? '' : String(value);
+    inp.setAttribute('aria-label', label);
+    wrap.appendChild(sp);
+    wrap.appendChild(inp);
+    return wrap;
+  }
+
+  function paintUsage() {
+    el.usage.value = state.usage === '' || state.usage == null ? '' : String(state.usage);
+  }
+
+  /* ---------------- 동작 ---------------- */
+  var toastTimer = null;
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 2000);
+  }
+
+  el.addRow.addEventListener('click', function () {
+    addRow(null, false);
+    var inputs = el.rows.querySelectorAll('.r-name');
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  });
+
+  el.usage.addEventListener('input', function () {
+    state.usage = this.value === '' ? '' : Number(this.value);
+    render(); save();
+  });
+
+  el.sampleBtn.addEventListener('click', function () {
+    reset(true);
+    paintRows(); paintUsage(); render(); save();
+    toast('세탁세제 예시 3개를 채웠어요');
+  });
+
+  el.clearBtn.addEventListener('click', function () {
+    reset(false);
+    paintRows(); paintUsage(); render(); save();
+    toast('입력을 비웠어요');
+  });
+
+  el.copyBtn.addEventListener('click', function () {
+    var groups = currentGroups();
+    var usage = usageValue();
+    if (!groups.length) { toast('먼저 상품을 입력해 주세요'); return; }
+    var lines = ['[단가 비교]'];
+    var total = 0;
+    groups.forEach(function (g) {
+      groups.length > 1 && lines.push('· ' + UNITS[g.unit].per + '당');
+      g.items.forEach(function (it, i) {
+        total++;
+        lines.push((i + 1) + '. ' + it.name + ' — ' + won1(it.shown) + '원/' + unitLabel(it.unit) +
+          ' (' + won(it.price) + '원 · ' + won(it.total) + UNITS[it.unit].label + ')' +
+          (usage > 0 ? ' · 한 달 ' + won(R(it.perBase * usage)) + '원' : ''));
+      });
+      if (g.items.length > 1) {
+        var lo = g.items[0], hi = g.items[g.items.length - 1];
+        var pct = hi.shown > 0 ? ((hi.shown - lo.shown) / hi.shown * 100).toFixed(1) : '0';
+        lines.push('→ ' + lo.name + '이(가) 가장 싸고, 가장 비싼 것보다 ' + pct + '% 저렴해요' +
+          (usage > 0 ? ' (한 달 ' + won(R(hi.perBase * usage) - R(lo.perBase * usage)) + '원 절약)' : '') + '.');
+      }
+    });
+    var text = lines.join('\n');
+    copy(text);
+  });
+
+  function copy(text) {
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast('요약을 복사했어요');
+      } catch (e) { toast('복사하지 못했어요 — 직접 선택해 주세요'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('요약을 복사했어요'); }, fallback);
+    } else fallback();
+  }
+
+  /* ---------------- 시작 ---------------- */
+  if (!load()) reset(true);
+  paintRows();
+  paintUsage();
+  render();
+
+  /* 검증용 읽기 전용 API */
+  window.UnitPrice = {
+    state: function () {
+      return {
+        rows: clone(state.rows).map(function (r) { delete r.id; return r; }),
+        usage: state.usage,
+        groups: currentGroups().map(function (g) {
+          return { unit: g.unit, items: g.items.map(function (i) {
+            return { name: i.name, shown: i.shown, shownText: won1(i.shown), perBase: i.perBase,
+              monthly: usageValue() > 0 ? R(i.perBase * usageValue()) : null, formula: i.formula };
+          }) };
+        })
+      };
+    },
+    set: function (payload) {
+      state.rows = [];
+      state.seq = 1;
+      (payload.rows || []).forEach(function (r) { addRow(r, true); });
+      if (!state.rows.length) addRow(null, true);
+      state.usage = payload.usage === undefined ? '' : payload.usage;
+      paintRows(); paintUsage(); render();
+    }
+  };
+})();
+</script>
+</body>
+</html>

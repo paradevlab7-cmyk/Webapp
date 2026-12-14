@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0f14">
+<title>2026-12-14 웹앱 3종 — 단가 비교 계산기 · 삼목 대결 · 틀린 글자 찾기</title>
+<meta name="description" content="100g·100ml·1개당 단가로 장바구니를 비교하는 단가 비교 계산기, 지지 않는 완벽 AI와 두는 삼목 대결, 문장 속 틀린 어절을 찾는 맞춤법 훈련 — 설치 없이 바로 쓰는 웹앱 3종.">
+<style>
+  :root{--bg:#0a0f14;--card:#131c24;--line:rgba(255,255,255,.10);--txt:#eef4fa;--dim:#9db0c2;
+    --b:#38bdf8;--v:#a78bfa;--g:#34d399;--a:#fbbf24}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1000px 500px at 8% -10%,rgba(52,211,153,.16),transparent 60%),
+      radial-gradient(900px 480px at 100% 0%,rgba(167,139,250,.15),transparent 58%),
+      radial-gradient(800px 460px at 50% 110%,rgba(251,191,36,.12),transparent 60%),
+      linear-gradient(180deg,#0a0f14,#070b0f);
+    -webkit-font-smoothing:antialiased;line-height:1.6}
+  .wrap{max-width:1000px;margin:0 auto;padding:34px 18px 66px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .pf{text-decoration:none;font-size:12.5px;font-weight:800;color:#e4e9ff;
+    background:linear-gradient(120deg,rgba(56,189,248,.18),rgba(167,139,250,.16));
+    border:1px solid rgba(167,139,250,.36);border-radius:999px;padding:6px 13px}
+  h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:14px;margin:0 0 26px;word-break:keep-all}
+  .cards{display:grid;gap:14px}
+  @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
+  a.card{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,#16202a,#101820);
+    border:1px solid var(--line);border-radius:18px;padding:19px;
+    transition:transform .15s,border-color .15s,box-shadow .2s}
+  a.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.22);box-shadow:0 20px 40px -26px #000}
+  .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+  .card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.3px}
+  .tagline{color:var(--dim);font-size:13px;margin:0 0 12px;min-height:2.6em;word-break:keep-all}
+  .feat{list-style:none;padding:0;margin:0 0 14px;font-size:12.5px;color:#cfdae6;display:grid;gap:5px;word-break:keep-all}
+  .feat li:before{content:"✓";color:var(--b);margin-right:6px;font-weight:700}
+  .card.g .feat li:before{color:var(--g)}
+  .card.v .feat li:before{color:var(--v)}
+  .card.a .feat li:before{color:var(--a)}
+  .go{font-size:13px;font-weight:800;color:#cdeeff}
+  .card.v .go{color:#efe7ff}
+  .card.g .go{color:#d7ffee}
+  .card.a .go{color:#fff1c9}
+  .note{margin-top:24px;font-size:12.5px;color:#7d8b98;text-align:center;line-height:1.8;word-break:keep-all}
+  .note code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <a class="pf" href="../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <h1>오늘 만든 웹앱 3종</h1>
+  <p class="sub">2026-12-14 · 설치·로그인 없이 브라우저에서 바로 동작합니다. 모든 기록은 내 기기에 저장됩니다.</p>
+  <div class="cards">
+    <a class="card g" href="./unit-price/index.html">
+      <div class="ico" style="background:rgba(52,211,153,.16)">🧾</div>
+      <h2>단가 비교 계산기</h2>
+      <p class="tagline">100g·100ml·1개당 가격으로 장바구니를 줄 세우는 비교</p>
+      <ul class="feat">
+        <li>가격·용량만 넣으면 단가를 자동 계산</li>
+        <li>최저 단가·최고가 대비 차이·막대 비교</li>
+        <li>한 달 사용량으로 월 비용과 절약액까지</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card v" href="./tictactoe-ai/index.html">
+      <div class="ico" style="background:rgba(167,139,250,.16)">⭕</div>
+      <h2>삼목 대결</h2>
+      <p class="tagline">지지 않는 완벽 AI와 두는 3×3 삼목(틱택토)</p>
+      <ul class="feat">
+        <li>쉬움·보통·완벽 3단계 미니맥스 AI</li>
+        <li>최선 수 힌트와 무르기, 승·무·패 전적</li>
+        <li>키보드 1~9로 바로 두기</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card a" href="./typo-hunt/index.html">
+      <div class="ico" style="background:rgba(251,191,36,.16)">🔍</div>
+      <h2>틀린 글자 찾기</h2>
+      <p class="tagline">문장 속 틀린 어절 하나를 찾아내는 맞춤법 훈련</p>
+      <ul class="feat">
+        <li>자주 틀리는 맞춤법 44문장</li>
+        <li>바른 표기와 이유를 바로 설명</li>
+        <li>오답 노트·맞춤법 사전·스피드 모드</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+  </div>
+  <p class="note">앱 3종 모두 <code>HTML/CSS/JS</code> 단일 파일 · 외부 라이브러리 0개 · <code>localStorage</code> 저장</p>
+</div>
+</body>
+</html>

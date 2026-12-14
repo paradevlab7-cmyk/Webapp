@@ -53,6 +53,10 @@
     tagHitName: $('#tagHitName'),
     tagHitCount: $('#tagHitCount'),
     tagHitClear: $('#tagHitClear'),
+    kbdHelp: $('#kbdHelp'),
+    kbdHelpCard: $('#kbdHelpCard'),
+    kbdHelpClose: $('#kbdHelpClose'),
+    kbdHelpBtn: $('#kbdHelpBtn'),
     modal: $('#modal'),
     modalCard: $('#modal .modal-card'),
     modalBody: $('#modalBody'),
@@ -1248,10 +1252,66 @@
     openModal(card.getAttribute('data-slug'));
   });
 
+  /* ------------------------------ 키보드 단축키 도움말 (2026-12-14 개선) ------------------------------
+     푸터의 '? 단축키 전체 보기' 버튼이나 ? 키로 열고, Esc·바깥 클릭·✕ 로 닫는다. */
+  var kbdReturn = null;
+
+  function openKbdHelp() {
+    if (!el.kbdHelp || !el.kbdHelp.hidden) return;
+    kbdReturn = document.activeElement;
+    el.kbdHelp.hidden = false;
+    if (el.kbdHelpCard) el.kbdHelpCard.focus();
+  }
+
+  function closeKbdHelp() {
+    if (!el.kbdHelp || el.kbdHelp.hidden) return;
+    el.kbdHelp.hidden = true;
+    if (kbdReturn && kbdReturn.focus) { try { kbdReturn.focus(); } catch (e) {} }
+    kbdReturn = null;
+  }
+
+  if (el.kbdHelpBtn) el.kbdHelpBtn.addEventListener('click', openKbdHelp);
+  if (el.kbdHelpClose) el.kbdHelpClose.addEventListener('click', closeKbdHelp);
+  if (el.kbdHelp) el.kbdHelp.addEventListener('click', function (e) {
+    if (e.target === el.kbdHelp) closeKbdHelp();
+  });
+
   el.modalClose.addEventListener('click', function () { closeModal(); });
   el.modalBackdrop.addEventListener('click', function () { closeModal(); });
 
   document.addEventListener('keydown', function (e) {
+    /* 도움말이 열려 있으면 Esc 로 닫고, Tab 은 카드 안에서만 돌게 한다 */
+    if (el.kbdHelp && !el.kbdHelp.hidden) {
+      if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); closeKbdHelp(); return; }
+      if (e.key === 'Tab' && el.kbdHelpCard) {
+        var kf = el.kbdHelpCard.querySelectorAll('button:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])');
+        if (!kf.length) return;
+        var kfirst = kf[0], klast = kf[kf.length - 1];
+        if (e.shiftKey && document.activeElement === kfirst) { e.preventDefault(); klast.focus(); }
+        else if (!e.shiftKey && document.activeElement === klast) { e.preventDefault(); kfirst.focus(); }
+        return;
+      }
+      if (e.key !== 'Tab') return;
+    }
+    var active = document.activeElement;
+    var typingNow = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
+    if (e.key === '?' && el.modal.hidden && !typingNow) {
+      e.preventDefault();
+      openKbdHelp();
+      return;
+    }
+    if (el.modal.hidden && !typingNow && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      var kk = e.key.toLowerCase();
+      if (kk === 'g') { e.preventDefault(); el.groupToggle.click(); return; }
+      if (kk === 'l') {
+        e.preventDefault();
+        var lb = el.layoutToggle.querySelector('[data-layout="' + (state.layout === 'grid' ? 'list' : 'grid') + '"]');
+        if (lb) lb.click();
+        return;
+      }
+      if (kk === 'f') { e.preventDefault(); el.favFilter.click(); return; }
+      if (kk === 't') { e.preventDefault(); el.themeToggle.click(); return; }
+    }
     if (!el.modal.hidden && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
       e.preventDefault();
       modalGo(e.key === 'ArrowRight' ? 1 : -1);
