@@ -246,6 +246,31 @@ html[data-theme="light"] .icon-btn .ico-moon{opacity:0;transform:rotate(60deg) s
 .stat-s{display:block;font-size:11.5px;color:var(--dim);line-height:1.45;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+/* ---------------- 분류 분포 (2026-12-15) ---------------- */
+.dist{
+  grid-column:1/-1;
+  padding:14px 16px 13px;
+  border-radius:16px;
+  border:1px solid var(--line);
+  background:linear-gradient(180deg,var(--surface),transparent 150%);
+}
+.dist-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+  font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--dim-2);margin-bottom:9px}
+.dist-n{color:var(--dim);font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:0}
+.dist-bar{display:flex;gap:3px;height:12px;border-radius:999px;overflow:hidden;background:var(--surface-2)}
+.dist-bar span{display:block;height:100%;border-radius:3px;min-width:4px;
+  transition:flex-grow .25s ease, filter .15s}
+.dist-bar span:first-child{border-radius:999px 3px 3px 999px}
+.dist-bar span:last-child{border-radius:3px 999px 999px 3px}
+.dist-bar span:hover{filter:brightness(1.15)}
+.dist-leg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:9px}
+.dist-leg b{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;
+  color:var(--dim);letter-spacing:0}
+.dist-leg b i{width:8px;height:8px;border-radius:3px;display:inline-block;flex:0 0 auto}
+.dist-leg b em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--txt);font-weight:800}
+.dist-leg b small{color:var(--dim-2);font-weight:600;font-variant-numeric:tabular-nums}
+@media (max-width:480px){.dist{padding:12px 13px}.dist-leg{gap:5px 10px}}
+
 /* ---------------- 툴바 ---------------- */
 .toolbar{
   position:sticky;top:0;z-index:20;

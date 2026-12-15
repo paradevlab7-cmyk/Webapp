@@ -45,6 +45,9 @@
     statDaysSub: $('#statDaysSub'),
     statCats: $('#statCats'),
     statCatsSub: $('#statCatsSub'),
+    distBar: $('#distBar'),
+    distLeg: $('#distLeg'),
+    distTotal: $('#distTotal'),
     statUpdated: $('#statUpdated'),
     statUpdatedSub: $('#statUpdatedSub'),
     heroCount: $('#heroCount'),
@@ -358,6 +361,48 @@
     el.statUpdatedSub.textContent = latest ? relDays(latest) + ' 등록' : '';
 
     el.heroCount.textContent = apps.length + '개 앱 · ' + days + '일';
+
+    renderDist(apps);
+  }
+
+  /* 2026-12-15 개선: 분류 분포 막대 — 4개 숫자 통계만으로는 어떤 분류가 많은지 알 수 없어
+     앱 수 비율을 한 줄 막대와 개수 범례로 보여 준다. 데이터(apps.json)만으로 계산한다. */
+  function renderDist(apps) {
+    if (!el.distBar) return;
+    var counts = {}, order = [];
+    apps.forEach(function (a) {
+      var id = a.category || 'etc';
+      if (!counts[id]) { counts[id] = 0; order.push(id); }
+      counts[id] += 1;
+    });
+    var total = apps.length;
+    var cats = state.categories.filter(function (c) { return counts[c.id]; });
+    // 데이터에만 있고 분류 목록에 없는 값도 빠뜨리지 않는다
+    order.forEach(function (id) {
+      if (!cats.some(function (c) { return c.id === id; })) cats.push({ id: id, label: id, icon: '•' });
+    });
+    cats.sort(function (a, b) { return counts[b.id] - counts[a.id]; });
+
+    el.distTotal.textContent = total ? total + '개 앱' : '–';
+    if (!total) {
+      el.distBar.innerHTML = '';
+      el.distLeg.innerHTML = '<b>아직 데이터가 없어요</b>';
+      return;
+    }
+    el.distBar.innerHTML = cats.map(function (c) {
+      var n = counts[c.id];
+      var color = CAT_TINT[c.id] || 'var(--accent)';
+      var pctv = Math.round(n / total * 1000) / 10;
+      return '<span style="flex-grow:' + n + ';background:' + color +
+        '" title="' + esc(c.label) + ' ' + n + '개 (' + pctv + '%)"></span>';
+    }).join('');
+    el.distLeg.innerHTML = cats.map(function (c) {
+      var n = counts[c.id];
+      var color = CAT_TINT[c.id] || 'var(--accent)';
+      var pctv = Math.round(n / total * 1000) / 10;
+      return '<b><i style="background:' + color + '"></i>' + esc(c.label) +
+        ' <em>' + n + '</em><small>' + pctv + '%</small></b>';
+    }).join('');
   }
 
   /* ------------------------------ 칩 ------------------------------ */
