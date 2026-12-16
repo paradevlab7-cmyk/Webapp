@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#100a14">
+<title>오목 AI 대결 — 15×15 판에서 컴퓨터와 한 판</title>
+<meta name="description" content="15×15 오목판에서 컴퓨터와 대결합니다. 쉬움·보통·어려움 3단계 AI, 무르기, 흑·백 선택, 승패 기록까지. 설치·로그인 없이 브라우저에서 바로.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#100a14;--panel:#1a1122;--panel2:#140d1b;--line:rgba(255,255,255,.10);
+    --txt:#f4eefb;--dim:#b4a6c6;--dim2:#8d7fa2;
+    --pink:#f472b6;--violet:#a78bfa;--mint:#34d399;--amber:#fbbf24;--rose:#fb7185;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 6% -12%,rgba(244,114,182,.18),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(167,139,250,.16),transparent 58%),
+      linear-gradient(180deg,#100a14,#08060b);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1020px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#f7e9ff;font-size:12.5px;font-weight:800;border:1px solid rgba(244,114,182,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(244,114,182,.18),rgba(167,139,250,.14))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#2a0a1c;background:rgba(244,114,182,.92);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:820px;word-break:keep-all}
+  .sub b{color:#ffc9e4}
+
+  .layout{display:grid;gap:14px;min-width:0}
+  @media(min-width:900px){.layout{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(26,17,34,.98),rgba(16,10,22,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--pink);font-size:12.5px}
+
+  .status{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+    border-radius:14px;padding:10px 13px;margin-bottom:12px;min-height:56px}
+  .status .who{width:26px;height:26px;border-radius:50%;flex:0 0 auto;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+  .status .who.b{background:radial-gradient(circle at 35% 30%,#4a5568,#0b0e14 70%)}
+  .status .who.w{background:radial-gradient(circle at 35% 30%,#ffffff,#c8cfda 72%)}
+  .status .txt{font-size:14px;font-weight:900;letter-spacing:-.2px;word-break:keep-all;min-width:0}
+  .status .txt small{display:block;font-size:11.5px;font-weight:700;color:var(--dim2);letter-spacing:0}
+  .status.win{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.10)}
+  .status.lose{border-color:rgba(251,113,133,.45);background:rgba(251,113,133,.10)}
+  .status.draw{border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.10)}
+
+  .boardwrap{display:flex;justify-content:center}
+  .board{position:relative;width:100%;max-width:460px;aspect-ratio:1/1;display:grid;border:1px solid rgba(255,231,180,.16);
+    grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);
+    border-radius:12px;overflow:hidden;touch-action:manipulation;
+    background-image:
+      linear-gradient(to right,rgba(255,231,180,.26) 1px,transparent 1px),
+      linear-gradient(to bottom,rgba(255,231,180,.26) 1px,transparent 1px),
+      linear-gradient(155deg,#3d2d1f,#241a11 70%);
+    background-size:calc(100%/15) 100%,100% calc(100%/15),100% 100%;
+    background-position:calc(100%/30) 0,0 calc(100%/30),0 0;
+    box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 16px 40px -24px #000}
+  .cell{appearance:none;border:0;background:transparent;padding:0;margin:0;cursor:pointer;position:relative;display:grid;place-items:center}
+  .cell:disabled{cursor:default}
+  .cell .st{width:82%;height:82%;border-radius:50%;display:block;transform:scale(.92);transition:transform .12s}
+  .cell .st.b{background:radial-gradient(circle at 34% 28%,#5b6678,#12161d 68%);box-shadow:0 1px 3px rgba(0,0,0,.6)}
+  .cell .st.w{background:radial-gradient(circle at 34% 28%,#ffffff,#cfd6e2 72%);box-shadow:0 1px 3px rgba(0,0,0,.5)}
+  .cell.last .st{outline:2px solid rgba(251,191,36,.95);outline-offset:-2px}
+  .cell.win .st{box-shadow:0 0 0 2px #34d399,0 0 12px rgba(52,211,153,.8)}
+  .cell:not(:disabled):hover .st{transform:scale(.62);background:rgba(255,255,255,.25)}
+  .cell.ghost .st{width:52%;height:52%;background:rgba(255,255,255,.22);transform:scale(1)}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:11px 14px;font-size:13.5px;
+    font-weight:900;font-family:inherit;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:var(--txt);cursor:pointer;
+    letter-spacing:-.2px;transition:transform .12s,border-color .15s,background .15s}
+  .btn:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.09)}
+  .btn:active{transform:scale(.985)}
+  .btn.primary{background:linear-gradient(120deg,#f472b6,#a78bfa);border-color:transparent;color:#1b0512}
+  .btn.ghost{background:transparent}
+  .btn.sm{padding:7px 11px;font-size:12px;border-radius:10px}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+  .btnrow .btn{flex:1 1 auto}
+
+  .chips{display:flex;gap:7px;flex-wrap:wrap}
+  .chip{font-family:inherit;font-size:12.5px;font-weight:800;color:var(--dim);background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.13);border-radius:999px;padding:7px 13px;cursor:pointer;transition:all .15s}
+  .chip:hover{color:var(--txt);border-color:rgba(255,255,255,.3)}
+  .chip[aria-pressed="true"]{color:#3a0b23;background:linear-gradient(120deg,#f9a8d4,#c4b5fd);border-color:transparent}
+  .field{margin-bottom:11px}
+  .field > span{display:block;font-size:11.5px;font-weight:800;color:var(--dim2);margin-bottom:6px;letter-spacing:.03em}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+  .stat{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);border-radius:13px;padding:9px 11px;text-align:center}
+  .stat .k{font-size:10.5px;font-weight:800;color:var(--dim2)}
+  .stat .v{font-size:19px;font-weight:900;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .stat.win .v{color:#7ef0bd}.stat.lose .v{color:#ff9aa8}.stat.draw .v{color:#ffd98a}
+  .moves{font-size:12px;color:var(--dim2);display:flex;justify-content:space-between;gap:8px;margin-top:10px}
+  .moves b{color:var(--txt);font-variant-numeric:tabular-nums}
+  .rule{margin-top:12px;font-size:11.5px;color:var(--dim2);line-height:1.8;word-break:keep-all}
+  .rule code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11px}
+  .foot{margin-top:12px;font-size:11.5px;color:var(--dim2);line-height:1.8;word-break:keep-all}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:#2a1630;color:#fbeaff;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:10px 18px;
+    font-size:13px;font-weight:800;box-shadow:0 18px 40px -18px #000;transition:opacity .2s,transform .2s;z-index:50;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">게임 · 두뇌</span>
+  <h1>오목 AI 대결</h1>
+  <p class="sub">15×15 판에서 컴퓨터와 겨룹니다. <b>다섯 개를 먼저 이어 놓는 쪽이 승리</b> — 어려움 난이도는 내 다음 수까지 내다봅니다.</p>
+
+  <div class="layout">
+    <section class="panel">
+      <div class="status" id="status">
+        <span class="who b" id="turnDot" aria-hidden="true"></span>
+        <div class="txt" id="statusTxt">내 차례 (흑)<small>돌을 놓을 자리를 눌러 주세요</small></div>
+      </div>
+      <div class="boardwrap">
+        <div class="board" id="board" role="grid" aria-label="오목판 15줄 15칸"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" id="restart" type="button">다시 시작</button>
+        <button class="btn ghost" id="undo" type="button">무르기</button>
+      </div>
+      <div class="rule"><code>5개 이상</code> 이어지면 승리(6목도 승리) · 금수 규칙은 두지 않습니다.</div>
+    </section>
+
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>난이도</h2><span style="font-size:11.5px;color:#8d7fa2">바꾸면 판이 새로 시작돼요</span></div>
+        <div class="chips" id="diffChips">
+          <button class="chip" type="button" data-diff="easy" aria-pressed="false">쉬움</button>
+          <button class="chip" type="button" data-diff="normal" aria-pressed="true">보통</button>
+          <button class="chip" type="button" data-diff="hard" aria-pressed="false">어려움</button>
+        </div>
+        <div class="field" style="margin-top:14px">
+          <span>내 돌</span>
+          <div class="chips" id="sideChips">
+            <button class="chip" type="button" data-side="black" aria-pressed="true">흑 (선공)</button>
+            <button class="chip" type="button" data-side="white" aria-pressed="false">백 (후공)</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-h"><h2>전적 <b id="statSum">0판</b></h2>
+          <button class="btn ghost sm" id="clearStats" type="button">전적 초기화</button></div>
+        <div class="stats">
+          <div class="stat win"><div class="k">승</div><div class="v" id="stWin">0</div></div>
+          <div class="stat lose"><div class="k">패</div><div class="v" id="stLose">0</div></div>
+          <div class="stat draw"><div class="k">무</div><div class="v" id="stDraw">0</div></div>
+        </div>
+        <div class="moves"><span>지금까지 <b id="mvCount">0</b>수</span><span id="mvLast">마지막 수 —</span></div>
+        <div class="foot">전적은 이 브라우저에만 저장됩니다. 되돌리고 싶으면 <b>무르기</b>로 AI 수와 내 수를 한 번에 취소할 수 있어요.</div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var N = 15, SZ = N * N;
+  var KEY = 'omok:v1', STAT_KEY = 'omok:stats:v1';
+  var $ = function (s) { return document.querySelector(s); };
+
+  var el = {
+    board: $('#board'), status: $('#status'), statusTxt: $('#statusTxt'), turnDot: $('#turnDot'),
+    restart: $('#restart'), undo: $('#undo'), diffChips: $('#diffChips'), sideChips: $('#sideChips'),
+    stWin: $('#stWin'), stLose: $('#stLose'), stDraw: $('#stDraw'), statSum: $('#statSum'),
+    clearStats: $('#clearStats'), mvCount: $('#mvCount'), mvLast: $('#mvLast'), toast: $('#toast')
+  };
+
+  var DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  var CN = { 1: '흑', 2: '백' };
+
+  var state = {
+    b: new Array(SZ).fill(0), turn: 1, over: false, winner: null, winLine: null,
+    hist: [], diff: 'normal', side: 'black', last: null
+  };
+  var stats = { w: 0, l: 0, d: 0 };
+
+  /* ------------------------------ 보드 계산 ------------------------------ */
+  function idx(r, c) { return r * N + c; }
+  function inb(r, c) { return r >= 0 && r < N && c >= 0 && c < N; }
+
+  /** 방금 둔 (r,c)의 p 돌이 5개 이상 이어졌으면 그 줄의 칸 목록을, 아니면 null. */
+  function winLineAt(b, r, c, p) {
+    for (var d = 0; d < 4; d++) {
+      var dr = DIRS[d][0], dc = DIRS[d][1];
+      var cells = [idx(r, c)];
+      var i, rr, cc;
+      for (i = 1; i < N; i++) {
+        rr = r + dr * i; cc = c + dc * i;
+        if (!inb(rr, cc) || b[idx(rr, cc)] !== p) break;
+        cells.push(idx(rr, cc));
+      }
+      for (i = 1; i < N; i++) {
+        rr = r - dr * i; cc = c - dc * i;
+        if (!inb(rr, cc) || b[idx(rr, cc)] !== p) break;
+        cells.unshift(idx(rr, cc));
+      }
+      if (cells.length >= 5) return cells;
+    }
+    return null;
+  }
+
+  function winnerOn(b, p) {
+    for (var i = 0; i < SZ; i++) {
+      if (b[i] !== p) continue;
+      var r = Math.floor(i / N), c = i % N;
+      var line = winLineAt(b, r, c, p);
+      if (line) return line;
+    }
+    return null;
+  }
+
+  /** 빈 칸 (r,c)에 p를 두었을 때의 모양 점수 (연속 수 + 열린 끝 수). */
+  function shape(cnt, opens) {
+    if (cnt >= 5) return 10000000;
+    if (cnt === 4) return opens >= 2 ? 1000000 : opens === 1 ? 100000 : 0;
+    if (cnt === 3) return opens >= 2 ? 10000 : opens === 1 ? 1000 : 0;
+    if (cnt === 2) return opens >= 2 ? 300 : opens === 1 ? 60 : 0;
+    if (cnt === 1) return opens >= 2 ? 20 : opens === 1 ? 5 : 0;
+    return 0;
+  }
+
+  function cellScore(b, r, c, p) {
+    var total = 0;
+    for (var d = 0; d < 4; d++) {
+      var dr = DIRS[d][0], dc = DIRS[d][1];
+      var cnt = 1, opens = 0, i, rr, cc;
+      for (i = 1; i < N; i++) {
+        rr = r + dr * i; cc = c + dc * i;
+        if (!inb(rr, cc) || b[idx(rr, cc)] !== p) break;
+        cnt++;
+      }
+      if (inb(rr, cc) && b[idx(rr, cc)] === 0) opens++;
+      for (i = 1; i < N; i++) {
+        rr = r - dr * i; cc = c - dc * i;
+        if (!inb(rr, cc) || b[idx(rr, cc)] !== p) break;
+        cnt++;
+      }
+      if (inb(rr, cc) && b[idx(rr, cc)] === 0) opens++;
+      total += shape(cnt, opens);
+    }
+    return total;
+  }
+
+  /** 돌 근처(2칸 이내)의 빈 칸만 후보로 삼는다. 판이 비었으면 중앙. */
+  function candidates(b) {
+    var any = false, i;
+    for (i = 0; i < SZ; i++) if (b[i]) { any = true; break; }
+    if (!any) return [idx(7, 7)];
+    var out = [];
+    for (var r = 0; r < N; r++) {
+      for (var c = 0; c < N; c++) {
+        if (b[idx(r, c)]) continue;
+        var near = false;
+        for (var dr = -2; dr <= 2 && !near; dr++) {
+          for (var dc = -2; dc <= 2; dc++) {
+            var rr = r + dr, cc = c + dc;
+            if (inb(rr, cc) && b[idx(rr, cc)]) { near = true; break; }
+          }
+        }
+        if (near) out.push(idx(r, c));
+      }
+    }
+    if (!out.length) for (i = 0; i < SZ; i++) if (!b[i]) out.push(i);
+    return out;
+  }
+
+  function rank(b, me, opp, list) {
+    return list.map(function (i) {
+      var r = Math.floor(i / N), c = i % N;
+      return { c: i, s: cellScore(b, r, c, me) * 1.0 + cellScore(b, r, c, opp) * 0.85 };
+    }).sort(function (a, b2) { return (b2.s - a.s) || (a.c - b2.c); });
+  }
+
+  /** AI가 둘 자리를 고른다. b는 0/1/2 배열, me·opp는 1(흑)/2(백). */
+  function best(b, me, opp, diff) {
+    var list = candidates(b);
+    var ranked = rank(b, me, opp, list);
+    if (!ranked.length) return -1;
+    if (diff === 'easy') {
+      if (Math.random() < 0.3) return ranked[0].c;
+      var top = ranked.slice(0, Math.min(6, ranked.length));
+      return top[Math.floor(Math.random() * top.length)].c;
+    }
+    if (diff === 'normal') return ranked[0].c;
+
+    // 어려움: 상위 후보를 실제로 두어 보고 상대의 최선 응수를 빼서 고른다 (2수 내다보기)
+    var pool = ranked.slice(0, Math.min(12, ranked.length));
+    var bestC = pool[0].c, bestV = -Infinity;
+    for (var k = 0; k < pool.length; k++) {
+      var cand = pool[k];
+      b[cand.c] = me;
+      var v;
+      if (winnerOn(b, me)) {
+        v = 1e12;
+      } else {
+        var oppBest = 0;
+        var cl = candidates(b);
+        for (var j = 0; j < cl.length; j++) {
+          var r2 = Math.floor(cl[j] / N), c2 = cl[j] % N;
+          var os = cellScore(b, r2, c2, opp) * 1.0 + cellScore(b, r2, c2, me) * 0.6;
+          if (os > oppBest) oppBest = os;
+        }
+        v = cand.s - oppBest * 0.8;
+      }
+      b[cand.c] = 0;
+      if (v > bestV) { bestV = v; bestC = cand.c; }
+    }
+    return bestC;
+  }
+
+  /* ------------------------------ 저장 ------------------------------ */
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        b: state.b, turn: state.turn, over: state.over, winner: state.winner,
+        hist: state.hist, diff: state.diff, side: state.side, last: state.last
+      }));
+      localStorage.setItem(STAT_KEY, JSON.stringify(stats));
+    } catch (e) {}
+  }
+  function loadGame() {
+    var raw = null, st = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    try { st = JSON.parse(localStorage.getItem(STAT_KEY) || 'null'); } catch (e) {}
+    if (st && typeof st === 'object') stats = { w: +st.w || 0, l: +st.l || 0, d: +st.d || 0 };
+    if (raw && Array.isArray(raw.b) && raw.b.length === SZ) {
+      state.b = raw.b.map(function (v) { return v === 1 || v === 2 ? v : 0; });
+      state.turn = raw.turn === 2 ? 2 : 1;
+      state.over = !!raw.over;
+      state.winner = raw.winner === 1 || raw.winner === 2 || raw.winner === 'draw' ? raw.winner : null;
+      state.hist = Array.isArray(raw.hist) ? raw.hist.filter(function (i) { return i >= 0 && i < SZ; }) : [];
+      state.diff = raw.diff === 'easy' || raw.diff === 'hard' ? raw.diff : 'normal';
+      state.side = raw.side === 'white' ? 'white' : 'black';
+      state.last = typeof raw.last === 'number' ? raw.last : (state.hist.length ? state.hist[state.hist.length - 1] : null);
+      state.winLine = state.winner === 1 || state.winner === 2 ? winnerOn(state.b, state.winner) : null;
+    }
+  }
+
+  /* ------------------------------ 그리기 ------------------------------ */
+  function humanColor() { return state.side === 'black' ? 1 : 2; }
+  function aiColor() { return state.side === 'black' ? 2 : 1; }
+
+  function buildBoard() {
+    var html = '';
+    for (var r = 0; r < N; r++) {
+      for (var c = 0; c < N; c++) {
+        html += '<button class="cell" type="button" role="gridcell" data-r="' + r + '" data-c="' + c +
+          '" aria-label="' + (r + 1) + '줄 ' + (c + 1) + '칸, 비어 있음"></button>';
+      }
+    }
+    el.board.innerHTML = html;
+  }
+
+  function paint() {
+    var cells = el.board.children;
+    for (var i = 0; i < SZ; i++) {
+      var cell = cells[i];
+      var v = state.b[i];
+      var cls = 'cell';
+      if (v) cls += (v === 1 ? ' b' : ' w');
+      if (state.last === i && v) cls += ' last';
+      if (state.winLine && state.winLine.indexOf(i) !== -1) cls += ' win';
+      cell.className = cls.trim();
+      cell.innerHTML = v ? '<span class="st ' + (v === 1 ? 'b' : 'w') + '"></span>' : '';
+      var r = Math.floor(i / N), c = i % N;
+      var who = v === 0 ? '비어 있음' : (v === 1 ? '흑' : '백');
+      cell.setAttribute('aria-label', (r + 1) + '줄 ' + (c + 1) + '칸, ' + who);
+      cell.disabled = !!v || state.over;
+    }
+    // 상태 문구
+    el.status.className = 'status';
+    var dot = humanColor() === 1 ? 'b' : 'w';
+    if (state.over) {
+      if (state.winner === 'draw') {
+        el.status.className = 'status draw';
+        el.statusTxt.innerHTML = '무승부<small>판이 가득 찼어요 — 다시 시작해 보세요</small>';
+        el.turnDot.className = 'who ' + dot;
+      } else if (state.winner === humanColor()) {
+        el.status.className = 'status win';
+        el.statusTxt.innerHTML = '내가 이겼습니다 🎉<small>5개를 이어 승리 — 다시 시작을 눌러 한 판 더</small>';
+        el.turnDot.className = 'who ' + dot;
+      } else {
+        el.status.className = 'status lose';
+        el.statusTxt.innerHTML = 'AI가 이겼습니다<small>무르기로 되돌아가 다시 둘 수 있어요</small>';
+        el.turnDot.className = 'who ' + (dot === 'b' ? 'w' : 'b');
+      }
+    } else if (state.turn === humanColor()) {
+      el.statusTxt.innerHTML = '내 차례 (' + CN[humanColor()] + ')<small>돌을 놓을 자리를 눌러 주세요</small>';
+      el.turnDot.className = 'who ' + dot;
+    } else {
+      el.statusTxt.innerHTML = 'AI 차례 (' + CN[aiColor()] + ')<small>잠시만 기다려 주세요</small>';
+      el.turnDot.className = 'who ' + (dot === 'b' ? 'w' : 'b');
+    }
+    // 전적
+    el.stWin.textContent = stats.w;
+    el.stLose.textContent = stats.l;
+    el.stDraw.textContent = stats.d;
+    el.statSum.textContent = (stats.w + stats.l + stats.d) + '판';
+    el.mvCount.textContent = state.hist.length;
+    if (state.last !== null && state.b[state.last]) {
+      var lr = Math.floor(state.last / N) + 1, lc = state.last % N + 1;
+      el.mvLast.textContent = '마지막 수 ' + CN[state.b[state.last]] + ' ' + lr + '·' + lc;
+    } else {
+      el.mvLast.textContent = '마지막 수 —';
+    }
+    // 칩 상태
+    Array.prototype.forEach.call(el.diffChips.children, function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-diff') === state.diff ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(el.sideChips.children, function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-side') === state.side ? 'true' : 'false');
+    });
+    el.undo.disabled = state.hist.length === 0;
+  }
+
+  /* ------------------------------ 진행 ------------------------------ */
+  function place(i, p) {
+    state.b[i] = p;
+    state.hist.push(i);
+    state.last = i;
+    var line = winLineAt(state.b, Math.floor(i / N), i % N, p);
+    if (line) {
+      state.over = true; state.winner = p; state.winLine = line;
+      if (p === humanColor()) stats.w++; else stats.l++;
+    } else if (state.hist.length === SZ) {
+      state.over = true; state.winner = 'draw'; stats.d++;
+    }
+    state.turn = p === 1 ? 2 : 1;
+    save(); paint();
+  }
+
+  function aiTurn() {
+    if (state.over || state.turn !== aiColor()) return null;
+    var i = best(state.b, aiColor(), humanColor(), state.diff);
+    if (i < 0) return null;
+    place(i, aiColor());
+    return i;
+  }
+
+  function humanPlay(r, c) {
+    if (state.over) return { ok: false, why: 'over' };
+    if (state.turn !== humanColor()) return { ok: false, why: 'turn' };
+    var i = idx(r, c);
+    if (state.b[i]) return { ok: false, why: 'occupied' };
+    place(i, humanColor());
+    if (!state.over) aiTurn();
+    return { ok: true, i: i };
+  }
+
+  function newGame() {
+    state.b = new Array(SZ).fill(0);
+    state.hist = []; state.over = false; state.winner = null; state.winLine = null;
+    state.last = null; state.turn = 1;
+    save(); paint();
+    if (state.turn === aiColor()) aiTurn();
+  }
+
+  function undo() {
+    if (!state.hist.length) return false;
+    if (state.over) { state.over = false; state.winner = null; state.winLine = null; }
+    var removed = 0, i;
+    if (state.hist.length) {
+      i = state.hist[state.hist.length - 1];
+      if (state.b[i] === aiColor()) { state.b[i] = 0; state.hist.pop(); removed++; }
+    }
+    if (state.hist.length) {
+      i = state.hist[state.hist.length - 1];
+      state.b[i] = 0; state.hist.pop(); removed++;
+    }
+    var c1 = 0, c2 = 0;
+    state.b.forEach(function (v) { if (v === 1) c1++; else if (v === 2) c2++; });
+    state.turn = c1 === c2 ? 1 : 2;
+    state.last = state.hist.length ? state.hist[state.hist.length - 1] : null;
+    save(); paint();
+    if (state.turn === aiColor() && !state.over) aiTurn();
+    return removed > 0;
+  }
+
+  /* ------------------------------ 이벤트 ------------------------------ */
+  el.board.addEventListener('click', function (e) {
+    var cell = e.target.closest('.cell');
+    if (!cell) return;
+    var r = +cell.getAttribute('data-r'), c = +cell.getAttribute('data-c');
+    var res = humanPlay(r, c);
+    if (!res.ok && res.why === 'occupied') toast('이미 돌이 있는 자리예요');
+    else if (!res.ok && res.why === 'turn') toast('AI가 두는 중이에요');
+    else if (res.ok && state.over && state.winner === humanColor()) toast('승리! 5개를 이었어요 🎉');
+  });
+
+  el.restart.addEventListener('click', function () { newGame(); toast('새 판을 시작합니다'); });
+  el.undo.addEventListener('click', function () {
+    if (undo()) toast('한 수 되돌렸어요'); else toast('되돌릴 수가 없어요');
+  });
+
+  el.diffChips.addEventListener('click', function (e) {
+    var chip = e.target.closest('.chip');
+    if (!chip) return;
+    var d = chip.getAttribute('data-diff');
+    if (d === state.diff) return;
+    state.diff = d;
+    newGame();
+    toast(d === 'easy' ? '쉬움 — 가끔 엉뚱한 곳에 둡니다' : d === 'hard' ? '어려움 — 내 다음 수까지 봅니다' : '보통 난이도로 시작');
+  });
+
+  el.sideChips.addEventListener('click', function (e) {
+    var chip = e.target.closest('.chip');
+    if (!chip) return;
+    var s = chip.getAttribute('data-side');
+    if (s === state.side) return;
+    state.side = s;
+    newGame();
+    toast(s === 'black' ? '흑으로 시작합니다 (내가 먼저)' : '백으로 시작합니다 (AI가 먼저)');
+  });
+
+  var clearStep = 0, clearTimer = null;
+  el.clearStats.addEventListener('click', function () {
+    if (clearStep === 0) {
+      clearStep = 1;
+      el.clearStats.textContent = '정말 지울까요?';
+      clearTimeout(clearTimer);
+      clearTimer = setTimeout(function () { clearStep = 0; el.clearStats.textContent = '전적 초기화'; }, 4000);
+      return;
+    }
+    clearStep = 0; clearTimeout(clearTimer);
+    el.clearStats.textContent = '전적 초기화';
+    stats = { w: 0, l: 0, d: 0 };
+    save(); paint(); toast('전적을 지웠어요');
+  });
+
+  function toast(text) {
+    el.toast.textContent = text;
+    el.toast.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.toast.classList.remove('show'); }, 1900);
+  }
+
+  /* ------------------------------ 시작 ------------------------------ */
+  buildBoard();
+  loadGame();
+  paint();
+  if (!state.over && state.turn === aiColor()) aiTurn();
+
+  /* ------------------------------ 검증용 API ------------------------------ */
+  window.OM = {
+    N: N,
+    state: function () {
+      return {
+        b: state.b.slice(), turn: state.turn, over: state.over, winner: state.winner,
+        hist: state.hist.slice(), diff: state.diff, side: state.side, last: state.last,
+        winLine: state.winLine ? state.winLine.slice() : null, stats: JSON.parse(JSON.stringify(stats))
+      };
+    },
+    reset: function () { newGame(); },
+    setDiff: function (d) { state.diff = d; newGame(); },
+    setSide: function (s) { state.side = s; newGame(); },
+    play: function (r, c) { return humanPlay(r, c); },
+    ai: function () { return aiTurn(); },
+    undo: function () { return undo(); },
+    load: function (o) {
+      state.b = (o.b || new Array(SZ).fill(0)).map(function (v) { return v === 1 || v === 2 ? v : 0; });
+      state.hist = Array.isArray(o.hist) ? o.hist.slice() : [];
+      state.turn = o.turn === 2 ? 2 : 1;
+      state.over = !!o.over;
+      state.winner = o.winner || null;
+      state.winLine = null;
+      state.last = state.hist.length ? state.hist[state.hist.length - 1] : null;
+      if (o.diff) state.diff = o.diff;
+      if (o.side) state.side = o.side;
+      save(); paint();
+    },
+    best: function (b, me, opp, diff) { return best(b.slice(), me, opp, diff); },
+    winLine: function (b, r, c, p) { return winLineAt(b.slice(), r, c, p); },
+    winnerOn: function (b, p) { return winnerOn(b.slice(), p); },
+    cellScore: function (b, r, c, p) { return cellScore(b.slice(), r, c, p); },
+    clearStats: function () { stats = { w: 0, l: 0, d: 0 }; save(); paint(); }
+  };
+})();
+</script>
+</body>
+</html>

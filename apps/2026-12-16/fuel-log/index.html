@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0d14">
+<title>주유·연비 기록 — 구간 연비와 원/km까지 자동 계산</title>
+<meta name="description" content="주행거리계·주유량·리터당 단가를 넣으면 구간 연비와 누적 평균 연비, 총 주유비, 1km당 비용을 자동으로 계산합니다. 최근 10구간 연비 그래프와 기록 표까지, 설치·로그인 없이 브라우저에서.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#0b0d14;--panel:#151a26;--panel2:#10141d;--line:rgba(255,255,255,.10);
+    --txt:#eef2fa;--dim:#a5b1c4;--dim2:#7d8a9e;
+    --amber:#fbbf24;--sky:#38bdf8;--mint:#34d399;--rose:#fb7185;--orange:#fb923c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 4% -12%,rgba(251,191,36,.18),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(56,189,248,.15),transparent 58%),
+      linear-gradient(180deg,#0b0d14,#07090f);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#eaf1ff;font-size:12.5px;font-weight:800;border:1px solid rgba(251,191,36,.4);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(251,191,36,.18),rgba(56,189,248,.14))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#2a1c02;background:rgba(251,191,36,.92);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:840px;word-break:keep-all}
+  .sub b{color:#ffe1a3}
+
+  .layout{display:grid;gap:14px;min-width:0}
+  @media(min-width:960px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(21,26,38,.98),rgba(13,17,25,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--amber);font-size:12.5px}
+  .panel + .panel{margin-top:14px}
+
+  label.f{display:block;min-width:0;margin-bottom:10px}
+  label.f > span{display:block;font-size:11.5px;font-weight:800;color:var(--dim);margin-bottom:5px;letter-spacing:.02em}
+  label.f > span em{font-style:normal;color:var(--dim2);font-weight:600}
+  input[type=number],input[type=text],input[type=date],select{width:100%;min-width:0;background:#0a0d16;color:var(--txt);
+    border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:10px 12px;font-size:15px;font-weight:700;
+    font-family:inherit;font-variant-numeric:tabular-nums}
+  input:focus,select:focus{outline:none;border-color:rgba(251,191,36,.55);box-shadow:0 0 0 3px rgba(251,191,36,.14)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+  .hint{font-size:11.5px;color:var(--dim2);margin:-4px 0 11px;word-break:keep-all}
+  .sect{margin:14px 0 0;padding-top:13px;border-top:1px dashed rgba(255,255,255,.11)}
+  .sect-t{font-size:11.5px;font-weight:900;color:var(--dim);letter-spacing:.04em;margin-bottom:9px;display:flex;align-items:center;gap:6px}
+
+  .hero{background:radial-gradient(600px 240px at 12% -20%,rgba(251,191,36,.22),transparent 70%),linear-gradient(180deg,#1d1a12,#14171f);
+    border:1px solid rgba(251,191,36,.28);border-radius:20px;padding:16px 16px 14px}
+  .hero .lab{font-size:11.5px;font-weight:900;letter-spacing:.06em;color:#f0d79a;margin-bottom:2px}
+  .hero .big{font-size:clamp(32px,7.6vw,44px);font-weight:950;letter-spacing:-1.8px;line-height:1.1;font-variant-numeric:tabular-nums}
+  .hero .big small{font-size:15px;font-weight:800;color:#c9bda2;letter-spacing:0;margin-left:4px}
+  .hero .chg{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:800;
+    border-radius:999px;padding:3px 10px;background:rgba(52,211,153,.14);color:#8ff0c9}
+  .hero .chg.down{background:rgba(251,113,133,.15);color:#ffb3be}
+  .hero .chg.flat{background:rgba(255,255,255,.07);color:var(--dim)}
+  .hero .base{margin-top:9px;font-size:12px;color:#c3bda9;border-top:1px solid rgba(255,255,255,.10);padding-top:8px;word-break:keep-all}
+  .hero .base b{color:#fff4d8;font-variant-numeric:tabular-nums}
+
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(3,1fr)}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);border-radius:13px;padding:9px 11px;min-width:0}
+  .kpi .k{font-size:10.5px;font-weight:800;color:var(--dim2);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15.5px;font-weight:900;letter-spacing:-.4px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v small{font-size:11px;font-weight:700;color:var(--dim);letter-spacing:0}
+
+  .chartbox{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px 8px 4px}
+  .chartbox .ch-h{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;font-weight:800;color:var(--dim2);padding:0 4px 4px}
+  svg.chart{display:block;width:100%;height:140px}
+  svg.chart text{font-size:9px;fill:#8b97a8;font-family:inherit}
+  svg.chart .bar{fill:rgba(251,191,36,.75)}
+  svg.chart .bar.best{fill:#38bdf8}
+  svg.chart .avg{stroke:rgba(52,211,153,.85);stroke-width:1.4;stroke-dasharray:4 3;fill:none}
+
+  table.rec{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;margin-top:8px}
+  table.rec th{font-size:10.5px;color:var(--dim2);font-weight:800;text-align:right;padding:0 3px 6px;letter-spacing:.02em}
+  table.rec th:first-child,table.rec td:first-child{text-align:left}
+  table.rec td{padding:6px 3px;border-top:1px solid rgba(255,255,255,.07);text-align:right;color:#dbe6f4}
+  table.rec td:first-child{color:var(--dim);font-weight:800;white-space:nowrap}
+  table.rec td b{color:#fff}
+  table.rec td .del{border:0;background:transparent;color:#6f7d90;font-size:14px;cursor:pointer;padding:0 2px;line-height:1}
+  table.rec td .del:hover{color:var(--rose)}
+  table.rec tr:hover td{background:rgba(255,255,255,.025)}
+  .empty{font-size:12px;color:var(--dim2);padding:12px 2px;text-align:center;line-height:1.7}
+  .err{font-size:12px;font-weight:800;color:#ffb3be;background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.3);
+    border-radius:10px;padding:8px 11px;margin-top:4px;word-break:keep-all}
+  .ok{font-size:12px;font-weight:800;color:#9ef2c8;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);
+    border-radius:10px;padding:8px 11px;margin-top:4px;word-break:keep-all}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:11px 14px;font-size:13.5px;
+    font-weight:900;font-family:inherit;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:var(--txt);cursor:pointer;
+    letter-spacing:-.2px;transition:transform .12s,border-color .15s,background .15s}
+  .btn:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.09)}
+  .btn:active{transform:scale(.985)}
+  .btn.primary{background:linear-gradient(120deg,#fbbf24,#fb923c);border-color:transparent;color:#231502}
+  .btn.ghost{background:transparent}
+  .btn.sm{padding:7px 11px;font-size:12px;border-radius:10px}
+  .btn.rose{color:#ffc3cd;border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.10)}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+  .btnrow .btn{flex:1 1 auto}
+  .foot{margin-top:12px;font-size:11.5px;color:var(--dim2);line-height:1.8;word-break:keep-all}
+  .foot code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11px}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:#231d10;color:#fff6e0;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:10px 18px;
+    font-size:13px;font-weight:800;box-shadow:0 18px 40px -18px #000;transition:opacity .2s,transform .2s;z-index:50;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">실용 · 계산</span>
+  <h1>주유·연비 기록</h1>
+  <p class="sub">주행거리계와 주유량만 넣으면 <b>구간 연비</b>와 <b>누적 평균</b>, <b>1km당 비용</b>이 바로 나옵니다. 기름값이 오를수록 숫자로 확인하는 게 빠릅니다.</p>
+
+  <div class="layout">
+    <!-- ───────────────────────── 왼쪽: 입력 -->
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>주유 기록 <b>추가</b></h2><span class="hint" style="margin:0">만땅 기준으로 계산해요</span></div>
+        <div class="grid2">
+          <label class="f"><span>날짜</span><input type="date" id="dateIn"></label>
+          <label class="f"><span>주행거리계 <em>(km)</em></span><input type="number" id="odo" inputmode="numeric" placeholder="49260" step="1"></label>
+        </div>
+        <div class="grid2">
+          <label class="f"><span>주유량 <em>(L)</em></span><input type="number" id="liters" inputmode="decimal" placeholder="40.1" step="0.1"></label>
+          <label class="f"><span>리터당 단가 <em>(원)</em></span><input type="number" id="price" inputmode="numeric" placeholder="1650" step="1"></label>
+        </div>
+        <div class="hint">주유 금액 <b id="amount" style="color:#ffe1a3;font-variant-numeric:tabular-nums">—</b> · 단가를 입력하면 자동으로 계산합니다.</div>
+        <div class="btnrow" style="margin-top:2px">
+          <button class="btn primary" id="addBtn" type="button">기록 추가</button>
+          <button class="btn ghost sm" id="sample" type="button" style="flex:0 0 auto">예시 채우기</button>
+        </div>
+        <div id="msg" hidden></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>최근 구간 연비 <b id="chartN">10</b></h2><span class="hint" style="margin:0">높을수록 좋아요</span></div>
+        <div class="chartbox">
+          <div class="ch-h"><span>km/L</span><span id="chartAvg">평균 —</span></div>
+          <svg class="chart" id="chart" viewBox="0 0 320 140" preserveAspectRatio="none" role="img" aria-label="최근 구간 연비 막대 그래프"></svg>
+        </div>
+      </section>
+
+      <div class="foot">
+        <code>구간 연비 = 주행거리 차이 ÷ 이번 주유량</code> — 만땅 주유를 기준으로 하므로, 두 번째 기록부터 연비가 나옵니다.
+        모든 기록은 이 브라우저(localStorage)에만 저장되고 서버로 보내지 않습니다.
+      </div>
+    </div>
+
+    <!-- ───────────────────────── 오른쪽: 결과 -->
+    <div>
+      <section class="hero">
+        <div class="lab">최근 구간 연비</div>
+        <div class="big" id="heroEff">—<small>km/L</small></div>
+        <div class="chg flat" id="heroChg">기록 2회부터 계산</div>
+        <div class="base" id="heroBase">총 주행 <b>—</b> · 총 주유 <b>—</b></div>
+      </section>
+
+      <div class="kpis">
+        <div class="kpi"><div class="k">누적 평균 연비</div><div class="v" id="kAvgEff">—</div></div>
+        <div class="kpi"><div class="k">총 주행거리</div><div class="v" id="kDist">—</div></div>
+        <div class="kpi"><div class="k">총 주유량</div><div class="v" id="kFuel">—</div></div>
+        <div class="kpi"><div class="k">주유 총액</div><div class="v" id="kCost">—</div></div>
+        <div class="kpi"><div class="k">1km당 비용</div><div class="v" id="kPerKm">—</div></div>
+        <div class="kpi"><div class="k">평균 단가</div><div class="v" id="kAvgPrice">—</div></div>
+      </div>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-h"><h2>주유 기록 <b id="recCount">0건</b></h2>
+          <button class="btn ghost sm" id="copy" type="button">요약 복사</button></div>
+        <div style="overflow-x:auto">
+          <table class="rec">
+            <thead><tr><th>날짜</th><th>주행(km)</th><th>주유(L)</th><th>단가</th><th>금액</th><th>연비</th><th></th></tr></thead>
+            <tbody id="recBody"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="empty" hidden>아직 기록이 없어요. 첫 주유를 기록해 보세요.</div>
+        <div class="btnrow">
+          <button class="btn rose sm" id="clearAll" type="button" style="flex:0 0 auto">기록 모두 지우기</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'fuelLog:v1';
+  var MAX_REC = 60;
+  var $ = function (s) { return document.querySelector(s); };
+
+  var el = {
+    dateIn: $('#dateIn'), odo: $('#odo'), liters: $('#liters'), price: $('#price'),
+    amount: $('#amount'), addBtn: $('#addBtn'), sample: $('#sample'), msg: $('#msg'),
+    heroEff: $('#heroEff'), heroChg: $('#heroChg'), heroBase: $('#heroBase'),
+    kAvgEff: $('#kAvgEff'), kDist: $('#kDist'), kFuel: $('#kFuel'), kCost: $('#kCost'),
+    kPerKm: $('#kPerKm'), kAvgPrice: $('#kAvgPrice'),
+    chart: $('#chart'), chartAvg: $('#chartAvg'), chartN: $('#chartN'),
+    recBody: $('#recBody'), recCount: $('#recCount'), empty: $('#empty'),
+    copy: $('#copy'), clearAll: $('#clearAll'), toast: $('#toast')
+  };
+
+  var state = { records: [], inputs: { date: '', odo: '', liters: '', price: '' } };
+
+  /* ---------------------------- 숫자·날짜 도우미 ---------------------------- */
+  function r0(x) { return Math.round(x + (x >= 0 ? 1e-9 : -1e-9)); }
+  function d1(x) { return Math.round(Math.abs(x) * 10 + 1e-9) / 10; }
+  function comma(n) { return String(r0(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function won(n) { return (n < 0 ? '-' : '') + comma(n) + '원'; }
+  function km1(x) { return d1(x).toFixed(1); }
+  function todayStr() {
+    var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function shortDate(s) {
+    if (!s) return '—';
+    var m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? m[2] + '.' + m[3] : s;
+  }
+  function num(v) { var n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : 0; }
+
+  /* ---------------------------- 저장 ---------------------------- */
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state.records)); } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (Array.isArray(raw)) return raw.filter(function (r) {
+        return r && typeof r === 'object' && isFinite(r.odo) && isFinite(r.liters) && isFinite(r.price);
+      }).slice(0, MAX_REC);
+    } catch (e) {}
+    return null;
+  }
+
+  function sampleRecords() {
+    return [
+      { id: 's1', date: '2026-11-28', odo: 48210, liters: 42.5, price: 1690 },
+      { id: 's2', date: '2026-12-05', odo: 48730, liters: 38.2, price: 1720 },
+      { id: 's3', date: '2026-12-12', odo: 49260, liters: 40.1, price: 1650 }
+    ];
+  }
+
+  /* ---------------------------- 계산 ---------------------------- */
+  function compute() {
+    var recs = state.records.slice().sort(function (a, b) {
+      return (a.odo - b.odo) || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    });
+    var steps = [];
+    for (var i = 1; i < recs.length; i++) {
+      var dist = recs[i].odo - recs[i - 1].odo;
+      var fuel = recs[i].liters;
+      steps.push({
+        id: recs[i].id, date: recs[i].date, dist: dist, liters: fuel,
+        eff: fuel > 0 ? dist / fuel : 0, price: recs[i].price,
+        cost: r0(fuel * recs[i].price)
+      });
+    }
+    var dist = 0, fuel = 0, cost = 0, total = 0;
+    steps.forEach(function (s) { dist += s.dist; fuel += s.liters; cost += s.cost; });
+    recs.forEach(function (r) { total += r0(r.liters * r.price); });
+    return {
+      recs: recs, steps: steps, dist: dist, fuel: fuel, cost: cost, totalCost: total,
+      avgEff: fuel > 0 ? dist / fuel : 0,
+      perKm: dist > 0 ? cost / dist : 0,
+      avgPrice: fuel > 0 ? cost / fuel : 0,
+      lastEff: steps.length ? steps[steps.length - 1].eff : null,
+      last: recs.length ? recs[recs.length - 1] : null
+    };
+  }
+
+  /* ---------------------------- 메시지 ---------------------------- */
+  var msgTimer = null;
+  function showMsg(text, kind) {
+    el.msg.hidden = false;
+    el.msg.className = kind === 'ok' ? 'ok' : 'err';
+    el.msg.textContent = text;
+    el.msg.setAttribute('role', 'alert');
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () { el.msg.hidden = true; }, 3600);
+  }
+  function toast(text) {
+    el.toast.textContent = text;
+    el.toast.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.toast.classList.remove('show'); }, 2000);
+  }
+
+  /* ---------------------------- 화면 그리기 ---------------------------- */
+  function render() {
+    var c = compute();
+
+    // 히어로
+    if (c.lastEff === null) {
+      el.heroEff.innerHTML = '—<small>km/L</small>';
+      el.heroChg.className = 'chg flat';
+      el.heroChg.textContent = '기록 2회부터 계산';
+      el.heroBase.innerHTML = '총 주행 <b>—</b> · 총 주유 <b>—</b>';
+    } else {
+      el.heroEff.innerHTML = km1(c.lastEff) + '<small>km/L</small>';
+      var diff = c.avgEff > 0 ? (c.lastEff - c.avgEff) / c.avgEff * 100 : 0;
+      el.heroChg.className = 'chg ' + (diff > 0.05 ? '' : diff < -0.05 ? 'down' : 'flat');
+      el.heroChg.textContent = (diff > 0 ? '+' : diff < 0 ? '−' : '') + km1(Math.abs(diff)) +
+        '% · 누적 평균 ' + km1(c.avgEff) + ' km/L 대비';
+      el.heroBase.innerHTML = '이번 구간 <b>' + comma(c.steps[c.steps.length - 1].dist) + 'km</b> · ' +
+        km1(c.steps[c.steps.length - 1].liters) + 'L 주유';
+    }
+
+    // KPI
+    el.kAvgEff.textContent = c.avgEff > 0 ? km1(c.avgEff) + ' km/L' : '—';
+    el.kDist.textContent = c.dist > 0 ? comma(c.dist) + ' km' : '—';
+    el.kFuel.textContent = c.fuel > 0 ? km1(c.fuel) + ' L' : '—';
+    el.kCost.textContent = c.totalCost > 0 ? won(c.totalCost) : '—';
+    el.kPerKm.textContent = c.perKm > 0 ? comma(c.perKm) + '원/km' : '—';
+    el.kAvgPrice.textContent = c.avgPrice > 0 ? won(c.avgPrice) + '/L' : '—';
+
+    // 표 (최신 기록이 위)
+    var byId = {};
+    c.steps.forEach(function (s) { byId[s.id] = s; });
+    var rows = c.recs.slice().reverse();
+    el.recCount.textContent = rows.length + '건';
+    el.empty.hidden = rows.length > 0;
+    el.recBody.innerHTML = rows.map(function (r) {
+      var s = byId[r.id];
+      return '<tr data-id="' + r.id + '">' +
+        '<td>' + shortDate(r.date) + '</td>' +
+        '<td>' + comma(r.odo) + '</td>' +
+        '<td>' + km1(r.liters) + '</td>' +
+        '<td>' + comma(r.price) + '</td>' +
+        '<td><b>' + comma(r0(r.liters * r.price)) + '</b></td>' +
+        '<td>' + (s ? (s.dist > 0 ? km1(s.eff) : '—') : '—') + '</td>' +
+        '<td><button class="del" type="button" data-del="' + r.id + '" aria-label="' + shortDate(r.date) + ' 기록 삭제" title="삭제">✕</button></td>' +
+        '</tr>';
+    }).join('');
+
+    renderChart(c);
+  }
+
+  function renderChart(c) {
+    var steps = c.steps.slice(-10);
+    el.chartN.textContent = steps.length ? String(steps.length) : '10';
+    el.chartAvg.textContent = c.avgEff > 0 ? '평균 ' + km1(c.avgEff) : '평균 —';
+    var W = 320, H = 140, padL = 6, padR = 6, padT = 14, padB = 20;
+    var n = steps.length;
+    if (!n) {
+      el.chart.innerHTML = '<text x="160" y="76" text-anchor="middle">두 번째 주유를 기록하면 연비가 그려져요</text>';
+      return;
+    }
+    var effs = steps.map(function (s) { return s.eff; });
+    var max = Math.max.apply(null, effs.concat([c.avgEff, 1]));
+    var top = max * 1.18;
+    var bw = (W - padL - padR) / n;
+    var parts = [];
+    // 평균선
+    if (c.avgEff > 0) {
+      var ay = padT + (H - padT - padB) * (1 - c.avgEff / top);
+      parts.push('<line class="avg" x1="' + padL + '" y1="' + ay.toFixed(1) + '" x2="' + (W - padR) +
+        '" y2="' + ay.toFixed(1) + '"></line>');
+    }
+    var best = Math.max.apply(null, effs);
+    steps.forEach(function (s, i) {
+      var h = (H - padT - padB) * (s.eff / top);
+      var x = padL + bw * i + bw * 0.18;
+      var w = bw * 0.64;
+      var y = H - padB - h;
+      var cls = 'bar' + (s.eff === best && n > 1 ? ' best' : '');
+      parts.push('<rect class="' + cls + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) +
+        '" height="' + Math.max(1, h).toFixed(1) + '" rx="2.5"><title>' + shortDate(s.date) + ' · ' +
+        km1(s.eff) + ' km/L</title></rect>');
+      if (n <= 6 || i === 0 || i === n - 1) {
+        parts.push('<text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' +
+          shortDate(s.date) + '</text>');
+      }
+    });
+    el.chart.innerHTML = parts.join('');
+  }
+
+  /* ---------------------------- 입력 ---------------------------- */
+  function syncAmount() {
+    var l = num(el.liters.value), p = num(el.price.value);
+    el.amount.textContent = (l > 0 && p > 0) ? won(l * p) : '—';
+  }
+
+  function addRecord() {
+    var date = el.dateIn.value || todayStr();
+    var odo = num(el.odo.value), liters = num(el.liters.value), price = num(el.price.value);
+    if (!(odo > 0)) { showMsg('주행거리계 값을 입력해 주세요.'); el.odo.focus(); return false; }
+    if (!(liters > 0)) { showMsg('주유량(L)을 입력해 주세요.'); el.liters.focus(); return false; }
+    if (liters > 200) { showMsg('주유량은 200L 이하로 입력해 주세요.'); el.liters.focus(); return false; }
+    if (!(price > 0)) { showMsg('리터당 단가를 입력해 주세요.'); el.price.focus(); return false; }
+    if (price < 300 || price > 5000) { showMsg('리터당 단가는 300~5,000원 사이로 입력해 주세요.'); el.price.focus(); return false; }
+    var c = compute();
+    if (c.last && odo <= c.last.odo) {
+      showMsg('주행거리계는 마지막 기록(' + comma(c.last.odo) + 'km)보다 커야 해요.');
+      el.odo.focus();
+      return false;
+    }
+    if (state.records.length >= MAX_REC) { showMsg('기록은 ' + MAX_REC + '건까지 저장돼요. 오래된 기록을 지워 주세요.'); return false; }
+
+    state.records.push({ id: 'r' + Date.now() + Math.floor(Math.random() * 1000), date: date, odo: odo, liters: liters, price: price });
+    save();
+    el.odo.value = ''; el.liters.value = '';
+    syncAmount();
+    render();
+    showMsg('기록을 추가했어요 · ' + shortDate(date) + ' ' + comma(odo) + 'km', 'ok');
+    toast('주유 기록 1건 추가');
+    return true;
+  }
+
+  el.addBtn.addEventListener('click', addRecord);
+  [el.liters, el.price].forEach(function (inp) { inp.addEventListener('input', syncAmount); });
+  [el.odo, el.liters, el.price].forEach(function (inp) {
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addRecord(); } });
+  });
+
+  el.recBody.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-del]');
+    if (!b) return;
+    var id = b.getAttribute('data-del');
+    state.records = state.records.filter(function (r) { return r.id !== id; });
+    save(); render(); toast('기록을 삭제했어요');
+  });
+
+  el.sample.addEventListener('click', function () {
+    state.records = sampleRecords(); save(); render();
+    toast('예시 기록 3건을 채웠어요');
+  });
+
+  var clearStep = 0, clearTimer = null;
+  el.clearAll.addEventListener('click', function () {
+    if (clearStep === 0) {
+      clearStep = 1;
+      el.clearAll.textContent = '정말 모두 지울까요? 다시 누르세요';
+      clearTimeout(clearTimer);
+      clearTimer = setTimeout(function () {
+        clearStep = 0; el.clearAll.textContent = '기록 모두 지우기';
+      }, 4000);
+      return;
+    }
+    clearStep = 0;
+    clearTimeout(clearTimer);
+    el.clearAll.textContent = '기록 모두 지우기';
+    state.records = []; save(); render(); toast('모든 기록을 지웠어요');
+  });
+
+  el.copy.addEventListener('click', function () {
+    var c = compute();
+    var lines = ['내 차 주유 기록 요약'];
+    lines.push('기록 ' + c.recs.length + '건 · 누적 평균 연비 ' + (c.avgEff > 0 ? km1(c.avgEff) + ' km/L' : '—'));
+    lines.push('총 주행 ' + (c.dist > 0 ? comma(c.dist) + ' km' : '—') + ' · 총 주유 ' + (c.fuel > 0 ? km1(c.fuel) + ' L' : '—'));
+    lines.push('주유 총액 ' + (c.totalCost > 0 ? won(c.totalCost) : '—') + ' · 1km당 ' + (c.perKm > 0 ? comma(c.perKm) + '원' : '—'));
+    if (c.steps.length) {
+      var s = c.steps[c.steps.length - 1];
+      lines.push('최근 구간 ' + shortDate(s.date) + ' · ' + comma(s.dist) + 'km / ' + km1(s.liters) + 'L = ' + km1(s.eff) + ' km/L');
+    }
+    var txt = lines.join('\n');
+    copyText(txt).then(function (ok) { toast(ok ? '요약을 복사했어요' : '복사가 막혔어요'); });
+  });
+
+  function copyText(txt) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(txt).then(function () { return true; }).catch(function () { return fallbackCopy(txt); });
+    }
+    return Promise.resolve(fallbackCopy(txt));
+  }
+  function fallbackCopy(txt) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  /* ---------------------------- 시작 ---------------------------- */
+  function init() {
+    var saved = load();
+    state.records = saved === null ? sampleRecords() : saved;
+    if (saved === null) save();
+    el.dateIn.value = todayStr();
+    el.price.value = '1650';
+    syncAmount();
+    render();
+  }
+  init();
+
+  /* ---------------------------- 검증용 API ---------------------------- */
+  window.FL = {
+    state: function () {
+      var c = compute();
+      return {
+        records: JSON.parse(JSON.stringify(c.recs)),
+        steps: JSON.parse(JSON.stringify(c.steps)),
+        dist: c.dist, fuel: c.fuel, cost: c.cost, totalCost: c.totalCost,
+        avgEff: c.avgEff, perKm: c.perKm, avgPrice: c.avgPrice,
+        lastEff: c.lastEff, inputs: JSON.parse(JSON.stringify(state.inputs))
+      };
+    },
+    add: function (r) {
+      if (r.date) el.dateIn.value = r.date;
+      if (r.odo !== undefined) el.odo.value = String(r.odo);
+      if (r.liters !== undefined) el.liters.value = String(r.liters);
+      if (r.price !== undefined) el.price.value = String(r.price);
+      syncAmount();
+      var ok = addRecord();
+      return { ok: ok, n: state.records.length };
+    },
+    remove: function (id) {
+      state.records = state.records.filter(function (r) { return r.id !== id; });
+      save(); render();
+    },
+    clear: function () { state.records = []; save(); render(); },
+    load: function (list) {
+      state.records = (list || []).map(function (r, i) {
+        return {
+          id: r.id || ('x' + i + '_' + Math.floor(Math.random() * 1000)),
+          date: r.date || todayStr(), odo: num(r.odo), liters: num(r.liters), price: num(r.price)
+        };
+      });
+      save(); render();
+    },
+    sample: function () { state.records = sampleRecords(); save(); render(); },
+    msg: function () { return { text: el.msg.textContent, cls: el.msg.className, hidden: el.msg.hidden }; },
+    copyText: function () {
+      var c = compute();
+      return '기록 ' + c.recs.length + '건 · 누적 평균 연비 ' + (c.avgEff > 0 ? km1(c.avgEff) + ' km/L' : '—');
+    }
+  };
+})();
+</script>
+</body>
+</html>

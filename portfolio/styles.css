@@ -259,17 +259,24 @@ html[data-theme="light"] .icon-btn .ico-moon{opacity:0;transform:rotate(60deg) s
 .dist-n{color:var(--dim);font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:0}
 .dist-bar{display:flex;gap:3px;height:12px;border-radius:999px;overflow:hidden;background:var(--surface-2)}
 .dist-bar span{display:block;height:100%;border-radius:3px;min-width:4px;
-  transition:flex-grow .25s ease, filter .15s}
+  transition:flex-grow .25s ease, filter .15s, opacity .15s;cursor:pointer}
 .dist-bar span:first-child{border-radius:999px 3px 3px 999px}
 .dist-bar span:last-child{border-radius:3px 999px 999px 3px}
 .dist-bar span:hover{filter:brightness(1.15)}
-.dist-leg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:9px}
-.dist-leg b{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;
-  color:var(--dim);letter-spacing:0}
-.dist-leg b i{width:8px;height:8px;border-radius:3px;display:inline-block;flex:0 0 auto}
-.dist-leg b em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--txt);font-weight:800}
-.dist-leg b small{color:var(--dim-2);font-weight:600;font-variant-numeric:tabular-nums}
-@media (max-width:480px){.dist{padding:12px 13px}.dist-leg{gap:5px 10px}}
+/* 2026-12-16: 막대 칸·범례를 눌러 분류 필터 (선택된 칸 강조, 나머지는 흐리게) */
+.dist-bar span.is-active{filter:brightness(1.35);box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
+.dist-bar span.is-dim{opacity:.42}
+.dist-bar span:focus-visible,.dist-leg .dist-key:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dist-leg{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:9px}
+.dist-leg .dist-key{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;
+  color:var(--dim);letter-spacing:0;background:transparent;border:1px solid transparent;border-radius:999px;
+  padding:2px 7px;cursor:pointer;font-family:inherit;transition:color .15s,border-color .15s,background .15s}
+.dist-leg .dist-key:hover{color:var(--txt);border-color:var(--line);background:var(--surface-2)}
+.dist-leg .dist-key.is-active{color:var(--txt);border-color:var(--accent);background:var(--surface-2)}
+.dist-leg .dist-key i{width:8px;height:8px;border-radius:3px;display:inline-block;flex:0 0 auto}
+.dist-leg .dist-key em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--txt);font-weight:800}
+.dist-leg .dist-key small{color:var(--dim-2);font-weight:600;font-variant-numeric:tabular-nums}
+@media (max-width:480px){.dist{padding:12px 13px}.dist-leg{gap:5px 6px}}
 
 /* ---------------- 툴바 ---------------- */
 .toolbar{

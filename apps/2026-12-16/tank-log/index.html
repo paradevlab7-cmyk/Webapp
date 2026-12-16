@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07120f">
+<title>어항 관리 일지 — 물갈이 주기와 수질 기록</title>
+<meta name="description" content="어항별 물갈이 주기와 마지막 기록으로 다음 물갈이 날짜를 D-day로 알려 주고, pH·수온 수질 기록을 그래프로 남깁니다. 여러 어항을 한 화면에서 관리. 설치·로그인 없이 브라우저에서.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#07120f;--panel:#0f211c;--panel2:#0b1a16;--line:rgba(255,255,255,.10);
+    --txt:#eafaf4;--dim:#9dc2b6;--dim2:#77a094;
+    --mint:#34d399;--teal:#22d3ee;--sky:#38bdf8;--amber:#fbbf24;--rose:#fb7185;--lime:#a3e635;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 5% -10%,rgba(52,211,153,.18),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(34,211,238,.14),transparent 58%),
+      linear-gradient(180deg,#07120f,#040b09);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e8fff8;font-size:12.5px;font-weight:800;border:1px solid rgba(52,211,153,.4);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(52,211,153,.18),rgba(34,211,238,.14))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#04241a;background:rgba(52,211,153,.92);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:840px;word-break:keep-all}
+  .sub b{color:#a7f3d0}
+
+  .layout{display:grid;gap:14px;min-width:0}
+  @media(min-width:960px){.layout{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(15,33,28,.98),rgba(8,20,17,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--mint);font-size:12.5px}
+  .panel + .panel{margin-top:14px}
+
+  .tanks{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .tankbtn{font-family:inherit;text-align:left;color:var(--dim);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.13);
+    border-radius:14px;padding:8px 12px;cursor:pointer;transition:all .15s;min-width:0}
+  .tankbtn:hover{color:var(--txt);border-color:rgba(255,255,255,.3)}
+  .tankbtn[aria-pressed="true"]{color:#04241a;background:linear-gradient(120deg,#6ee7b7,#22d3ee);border-color:transparent}
+  .tankbtn .tn{display:block;font-size:13px;font-weight:900;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+  .tankbtn .td{display:block;font-size:11px;font-weight:800;opacity:.85}
+  .tankbtn.today{border-color:rgba(251,191,36,.6)}
+  .tankbtn.late{border-color:rgba(251,113,133,.6)}
+
+  .hero{background:radial-gradient(600px 240px at 12% -20%,rgba(52,211,153,.24),transparent 70%),linear-gradient(180deg,#102a23,#0b1c18);
+    border:1px solid rgba(52,211,153,.3);border-radius:20px;padding:16px 16px 14px}
+  .hero.late{border-color:rgba(251,113,133,.4);background:radial-gradient(600px 240px at 12% -20%,rgba(251,113,133,.2),transparent 70%),linear-gradient(180deg,#2a1519,#1c1013)}
+  .hero.today{border-color:rgba(251,191,36,.45);background:radial-gradient(600px 240px at 12% -20%,rgba(251,191,36,.2),transparent 70%),linear-gradient(180deg,#2a2413,#1c1a0f)}
+  .hero .lab{font-size:11.5px;font-weight:900;letter-spacing:.06em;color:#a7f3d0;margin-bottom:2px}
+  .hero.late .lab{color:#ffc0c9}.hero.today .lab{color:#ffe1a3}
+  .hero .big{font-size:clamp(30px,7.4vw,42px);font-weight:950;letter-spacing:-1.6px;line-height:1.12;font-variant-numeric:tabular-nums}
+  .hero .big small{font-size:15px;font-weight:800;color:#b9d4ca;letter-spacing:0;margin-left:5px}
+  .hero .when{margin-top:5px;font-size:13px;font-weight:800;color:#cdeee2;word-break:keep-all}
+  .hero .when b{color:#fff;font-variant-numeric:tabular-nums}
+  .hero .bar{height:9px;border-radius:999px;background:rgba(255,255,255,.12);margin-top:11px;overflow:hidden}
+  .hero .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#34d399,#22d3ee);transition:width .3s}
+  .hero.late .bar i{background:linear-gradient(90deg,#fb7185,#fbbf24)}
+  .hero .barinfo{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#9fc4b8;margin-top:5px}
+
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(3,1fr)}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);border-radius:13px;padding:9px 11px;min-width:0}
+  .kpi .k{font-size:10.5px;font-weight:800;color:var(--dim2);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15.5px;font-weight:900;letter-spacing:-.4px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v small{font-size:11px;font-weight:700;color:var(--dim);letter-spacing:0}
+
+  label.f{display:block;min-width:0;margin-bottom:10px}
+  label.f > span{display:block;font-size:11.5px;font-weight:800;color:var(--dim);margin-bottom:5px;letter-spacing:.02em}
+  label.f > span em{font-style:normal;color:var(--dim2);font-weight:600}
+  input[type=number],input[type=text],input[type=date],select{width:100%;min-width:0;background:#06120f;color:var(--txt);
+    border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:10px 12px;font-size:15px;font-weight:700;
+    font-family:inherit;font-variant-numeric:tabular-nums}
+  input:focus,select:focus{outline:none;border-color:rgba(52,211,153,.55);box-shadow:0 0 0 3px rgba(52,211,153,.14)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .grid3{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:9px}
+  .hint{font-size:11.5px;color:var(--dim2);margin:-4px 0 11px;word-break:keep-all}
+  .sect{margin:14px 0 0;padding-top:13px;border-top:1px dashed rgba(255,255,255,.11)}
+  .sect-t{font-size:11.5px;font-weight:900;color:var(--dim);letter-spacing:.04em;margin-bottom:9px}
+
+  .chartbox{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px 8px 4px}
+  .chartbox .ch-h{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;font-weight:800;color:var(--dim2);padding:0 4px 4px}
+  svg.chart{display:block;width:100%;height:130px}
+  svg.chart text{font-size:9px;fill:#84ad9f;font-family:inherit}
+  svg.chart .ln{stroke:#22d3ee;stroke-width:2;fill:none;stroke-linejoin:round}
+  svg.chart .dot{fill:#0b1a16;stroke:#34d399;stroke-width:2}
+  svg.chart .band{fill:rgba(52,211,153,.10)}
+
+  ul.logs{list-style:none;padding:0;margin:8px 0 0}
+  ul.logs li{display:flex;gap:9px;align-items:flex-start;padding:8px 2px;border-top:1px solid rgba(255,255,255,.08)}
+  ul.logs li:first-child{border-top:0}
+  .lb{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:12px;flex:0 0 auto;background:rgba(52,211,153,.16);color:#9df0cf}
+  .lb.test{background:rgba(34,211,238,.16);color:#a5f3fc}
+  .lb.clean{background:rgba(251,191,36,.16);color:#fde68a}
+  .lt{min-width:0;flex:1}
+  .lt .l1{font-size:12.5px;font-weight:800;color:#e6fbf3;word-break:keep-all}
+  .lt .l1 b{color:#fff;font-variant-numeric:tabular-nums}
+  .lt .l2{font-size:11px;color:var(--dim2);font-weight:700;margin-top:1px}
+  .ld{border:0;background:transparent;color:#5f8578;font-size:14px;cursor:pointer;padding:0 2px;line-height:1.2}
+  .ld:hover{color:var(--rose)}
+  .empty{font-size:12px;color:var(--dim2);padding:12px 2px;text-align:center;line-height:1.7}
+  .err{font-size:12px;font-weight:800;color:#ffb3be;background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.3);
+    border-radius:10px;padding:8px 11px;margin-top:4px;word-break:keep-all}
+  .ok{font-size:12px;font-weight:800;color:#9ef2c8;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);
+    border-radius:10px;padding:8px 11px;margin-top:4px;word-break:keep-all}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:11px 14px;font-size:13.5px;
+    font-weight:900;font-family:inherit;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:var(--txt);cursor:pointer;
+    letter-spacing:-.2px;transition:transform .12s,border-color .15s,background .15s}
+  .btn:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.09)}
+  .btn:active{transform:scale(.985)}
+  .btn.primary{background:linear-gradient(120deg,#34d399,#22d3ee);border-color:transparent;color:#03231b}
+  .btn.ghost{background:transparent}
+  .btn.sm{padding:7px 11px;font-size:12px;border-radius:10px}
+  .btn.rose{color:#ffc3cd;border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.10)}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+  .btnrow .btn{flex:1 1 auto}
+  .foot{margin-top:12px;font-size:11.5px;color:var(--dim2);line-height:1.8;word-break:keep-all}
+  .foot code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11px}
+  #tankForm{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.11)}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:#0f2a22;color:#e6fff6;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:10px 18px;
+    font-size:13px;font-weight:800;box-shadow:0 18px 40px -18px #000;transition:opacity .2s,transform .2s;z-index:50;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">일상 · 도구</span>
+  <h1>어항 관리 일지</h1>
+  <p class="sub">어항마다 <b>물갈이 주기</b>를 정해 두면 다음 날짜를 D-day로 알려 줍니다. <b>pH·수온</b> 기록은 그래프로 쌓여, 물이 흔들릴 때 바로 알아챌 수 있어요.</p>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>내 어항 <b id="tankCount">1개</b></h2><span class="hint" style="margin:0">눌러서 전환</span></div>
+        <div class="tanks" id="tanks"></div>
+
+        <section class="hero" id="hero">
+          <div class="lab">다음 물갈이</div>
+          <div class="big" id="heroDday">—</div>
+          <div class="when" id="heroWhen">물갈이 기록을 남기면 다음 날짜를 계산해요</div>
+          <div class="bar"><i id="heroBar" style="width:0%"></i></div>
+          <div class="barinfo"><span id="heroCycle">주기 7일</span><span id="heroSince">마지막 —</span></div>
+        </section>
+
+        <div class="kpis">
+          <div class="kpi"><div class="k">최근 pH</div><div class="v" id="kPh">—</div></div>
+          <div class="kpi"><div class="k">최근 수온</div><div class="v" id="kTemp">—</div></div>
+          <div class="kpi"><div class="k">물갈이 횟수</div><div class="v" id="kWater">—</div></div>
+          <div class="kpi"><div class="k">평균 물갈이 간격</div><div class="v" id="kGap">—</div></div>
+          <div class="kpi"><div class="k">기록</div><div class="v" id="kLogs">—</div></div>
+          <div class="kpi"><div class="k">어종</div><div class="v" id="kFish" style="font-size:13px">—</div></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>수질 흐름 <b id="chartN">0</b></h2><span class="hint" style="margin:0">pH · 점선은 권장 6.5~7.5</span></div>
+        <div class="chartbox">
+          <div class="ch-h"><span>pH</span><span id="chartLast">최근 —</span></div>
+          <svg class="chart" id="chart" viewBox="0 0 320 130" preserveAspectRatio="none" role="img" aria-label="최근 pH 기록 그래프"></svg>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>기록 추가</h2><span class="hint" style="margin:0" id="curTank">—</span></div>
+        <div class="grid3">
+          <label class="f"><span>종류</span>
+            <select id="logType">
+              <option value="water">물갈이</option>
+              <option value="test">수질 측정</option>
+              <option value="clean">청소</option>
+            </select>
+          </label>
+          <label class="f" style="grid-column:span 2"><span>날짜</span><input type="date" id="logDate"></label>
+        </div>
+        <div class="grid2" id="waterFields">
+          <label class="f"><span>물갈이 비율 <em>(%)</em></span><input type="number" id="logPct" inputmode="numeric" placeholder="25" step="5"></label>
+          <label class="f"><span>메모 <em>(선택)</em></span><input type="text" id="logMemoW" placeholder="바닥 청소 같이"></label>
+        </div>
+        <div class="grid2" id="testFields" hidden>
+          <label class="f"><span>pH</span><input type="number" id="logPh" inputmode="decimal" placeholder="7.2" step="0.1"></label>
+          <label class="f"><span>수온 <em>(℃)</em></span><input type="number" id="logTemp" inputmode="decimal" placeholder="25.4" step="0.1"></label>
+        </div>
+        <label class="f" id="memoField" hidden><span>메모</span><input type="text" id="logMemo" placeholder="여과기 스펀지 교체"></label>
+        <div class="btnrow" style="margin-top:2px">
+          <button class="btn primary" id="addLog" type="button">기록 저장</button>
+        </div>
+        <div id="msg" hidden></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>최근 기록 <b id="logCount">0건</b></h2>
+          <button class="btn ghost sm" id="copy" type="button">요약 복사</button></div>
+        <ul class="logs" id="logs"></ul>
+        <div class="empty" id="empty" hidden>아직 기록이 없어요. 물갈이부터 남겨 보세요.</div>
+        <!-- 어항 추가 -->
+        <div id="tankForm">
+          <div class="sect-t">어항 추가</div>
+          <div class="grid2">
+            <label class="f"><span>이름</span><input type="text" id="tName" placeholder="2호 어항" maxlength="14"></label>
+            <label class="f"><span>용량 <em>(L)</em></span><input type="number" id="tLiter" inputmode="numeric" placeholder="30" step="1"></label>
+          </div>
+          <div class="grid2">
+            <label class="f"><span>물갈이 주기 <em>(일)</em></span><input type="number" id="tCycle" inputmode="numeric" placeholder="7" step="1"></label>
+            <label class="f"><span>어종 <em>(선택)</em></span><input type="text" id="tFish" placeholder="구피" maxlength="20"></label>
+          </div>
+          <div class="btnrow" style="margin-top:0">
+            <button class="btn sm" id="addTank" type="button" style="flex:0 0 auto">어항 추가</button>
+            <button class="btn rose sm" id="delTank" type="button" style="flex:0 0 auto">이 어항 삭제</button>
+          </div>
+        </div>
+      </section>
+      <div class="foot">
+        <code>다음 물갈이 = 마지막 물갈이 날짜 + 주기</code> · D-day가 지나면 빨갛게 알려 줍니다.
+        기록은 이 브라우저(localStorage)에만 저장되고 서버로 보내지 않습니다.
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'tankLog:v1';
+  var MAX_LOGS = 200;
+  var $ = function (s) { return document.querySelector(s); };
+
+  var el = {
+    tanks: $('#tanks'), tankCount: $('#tankCount'), curTank: $('#curTank'),
+    hero: $('#hero'), heroDday: $('#heroDday'), heroWhen: $('#heroWhen'), heroBar: $('#heroBar'),
+    heroCycle: $('#heroCycle'), heroSince: $('#heroSince'),
+    kPh: $('#kPh'), kTemp: $('#kTemp'), kWater: $('#kWater'), kGap: $('#kGap'), kLogs: $('#kLogs'), kFish: $('#kFish'),
+    chart: $('#chart'), chartN: $('#chartN'), chartLast: $('#chartLast'),
+    logType: $('#logType'), logDate: $('#logDate'), logPct: $('#logPct'), logMemoW: $('#logMemoW'),
+    logPh: $('#logPh'), logTemp: $('#logTemp'), logMemo: $('#logMemo'),
+    waterFields: $('#waterFields'), testFields: $('#testFields'), memoField: $('#memoField'),
+    addLog: $('#addLog'), msg: $('#msg'), logs: $('#logs'), logCount: $('#logCount'), empty: $('#empty'),
+    copy: $('#copy'), tName: $('#tName'), tLiter: $('#tLiter'), tCycle: $('#tCycle'), tFish: $('#tFish'),
+    addTank: $('#addTank'), delTank: $('#delTank'), toast: $('#toast')
+  };
+
+  var state = { tanks: [], logs: [], sel: null };
+
+  /* ------------------------------ 도우미 ------------------------------ */
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function dstr(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function today() { return dstr(new Date()); }
+  function parse(s) {
+    var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    return new Date(+m[1], +m[2] - 1, +m[3]);
+  }
+  function dayNum(d) { return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
+  function diffDays(a, b) { return dayNum(b) - dayNum(a); }
+  function addDays(s, n) {
+    var d = parse(s); if (!d) return null;
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+    return dstr(x);
+  }
+  function short(s) { var m = String(s || '').match(/^\d{4}-(\d{2})-(\d{2})$/); return m ? m[1] + '.' + m[2] : (s || '—'); }
+  function longK(s) { var m = String(s || '').match(/^\d{4}-(\d{2})-(\d{2})$/); return m ? (+m[1]) + '월 ' + (+m[2]) + '일' : (s || '—'); }
+  function comma(n) { return String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function d1(x) { return String(Math.round(Math.abs(x) * 10 + 1e-9) / 10); }
+  function f1(x) { return (Math.round(Math.abs(x) * 10 + 1e-9) / 10).toFixed(1); }
+  function num(v) { var n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : 0; }
+  function uid(p) { return p + Date.now() + Math.floor(Math.random() * 1000); }
+
+  /* ------------------------------ 저장 ------------------------------ */
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ tanks: state.tanks, logs: state.logs, sel: state.sel }));
+    } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (raw && Array.isArray(raw.tanks) && raw.tanks.length) {
+        state.tanks = raw.tanks.filter(function (t) { return t && t.id && t.name; });
+        state.logs = Array.isArray(raw.logs) ? raw.logs.filter(function (l) {
+          return l && l.id && l.tankId && l.date;
+        }).slice(0, MAX_LOGS) : [];
+        state.sel = state.tanks.some(function (t) { return t.id === raw.sel; }) ? raw.sel : state.tanks[0].id;
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function seed() {
+    var d = new Date();
+    var t = function (n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return dstr(x); };
+    state.tanks = [{ id: 't1', name: '거실 어항', liters: 60, cycle: 7, fish: '구피 · 황금 롱 안시' }];
+    state.sel = 't1';
+    state.logs = [
+      { id: 'l1', tankId: 't1', type: 'water', date: t(-6), pct: 25, ph: null, temp: null, memo: '바닥 청소 같이' },
+      { id: 'l2', tankId: 't1', type: 'test', date: t(-3), pct: null, ph: 7.2, temp: 25.4, memo: '' },
+      { id: 'l3', tankId: 't1', type: 'water', date: t(-13), pct: 30, ph: null, temp: null, memo: '' },
+      { id: 'l4', tankId: 't1', type: 'test', date: t(-10), pct: null, ph: 7.4, temp: 25.8, memo: '치어 합사 후' },
+      { id: 'l5', tankId: 't1', type: 'clean', date: t(-8), pct: null, ph: null, temp: null, memo: '여과기 스펀지 세척' }
+    ];
+  }
+
+  /* ------------------------------ 계산 ------------------------------ */
+  function tankLogs(id) {
+    return state.logs.filter(function (l) { return l.tankId === id; })
+      .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  }
+  function sumTank(id) {
+    var logs = tankLogs(id);
+    var waters = logs.filter(function (l) { return l.type === 'water'; });
+    var tests = logs.filter(function (l) { return l.type === 'test' && isFinite(l.ph); });
+    var lastWater = waters.length ? waters[0].date : null;
+    var gaps = [];
+    for (var i = 1; i < waters.length; i++) gaps.push(diffDays(parse(waters[i].date), parse(waters[i - 1].date)));
+    var cycle = (state.tanks.filter(function (t) { return t.id === id; })[0] || {}).cycle || 0;
+    var next = lastWater ? addDays(lastWater, cycle) : null;
+    var dday = next ? diffDays(parse(today()), parse(next)) : null;
+    return {
+      logs: logs, waters: waters, tests: tests, lastWater: lastWater, next: next, dday: dday,
+      waterCount: waters.length,
+      avgGap: gaps.length ? gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length : null,
+      lastPh: tests.length ? tests[0].ph : null,
+      lastTemp: logs.filter(function (l) { return l.type === 'test' && isFinite(l.temp); }).length
+        ? logs.filter(function (l) { return l.type === 'test' && isFinite(l.temp); })[0].temp : null,
+      sinceDays: lastWater ? diffDays(parse(lastWater), parse(today())) : null,
+      cycle: cycle
+    };
+  }
+  function ddayLabel(n) {
+    if (n === null || n === undefined) return '—';
+    if (n === 0) return 'D-DAY';
+    return n > 0 ? 'D-' + n : 'D+' + Math.abs(n);
+  }
+
+  /* ------------------------------ 화면 ------------------------------ */
+  function curTank() {
+    for (var i = 0; i < state.tanks.length; i++) if (state.tanks[i].id === state.sel) return state.tanks[i];
+    return state.tanks[0];
+  }
+
+  function showMsg(text, kind) {
+    el.msg.hidden = false;
+    el.msg.className = kind === 'ok' ? 'ok' : 'err';
+    el.msg.textContent = text;
+    el.msg.setAttribute('role', 'alert');
+    clearTimeout(showMsg._t);
+    showMsg._t = setTimeout(function () { el.msg.hidden = true; }, 3600);
+  }
+
+  function render() {
+    var tank = curTank();
+    if (!tank) return;
+    var s = sumTank(tank.id);
+
+    // 어항 칩
+    el.tankCount.textContent = state.tanks.length + '개';
+    el.tanks.innerHTML = state.tanks.map(function (t) {
+      var st = sumTank(t.id);
+      var cls = 'tankbtn';
+      if (st.dday !== null && st.dday < 0) cls += ' late';
+      else if (st.dday === 0) cls += ' today';
+      return '<button class="' + cls + '" type="button" data-tank="' + t.id + '" aria-pressed="' +
+        (t.id === state.sel ? 'true' : 'false') + '"><span class="tn">' + esc(t.name) + '</span>' +
+        '<span class="td">' + (st.dday === null ? '기록 전' : ddayLabel(st.dday)) + ' · ' + t.cycle + '일</span></button>';
+    }).join('');
+
+    // 히어로
+    el.curTank.textContent = tank.name + ' · ' + tank.cycle + '일 주기';
+    el.hero.className = 'hero' + (s.dday === null ? '' : s.dday < 0 ? ' late' : s.dday === 0 ? ' today' : '');
+    if (s.dday === null) {
+      el.heroDday.innerHTML = '—';
+      el.heroWhen.innerHTML = '물갈이 기록을 남기면 다음 날짜를 계산해요';
+      el.heroBar.style.width = '0%';
+    } else {
+      el.heroDday.innerHTML = ddayLabel(s.dday) + '<small>' + longK(s.next) + '</small>';
+      el.heroWhen.innerHTML = s.dday < 0
+        ? '물갈이한 지 <b>' + s.sinceDays + '일</b> — 주기를 <b>' + Math.abs(s.dday) + '일</b> 넘겼어요'
+        : s.dday === 0
+          ? '오늘이 물갈이 날이에요'
+          : '<b>' + s.dday + '일</b> 뒤가 물갈이 날이에요';
+      var pct = Math.max(0, Math.min(100, Math.round((s.sinceDays || 0) / (s.cycle || 1) * 100)));
+      el.heroBar.style.width = pct + '%';
+    }
+    el.heroCycle.textContent = '주기 ' + tank.cycle + '일';
+    el.heroSince.textContent = s.lastWater ? '마지막 물갈이 ' + short(s.lastWater) + ' (' + s.sinceDays + '일 전)' : '마지막 물갈이 —';
+
+    // KPI
+    el.kPh.textContent = s.lastPh === null ? '—' : f1(s.lastPh);
+    el.kTemp.textContent = s.lastTemp === null ? '—' : f1(s.lastTemp) + '℃';
+    el.kWater.textContent = s.waterCount ? s.waterCount + '회' : '—';
+    el.kGap.textContent = s.avgGap === null ? '—' : d1(s.avgGap) + '일';
+    el.kLogs.textContent = s.logs.length + '건';
+    el.kFish.textContent = tank.fish || '—';
+
+    // 기록 목록
+    el.logCount.textContent = s.logs.length + '건';
+    el.empty.hidden = s.logs.length > 0;
+    el.logs.innerHTML = s.logs.map(function (l) {
+      var cls = l.type === 'test' ? 'test' : l.type === 'clean' ? 'clean' : '';
+      var ico = l.type === 'water' ? '💧' : l.type === 'test' ? '🧪' : '🧽';
+      var main, sub = short(l.date);
+      if (l.type === 'water') {
+        main = '물갈이 <b>' + (l.pct === null || l.pct === '' ? '—' : d1(l.pct)) + '%</b>';
+      } else if (l.type === 'test') {
+        main = '수질 측정 · pH <b>' + (isFinite(l.ph) ? f1(l.ph) : '—') + '</b>' +
+          (isFinite(l.temp) ? ' · <b>' + f1(l.temp) + '℃</b>' : '');
+      } else {
+        main = '청소';
+      }
+      if (l.memo) sub += ' · ' + esc(l.memo);
+      return '<li data-log="' + l.id + '"><span class="lb ' + cls + '" aria-hidden="true">' + ico + '</span>' +
+        '<span class="lt"><span class="l1">' + main + '</span><span class="l2">' + sub + '</span></span>' +
+        '<button class="ld" type="button" data-del="' + l.id + '" aria-label="' + short(l.date) + ' 기록 삭제" title="삭제">✕</button></li>';
+    }).join('');
+
+    renderChart(s);
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function renderChart(s) {
+    var tests = s.tests.slice(0, 8).reverse(); // 오래된 → 최신
+    el.chartN.textContent = tests.length ? String(tests.length) : '0';
+    el.chartLast.textContent = s.lastPh === null ? '최근 —' : '최근 pH ' + f1(s.lastPh);
+    var W = 320, H = 130, padL = 26, padR = 8, padT = 14, padB = 20;
+    var parts = [];
+    var lo = 6.0, hi = 8.0;
+    tests.forEach(function (t) { lo = Math.min(lo, t.ph - 0.3); hi = Math.max(hi, t.ph + 0.3); });
+    var y = function (v) { return padT + (H - padT - padB) * (1 - (v - lo) / (hi - lo)); };
+    // 권장대 6.5~7.5
+    if (lo < 7.5 && hi > 6.5) {
+      var y1 = y(Math.min(hi, 7.5)), y2 = y(Math.max(lo, 6.5));
+      parts.push('<rect class="band" x="' + padL + '" y="' + y1.toFixed(1) + '" width="' + (W - padL - padR) +
+        '" height="' + Math.max(1, y2 - y1).toFixed(1) + '"></rect>');
+    }
+    // 눈금
+    [7.0, 7.5].forEach(function (v) {
+      if (v <= lo || v >= hi) return;
+      parts.push('<text x="' + (padL - 5) + '" y="' + (y(v) + 3).toFixed(1) + '" text-anchor="end">' + v.toFixed(1) + '</text>');
+    });
+    if (!tests.length) {
+      parts.push('<text x="160" y="70" text-anchor="middle">수질 측정을 기록하면 pH 흐름이 보여요</text>');
+      el.chart.innerHTML = parts.join('');
+      return;
+    }
+    var step = tests.length > 1 ? (W - padL - padR) / (tests.length - 1) : 0;
+    var x = function (i) { return tests.length > 1 ? padL + step * i : (W + padL - padR) / 2; };
+    var pts = tests.map(function (t, i) { return x(i).toFixed(1) + ',' + y(t.ph).toFixed(1); }).join(' ');
+    if (tests.length > 1) parts.push('<polyline class="ln" points="' + pts + '"></polyline>');
+    tests.forEach(function (t, i) {
+      parts.push('<circle class="dot" cx="' + x(i).toFixed(1) + '" cy="' + y(t.ph).toFixed(1) + '" r="3.4"><title>' +
+        short(t.date) + ' · pH ' + f1(t.ph) + '</title></circle>');
+    });
+    var lastI = tests.length - 1;
+    parts.push('<text x="' + Math.min(W - padR - 2, x(lastI)).toFixed(1) + '" y="' + Math.max(10, y(tests[lastI].ph) - 7).toFixed(1) +
+      '" text-anchor="end">' + f1(tests[lastI].ph) + '</text>');
+    parts.push('<text x="' + x(0).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + short(tests[0].date) + '</text>');
+    if (tests.length > 1) {
+      parts.push('<text x="' + x(lastI).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + short(tests[lastI].date) + '</text>');
+    }
+    el.chart.innerHTML = parts.join('');
+  }
+
+  /* ------------------------------ 입력 ------------------------------ */
+  function syncFields() {
+    var t = el.logType.value;
+    el.waterFields.hidden = t !== 'water';
+    el.testFields.hidden = t !== 'test';
+    el.memoField.hidden = t !== 'clean';
+  }
+
+  function addLog() {
+    var tank = curTank();
+    if (!tank) { showMsg('먼저 어항을 추가해 주세요.'); return false; }
+    var type = el.logType.value;
+    var date = el.logDate.value || today();
+    if (!parse(date)) { showMsg('날짜를 확인해 주세요.'); return false; }
+    if (diffDays(parse(today()), parse(date)) > 0) { showMsg('미래 날짜는 기록할 수 없어요.'); return false; }
+    var rec = { id: uid('l'), tankId: tank.id, type: type, date: date, pct: null, ph: null, temp: null, memo: '' };
+    if (type === 'water') {
+      var pct = num(el.logPct.value);
+      if (!(pct > 0)) { showMsg('물갈이 비율(%)을 입력해 주세요.'); el.logPct.focus(); return false; }
+      if (pct < 5 || pct > 100) { showMsg('물갈이 비율은 5~100% 사이로 입력해 주세요.'); el.logPct.focus(); return false; }
+      rec.pct = pct;
+      rec.memo = el.logMemoW.value.trim().slice(0, 40);
+    } else if (type === 'test') {
+      var ph = num(el.logPh.value), temp = num(el.logTemp.value);
+      if (!(ph > 0)) { showMsg('pH 값을 입력해 주세요.'); el.logPh.focus(); return false; }
+      if (ph < 0 || ph > 14) { showMsg('pH는 0~14 사이로 입력해 주세요.'); el.logPh.focus(); return false; }
+      if (!(temp > 0)) { showMsg('수온(℃)을 입력해 주세요.'); el.logTemp.focus(); return false; }
+      if (temp < 1 || temp > 40) { showMsg('수온은 1~40℃ 사이로 입력해 주세요.'); el.logTemp.focus(); return false; }
+      rec.ph = ph; rec.temp = temp;
+    } else {
+      rec.memo = el.logMemo.value.trim().slice(0, 40);
+    }
+    if (state.logs.length >= MAX_LOGS) { showMsg('기록은 ' + MAX_LOGS + '건까지 저장돼요. 오래된 기록을 지워 주세요.'); return false; }
+    state.logs.push(rec);
+    save(); render();
+    el.logPct.value = ''; el.logPh.value = ''; el.logTemp.value = '';
+    el.logMemoW.value = ''; el.logMemo.value = '';
+    showMsg((type === 'water' ? '물갈이' : type === 'test' ? '수질' : '청소') + ' 기록을 저장했어요 · ' + short(date), 'ok');
+    toast('기록 1건 저장');
+    return true;
+  }
+
+  function addTank() {
+    var name = el.tName.value.trim();
+    var liters = num(el.tLiter.value), cycle = num(el.tCycle.value);
+    if (!name) { showMsg('어항 이름을 입력해 주세요.'); el.tName.focus(); return false; }
+    if (state.tanks.some(function (t) { return t.name === name; })) { showMsg('같은 이름의 어항이 이미 있어요.'); el.tName.focus(); return false; }
+    if (state.tanks.length >= 8) { showMsg('어항은 8개까지 등록할 수 있어요.'); return false; }
+    if (!(liters >= 5 && liters <= 1000)) { showMsg('용량은 5~1,000L 사이로 입력해 주세요.'); el.tLiter.focus(); return false; }
+    if (!(cycle >= 1 && cycle <= 60)) { showMsg('물갈이 주기는 1~60일 사이로 입력해 주세요.'); el.tCycle.focus(); return false; }
+    var t = { id: uid('t'), name: name, liters: liters, cycle: Math.round(cycle), fish: el.tFish.value.trim().slice(0, 20) };
+    state.tanks.push(t);
+    state.sel = t.id;
+    save(); render();
+    el.tName.value = ''; el.tLiter.value = ''; el.tCycle.value = ''; el.tFish.value = '';
+    showMsg('어항을 추가했어요 · ' + name, 'ok');
+    toast('어항 1개 추가');
+    return true;
+  }
+
+  el.logType.addEventListener('change', syncFields);
+  el.addLog.addEventListener('click', addLog);
+  el.addTank.addEventListener('click', addTank);
+  [el.logPct, el.logPh, el.logTemp].forEach(function (inp) {
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addLog(); } });
+  });
+  el.tanks.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tank]');
+    if (!b) return;
+    state.sel = b.getAttribute('data-tank');
+    save(); render();
+  });
+  el.logs.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-del]');
+    if (!b) return;
+    state.logs = state.logs.filter(function (l) { return l.id !== b.getAttribute('data-del'); });
+    save(); render(); toast('기록을 삭제했어요');
+  });
+
+  var delStep = 0, delTimer = null;
+  el.delTank.addEventListener('click', function () {
+    if (state.tanks.length <= 1) { showMsg('어항은 최소 1개가 있어야 해요.'); return; }
+    var tank = curTank();
+    if (delStep === 0) {
+      delStep = 1;
+      el.delTank.textContent = '“' + tank.name + '” 정말 삭제?';
+      clearTimeout(delTimer);
+      delTimer = setTimeout(function () { delStep = 0; el.delTank.textContent = '이 어항 삭제'; }, 4000);
+      return;
+    }
+    delStep = 0; clearTimeout(delTimer);
+    el.delTank.textContent = '이 어항 삭제';
+    state.logs = state.logs.filter(function (l) { return l.tankId !== tank.id; });
+    state.tanks = state.tanks.filter(function (t) { return t.id !== tank.id; });
+    state.sel = state.tanks[0].id;
+    save(); render(); toast('어항을 삭제했어요');
+  });
+
+  el.copy.addEventListener('click', function () {
+    var lines = ['어항 관리 일지'];
+    state.tanks.forEach(function (t) {
+      var s = sumTank(t.id);
+      lines.push('· ' + t.name + ' (' + t.cycle + '일 주기) — ' +
+        (s.next ? '다음 물갈이 ' + s.next + ' ' + ddayLabel(s.dday) : '물갈이 기록 없음') +
+        (s.lastPh !== null ? ' · pH ' + f1(s.lastPh) : ''));
+    });
+    var txt = lines.join('\n');
+    copyText(txt).then(function (ok) { toast(ok ? '요약을 복사했어요' : '복사가 막혔어요'); });
+  });
+
+  function copyText(txt) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(txt).then(function () { return true; }).catch(function () { return fallbackCopy(txt); });
+    }
+    return Promise.resolve(fallbackCopy(txt));
+  }
+  function fallbackCopy(txt) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function toast(text) {
+    el.toast.textContent = text;
+    el.toast.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.toast.classList.remove('show'); }, 1900);
+  }
+
+  /* ------------------------------ 시작 ------------------------------ */
+  if (!load()) { seed(); save(); }
+  el.logDate.value = today();
+  syncFields();
+  render();
+
+  /* ------------------------------ 검증용 API ------------------------------ */
+  window.TL = {
+    state: function () {
+      var out = { tanks: JSON.parse(JSON.stringify(state.tanks)), sel: state.sel, logs: JSON.parse(JSON.stringify(state.logs)), sums: {} };
+      state.tanks.forEach(function (t) {
+        var s = sumTank(t.id);
+        out.sums[t.id] = {
+          lastWater: s.lastWater, next: s.next, dday: s.dday, label: ddayLabel(s.dday),
+          waterCount: s.waterCount, avgGap: s.avgGap, lastPh: s.lastPh, lastTemp: s.lastTemp,
+          sinceDays: s.sinceDays, cycle: s.cycle, count: s.logs.length
+        };
+      });
+      return out;
+    },
+    sum: function (id) { var s = sumTank(id || state.sel); return { next: s.next, dday: s.dday, label: ddayLabel(s.dday), avgGap: s.avgGap, waterCount: s.waterCount, lastPh: s.lastPh }; },
+    addLog: function (o) {
+      if (o.type) { el.logType.value = o.type; syncFields(); }
+      if (o.date) el.logDate.value = o.date;
+      if (o.pct !== undefined) el.logPct.value = String(o.pct);
+      if (o.ph !== undefined) el.logPh.value = String(o.ph);
+      if (o.temp !== undefined) el.logTemp.value = String(o.temp);
+      if (o.memo !== undefined) { el.logMemo.value = o.memo; el.logMemoW.value = o.memo; }
+      return { ok: addLog(), n: state.logs.length };
+    },
+    addTank: function (o) {
+      el.tName.value = o.name === undefined ? '' : String(o.name);
+      el.tLiter.value = o.liters === undefined ? '' : String(o.liters);
+      el.tCycle.value = o.cycle === undefined ? '' : String(o.cycle);
+      el.tFish.value = o.fish === undefined ? '' : String(o.fish);
+      return { ok: addTank(), n: state.tanks.length };
+    },
+    select: function (id) { state.sel = id; save(); render(); },
+    removeLog: function (id) { state.logs = state.logs.filter(function (l) { return l.id !== id; }); save(); render(); },
+    removeTank: function (id) {
+      state.logs = state.logs.filter(function (l) { return l.tankId !== id; });
+      state.tanks = state.tanks.filter(function (t) { return t.id !== id; });
+      if (!state.tanks.length) { seed(); }
+      state.sel = state.tanks[0].id;
+      save(); render();
+    },
+    seed: function () { seed(); save(); render(); },
+    dday: function (from, to) { return diffDays(parse(from), parse(to)); },
+    label: function (n) { return ddayLabel(n); },
+    addDays: function (s, n) { return addDays(s, n); },
+    msg: function () { return { text: el.msg.textContent, cls: el.msg.className, hidden: el.msg.hidden }; },
+    tankId: function () { return state.sel; }
+  };
+})();
+</script>
+</body>
+</html>

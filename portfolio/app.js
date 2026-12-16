@@ -393,16 +393,46 @@
       var n = counts[c.id];
       var color = CAT_TINT[c.id] || 'var(--accent)';
       var pctv = Math.round(n / total * 1000) / 10;
-      return '<span style="flex-grow:' + n + ';background:' + color +
+      return '<span class="dist-seg" data-cat="' + esc(c.id) + '" role="button" tabindex="0"' +
+        ' aria-pressed="' + (state.cat === c.id ? 'true' : 'false') + '"' +
+        ' aria-label="' + esc(c.label) + ' ' + n + '개, ' + pctv + '퍼센트 — 눌러서 이 분류만 보기"' +
+        ' style="flex-grow:' + n + ';background:' + color +
         '" title="' + esc(c.label) + ' ' + n + '개 (' + pctv + '%)"></span>';
     }).join('');
     el.distLeg.innerHTML = cats.map(function (c) {
       var n = counts[c.id];
       var color = CAT_TINT[c.id] || 'var(--accent)';
       var pctv = Math.round(n / total * 1000) / 10;
-      return '<b><i style="background:' + color + '"></i>' + esc(c.label) +
-        ' <em>' + n + '</em><small>' + pctv + '%</small></b>';
+      return '<button type="button" class="dist-key" data-cat="' + esc(c.id) + '"' +
+        ' aria-pressed="' + (state.cat === c.id ? 'true' : 'false') + '"' +
+        ' title="' + esc(c.label) + ' — 눌러서 이 분류만 보기">' +
+        '<i style="background:' + color + '"></i>' + esc(c.label) +
+        ' <em>' + n + '</em><small>' + pctv + '%</small></button>';
     }).join('');
+    syncDistActive();
+  }
+
+  /* 2026-12-16 개선: 분포 막대·범례를 눌러 분류 필터로 바로 들어간다.
+     (막대는 칸이 좁아 title 만으로는 무엇을 하는지 알기 어려웠다 — 같은 칸을 다시 누르면 해제) */
+  function syncDistActive() {
+    var active = state.cat && state.cat !== 'all' ? state.cat : null;
+    [el.distBar, el.distLeg].forEach(function (box) {
+      if (!box) return;
+      Array.prototype.forEach.call(box.querySelectorAll('[data-cat]'), function (node) {
+        var on = active !== null && node.getAttribute('data-cat') === active;
+        node.setAttribute('aria-pressed', on ? 'true' : 'false');
+        node.classList.toggle('is-active', on);
+        if (node.classList.contains('dist-seg')) node.classList.toggle('is-dim', active !== null && !on);
+      });
+    });
+  }
+
+  function pickDistCat(id) {
+    if (!id) return;
+    state.cat = (state.cat === id) ? 'all' : id;
+    renderChips();
+    render();
+    toast(state.cat === 'all' ? '분류 필터를 해제했어요' : catOf(id).label + ' 앱만 봅니다');
   }
 
   /* ------------------------------ 칩 ------------------------------ */
@@ -701,6 +731,7 @@
       : list.map(function (a, i) { return cardHtml(a, i, toks); }).join('');
     paintDayFav();
     renderLegend(list);
+    syncDistActive();
 
     // 모달이 열린 앱이 필터에서 사라졌다면 닫는다
     if (state.openSlug && !list.some(function (a) { return a.slug === state.openSlug; })) closeModal(true);
@@ -1190,6 +1221,23 @@
     state.cat = chip.getAttribute('data-cat');
     renderChips();
     render();
+  });
+
+  // 2026-12-16: 분류 분포 막대·범례 클릭 → 분류 필터
+  [el.distBar, el.distLeg].forEach(function (box) {
+    if (!box) return;
+    box.addEventListener('click', function (e) {
+      var node = e.target.closest('[data-cat]');
+      if (!node) return;
+      pickDistCat(node.getAttribute('data-cat'));
+    });
+    box.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+      var node = e.target.closest('[data-cat]');
+      if (!node || node.tagName === 'BUTTON') return;
+      e.preventDefault();
+      pickDistCat(node.getAttribute('data-cat'));
+    });
   });
 
   if (el.legendItems) el.legendItems.addEventListener('click', function (e) {
