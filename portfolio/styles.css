@@ -513,6 +513,21 @@ html[data-theme="light"] .icon-btn .ico-moon{opacity:0;transform:rotate(60deg) s
 }
 .recent-chip .rc-ico{font-size:14px;line-height:1;flex:0 0 auto}
 .recent-chip .rc-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 2026-12-17 개선: 최근 칩 감싸는 상자 + 칩별 ✕ 제거 버튼 (버튼 안에 버튼을 넣지 않는다) */
+.recent-item{display:inline-flex;align-items:stretch;max-width:100%;min-width:0;border-radius:999px;
+  border:1px solid var(--line);background:var(--surface);
+  transition:border-color .16s,background .16s}
+.recent-item:hover{border-color:color-mix(in srgb, var(--accent) 55%, var(--line));
+  background:color-mix(in srgb, var(--accent) 10%, transparent)}
+.recent-item:focus-within{border-color:color-mix(in srgb, var(--accent) 55%, var(--line))}
+.recent-item .recent-chip{border:0;background:transparent;border-radius:999px 0 0 999px;padding:6px 6px 6px 9px}
+.recent-item .recent-chip:hover{background:transparent;border-color:transparent}
+.recent-item .recent-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.recent-x{appearance:none;-webkit-appearance:none;border:0;border-left:1px solid var(--line);background:transparent;
+  color:var(--dim-2);font:inherit;font-size:11px;font-weight:800;line-height:1;padding:0 10px 0 8px;cursor:pointer;
+  border-radius:0 999px 999px 0;display:inline-flex;align-items:center;transition:color .16s,background .16s}
+.recent-x:hover{color:var(--accent);background:color-mix(in srgb, var(--accent) 14%, transparent)}
+.recent-x:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:999px}
 
 /* ---------------- 결과 요약 ---------------- */
 .result-line{

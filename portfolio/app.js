@@ -392,7 +392,7 @@
     el.distBar.innerHTML = cats.map(function (c) {
       var n = counts[c.id];
       var color = CAT_TINT[c.id] || 'var(--accent)';
-      var pctv = Math.round(n / total * 1000) / 10;
+      var pctv = (Math.round(n / total * 1000) / 10).toFixed(1);
       return '<span class="dist-seg" data-cat="' + esc(c.id) + '" role="button" tabindex="0"' +
         ' aria-pressed="' + (state.cat === c.id ? 'true' : 'false') + '"' +
         ' aria-label="' + esc(c.label) + ' ' + n + '개, ' + pctv + '퍼센트 — 눌러서 이 분류만 보기"' +
@@ -402,7 +402,7 @@
     el.distLeg.innerHTML = cats.map(function (c) {
       var n = counts[c.id];
       var color = CAT_TINT[c.id] || 'var(--accent)';
-      var pctv = Math.round(n / total * 1000) / 10;
+      var pctv = (Math.round(n / total * 1000) / 10).toFixed(1);
       return '<button type="button" class="dist-key" data-cat="' + esc(c.id) + '"' +
         ' aria-pressed="' + (state.cat === c.id ? 'true' : 'false') + '"' +
         ' title="' + esc(c.label) + ' — 눌러서 이 분류만 보기">' +
@@ -888,11 +888,16 @@
       return;
     }
     el.recent.hidden = false;
+    /* 2026-12-17 개선: 칩마다 ✕ 제거 버튼 — 하나씩 최근 목록에서 뺄 수 있다(기록 전체 지우기는 그대로) */
     el.recentList.innerHTML = list.map(function (a) {
-      return '<button type="button" class="recent-chip" data-recent="' + esc(a.slug) + '"' +
+      return '<span class="recent-item" data-item="' + esc(a.slug) + '">' +
+        '<button type="button" class="recent-chip" data-recent="' + esc(a.slug) + '"' +
         ' title="' + esc(a.name + ' 상세 보기') + '" aria-label="' + esc(a.name + ' 상세 보기') + '">' +
         '<span class="rc-ico" aria-hidden="true">' + esc(a.icon || '◈') + '</span>' +
-        '<span class="rc-name">' + esc(a.name) + '</span></button>';
+        '<span class="rc-name">' + esc(a.name) + '</span></button>' +
+        '<button type="button" class="recent-x" data-recent-x="' + esc(a.slug) + '"' +
+        ' title="‘' + esc(a.name) + '’ 최근 목록에서 빼기" aria-label="‘' + esc(a.name) + '’ 최근 목록에서 빼기">✕</button>' +
+        '</span>';
     }).join('');
   }
 
@@ -1190,6 +1195,21 @@
   });
 
   if (el.recentList) el.recentList.addEventListener('click', function (e) {
+    /* 2026-12-17 개선: ✕ 버튼은 모달을 열지 않고 그 앱만 최근 목록에서 뺀다 */
+    var rm = e.target.closest('.recent-x');
+    if (rm) {
+      var slugX = rm.getAttribute('data-recent-x');
+      var was = state.recent.indexOf(slugX);
+      if (was === -1) return;
+      var appX = findApp(slugX);
+      state.recent.splice(was, 1);
+      saveRecent();
+      renderRecent();
+      toast((appX ? appX.name : '앱') + '을(를) 최근 목록에서 뺐어요');
+      var rest = el.recentList.querySelectorAll('.recent-chip');
+      if (rest.length) rest[Math.min(was, rest.length - 1)].focus();
+      return;
+    }
     var chip = e.target.closest('.recent-chip');
     if (!chip) return;
     openModal(chip.getAttribute('data-recent'));
