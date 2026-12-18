@@ -267,11 +267,34 @@
   }
 
   var toastTimer = null;
-  function toast(msg) {
-    el.toast.textContent = msg;
+  /* 2026-12-18 개선: 토스트에 선택적 동작 버튼(되돌리기)을 붙일 수 있다 — action = {label, fn} */
+  function toast(msg, action) {
+    el.toast.innerHTML = '';
+    var span = document.createElement('span');
+    span.className = 'toast-msg';
+    span.textContent = msg;
+    el.toast.appendChild(span);
+    el.toast.classList.toggle('has-act', !!action);
+    if (action) {
+      var actBtn = document.createElement('button');
+      actBtn.type = 'button';
+      actBtn.className = 'toast-act';
+      actBtn.textContent = action.label || '되돌리기';
+      actBtn.addEventListener('click', function () {
+        clearTimeout(toastTimer);
+        el.toast.classList.remove('show');
+        el.toast.classList.remove('has-act');
+        el.toast.innerHTML = '';
+        if (typeof action.fn === 'function') action.fn();
+      });
+      el.toast.appendChild(actBtn);
+    }
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 1900);
+    toastTimer = setTimeout(function () {
+      el.toast.classList.remove('show');
+      el.toast.classList.remove('has-act');
+    }, action ? 5200 : 1900);
   }
 
   /* ------------------------------ 데이터 ------------------------------ */
@@ -1194,20 +1217,40 @@
     toast(next === 'grid' ? '그리드로 봅니다 — 아이콘과 이름만' : '리스트로 봅니다 — 소개·태그까지');
   });
 
+  /* 2026-12-18 개선: 최근 본 앱 칩을 뺀 직후 토스트의 '되돌리기'로 방금 뺀 목록을 그대로 되돌린다 */
+  function removeRecent(slugX, was) {
+    if (was === undefined) was = state.recent.indexOf(slugX);
+    if (was === -1) return;
+    var prev = state.recent.slice();
+    var appX = findApp(slugX);
+    state.recent.splice(was, 1);
+    saveRecent();
+    renderRecent();
+    var after = state.recent.slice();
+    toast((appX ? appX.name : '앱') + '을(를) 최근 목록에서 뺐어요', {
+      label: '되돌리기',
+      fn: function () {
+        if (JSON.stringify(state.recent) !== JSON.stringify(after)) {
+          toast('목록이 바뀌어 되돌릴 수 없어요');
+          return;
+        }
+        state.recent = prev.slice(0, RECENT_MAX);
+        saveRecent();
+        renderRecent();
+        var back = el.recentList.querySelector('.recent-chip[data-recent="' + slugX + '"]');
+        if (back) back.focus();
+        toast('최근 본 앱 목록을 되돌렸어요');
+      }
+    });
+    var rest = el.recentList.querySelectorAll('.recent-chip');
+    if (rest.length) rest[Math.min(was, rest.length - 1)].focus();
+  }
+
   if (el.recentList) el.recentList.addEventListener('click', function (e) {
-    /* 2026-12-17 개선: ✕ 버튼은 모달을 열지 않고 그 앱만 최근 목록에서 뺀다 */
+    /* 2026-12-17 개선: ✕ 버튼은 모달을 열지 않고 그 앱만 최근 목록에서 뺀다 — 2026-12-18 되돌리기 추가 */
     var rm = e.target.closest('.recent-x');
     if (rm) {
-      var slugX = rm.getAttribute('data-recent-x');
-      var was = state.recent.indexOf(slugX);
-      if (was === -1) return;
-      var appX = findApp(slugX);
-      state.recent.splice(was, 1);
-      saveRecent();
-      renderRecent();
-      toast((appX ? appX.name : '앱') + '을(를) 최근 목록에서 뺐어요');
-      var rest = el.recentList.querySelectorAll('.recent-chip');
-      if (rest.length) rest[Math.min(was, rest.length - 1)].focus();
+      removeRecent(rm.getAttribute('data-recent-x'));
       return;
     }
     var chip = e.target.closest('.recent-chip');
