@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0d14">
+<title>인터벌 운동 타이머 — 타바타·HIIT·맨몸 근력 운동과 휴식 알림</title>
+<meta name="description" content="타바타 20/10, HIIT 40/20, 맨몸 근력 45/15(3세트), 사용자 정의까지 — 운동·휴식·라운드·세트를 큰 링과 알림음으로 알려 주는 인터벌 타이머. 오늘 운동 기록과 최근 7일 막대, 연속 일수 저장.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#0b0d14;--panel:#151a26;--line:rgba(255,255,255,.10);
+    --txt:#eef2fa;--dim:#a5b1c4;--dim2:#7d8a9e;
+    --orange:#fb923c;--amber:#fbbf24;--mint:#34d399;--sky:#38bdf8;--rose:#fb7185;--violet:#a78bfa;
+    --accent:#fb923c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 6% -12%,rgba(251,146,60,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(52,211,153,.12),transparent 58%),
+      linear-gradient(180deg,#0b0d14,#07090f);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#eaf1ff;font-size:12.5px;font-weight:800;border:1px solid rgba(251,146,60,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(251,146,60,.20),rgba(52,211,153,.12))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#2b1404;background:rgba(251,146,60,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:860px;word-break:keep-all}
+  .sub b{color:#ffd0ab}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:920px){.layout{grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(21,26,38,.98),rgba(13,17,25,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--orange);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:12px}
+  @media(min-width:520px){.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .tab{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--dim);border-radius:12px;
+    font:inherit;font-size:12.5px;font-weight:800;padding:9px 6px;cursor:pointer;letter-spacing:-.2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .15s,color .15s,border-color .15s}
+  .tab:hover{color:var(--txt);border-color:rgba(255,255,255,.28)}
+  .tab[aria-pressed="true"]{background:linear-gradient(120deg,rgba(251,146,60,.95),rgba(251,191,36,.9));border-color:transparent;color:#2b1404}
+  .preset-desc{font-size:11.5px;color:var(--dim2);font-weight:700;margin:-4px 0 10px;word-break:keep-all;line-height:1.6}
+
+  #stage{--accent:#fb923c;background:radial-gradient(520px 260px at 50% -10%,rgba(251,146,60,.16),transparent 70%),linear-gradient(180deg,#1a1a22,#12151d);
+    border:1px solid rgba(255,255,255,.10);border-radius:18px;padding:14px 12px 12px;min-width:0}
+  #stage[data-phase="prep"]{--accent:#fbbf24}
+  #stage[data-phase="work"]{--accent:#fb923c}
+  #stage[data-phase="rest"]{--accent:#34d399}
+  #stage[data-phase="setrest"]{--accent:#38bdf8}
+  #stage[data-phase="done"]{--accent:#34d399}
+  #stage[data-phase="idle"]{--accent:#8b98ad}
+  .ringwrap{position:relative;width:min(232px,64vw);margin:2px auto 6px}
+  .ringwrap svg{width:100%;height:auto;display:block}
+  .ring-bg{fill:none;stroke:rgba(255,255,255,.09);stroke-width:11}
+  .ring-fg{fill:none;stroke:var(--accent);stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .25s}
+  .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;pointer-events:none;padding:8px}
+  .phase-badge{font-size:11px;font-weight:900;letter-spacing:.08em;color:#20140a;background:var(--accent);border-radius:999px;padding:3px 11px}
+  .clock{font-size:clamp(34px,10vw,46px);font-weight:950;letter-spacing:-1.6px;line-height:1.1;font-variant-numeric:tabular-nums}
+  .phase-sub{font-size:11px;font-weight:800;color:var(--dim);letter-spacing:.02em}
+  .move-name{text-align:center;font-size:clamp(19px,4.6vw,24px);font-weight:950;letter-spacing:-.6px;margin:2px 0 2px;word-break:keep-all}
+  .round-line{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:800;color:var(--dim)}
+  .round-line .set-tag{color:#bfe9ff}
+  .dots{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin:9px 0 6px;min-height:10px}
+  .dot{width:10px;height:10px;border-radius:999px;background:rgba(255,255,255,.12);transition:background .2s,transform .2s}
+  .dot.done{background:rgba(52,211,153,.85)}
+  .dot.cur{background:var(--accent);transform:scale(1.25);box-shadow:0 0 0 3px rgba(251,146,60,.22)}
+  .next-txt{text-align:center;font-size:11.5px;font-weight:800;color:var(--dim2);margin-bottom:9px;word-break:keep-all}
+  .next-txt b{color:#dbe4f0}
+  .allbar{height:8px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden}
+  .allbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--orange),var(--amber));transition:width .25s linear}
+  .alltxt{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:var(--dim2);margin-top:5px;font-variant-numeric:tabular-nums}
+
+  .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:11px}
+  @media(min-width:520px){.btns{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:12px 8px;font-size:13px;
+    font-weight:900;font-family:inherit;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:var(--txt);cursor:pointer;
+    letter-spacing:-.2px;white-space:nowrap;transition:transform .12s,border-color .15s,background .15s}
+  .btn:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.09)}
+  .btn:active{transform:scale(.985)}
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn.primary{background:linear-gradient(120deg,#fb923c,#fbbf24);border-color:transparent;color:#2b1404}
+  .btn.sm{padding:8px 11px;font-size:12px;border-radius:10px;width:100%}
+
+  .cfg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  @media(min-width:520px){.cfg-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  label.cf{display:block;min-width:0}
+  label.cf > span{display:block;font-size:11px;font-weight:800;color:var(--dim);margin-bottom:4px;letter-spacing:.02em}
+  label.cf input{width:100%;min-width:0;background:#0a0d16;color:var(--txt);border:1px solid rgba(255,255,255,.14);
+    border-radius:10px;padding:9px 10px;font-size:15px;font-weight:800;font-family:inherit;font-variant-numeric:tabular-nums}
+  label.cf input:focus{outline:none;border-color:rgba(251,146,60,.6);box-shadow:0 0 0 3px rgba(251,146,60,.14)}
+  .hint{font-size:11.5px;color:var(--dim2);margin:2px 0 0;word-break:keep-all;line-height:1.7}
+  .err{font-size:12px;font-weight:800;color:#ffb3be;background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.3);
+    border-radius:10px;padding:8px 11px;margin-top:6px;word-break:keep-all}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .stat{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);border-radius:13px;padding:10px 8px;text-align:center;min-width:0}
+  .stat .k{font-size:10.5px;font-weight:800;color:var(--dim2);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat .v{font-size:18px;font-weight:950;letter-spacing:-.4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .stat.t .v{color:#ffd0ab}.stat.m .v{color:#9ef2c8}.stat.s .v{color:#bfe9ff}
+
+  .weekbars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:112px;margin-top:4px}
+  .wb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;min-width:0}
+  .wb .barwrap{width:100%;height:74px;display:flex;align-items:flex-end}
+  .wb .bar{width:100%;border-radius:7px 7px 3px 3px;background:rgba(255,255,255,.10);min-height:4px;transition:height .3s}
+  .wb.has .bar{background:linear-gradient(180deg,#fb923c,#fbbf24)}
+  .wb.today .bar{background:linear-gradient(180deg,#34d399,#38bdf8)}
+  .wb .day{font-size:10px;font-weight:800;color:var(--dim2)}
+  .wb.today .day{color:#9ef2c8}
+  .wb .val{font-size:9.5px;font-weight:800;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+  .recs{display:grid;gap:7px}
+  .rec-row{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 10px;min-width:0}
+  .rec-row .rd{flex:0 0 auto;font-size:11px;font-weight:800;color:var(--dim2);min-width:38px;font-variant-numeric:tabular-nums}
+  .rec-row .rn{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:900;color:#eaf1fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rec-row .rt{flex:0 0 auto;font-size:12px;font-weight:800;color:#ffd0ab;font-variant-numeric:tabular-nums}
+  .empty{font-size:12px;color:var(--dim2);padding:8px 2px;line-height:1.7}
+  .foot{margin-top:12px;font-size:11.5px;color:var(--dim2);line-height:1.8;word-break:keep-all}
+  .foot code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11px}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:#2b1a0c;color:#fff0e0;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:10px 18px;
+    font-size:13px;font-weight:800;box-shadow:0 18px 40px -18px #000;transition:opacity .2s,transform .2s;z-index:50;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">일상 · 운동</span>
+  <h1>인터벌 운동 타이머</h1>
+  <p class="sub"><b>타바타(20/10) · HIIT(40/20) · 맨몸 근력(45/15 × 3세트)</b>을 큰 링과 알림음으로 안내해요. 운동·휴식·라운드·세트를 직접 정하고, 오늘 한 운동과 <b>연속 일수</b>까지 기록합니다.</p>
+
+  <div class="layout">
+    <div>
+      <section class="panel" id="timerPanel">
+        <div class="panel-h"><h2>인터벌 타이머 <b id="presetBadge">타바타</b></h2><span class="mini" id="totalMini"></span></div>
+        <div class="tabs" id="presetTabs" role="group" aria-label="운동 프리셋">
+          <button type="button" class="tab" data-preset="tabata" aria-pressed="true">타바타</button>
+          <button type="button" class="tab" data-preset="hiit" aria-pressed="false">HIIT</button>
+          <button type="button" class="tab" data-preset="strength" aria-pressed="false">맨몸 근력</button>
+          <button type="button" class="tab" data-preset="custom" aria-pressed="false">사용자 정의</button>
+        </div>
+        <div class="preset-desc" id="presetDesc"></div>
+
+        <div id="stage" data-phase="idle">
+          <div class="ringwrap">
+            <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+              <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+              <circle class="ring-fg" id="ringBar" cx="60" cy="60" r="52" stroke-dasharray="326.726" stroke-dashoffset="0" transform="rotate(-90 60 60)"></circle>
+            </svg>
+            <div class="ring-center">
+              <span class="phase-badge" id="phaseBadge">시작 전</span>
+              <span class="clock" id="clockTxt">0:05</span>
+              <span class="phase-sub" id="phaseSub">아래 시작 버튼을 눌러요</span>
+            </div>
+          </div>
+          <div class="move-name" id="moveName">준비</div>
+          <div class="round-line"><span id="roundTxt">라운드 — / 8</span><span class="set-tag" id="setTxt" hidden>세트 1 / 1</span></div>
+          <div class="dots" id="roundDots"></div>
+          <div class="next-txt" id="nextTxt"></div>
+          <div class="allbar"><i id="allBar" style="width:0%"></i></div>
+          <div class="alltxt"><span id="allTxt">전체 3:55 · 경과 0:00</span><span id="allLeft">남은 3:55</span></div>
+        </div>
+
+        <div class="btns">
+          <button type="button" class="btn primary" id="startBtn">▶ 시작</button>
+          <button type="button" class="btn" id="skipBtn" disabled>⏭ 건너뛰기</button>
+          <button type="button" class="btn" id="resetBtn" disabled>↺ 처음부터</button>
+          <button type="button" class="btn" id="soundBtn" aria-pressed="true">🔊 소리 켜짐</button>
+        </div>
+        <p class="hint" style="margin-top:9px">스페이스로 시작·일시정지, <b>S</b> 건너뛰기, <b>R</b> 처음부터. 마지막 3초에는 짧은 신호음이 울려요.</p>
+      </section>
+
+      <section class="panel" id="customPanel" hidden>
+        <div class="panel-h"><h2>사용자 정의 설정</h2><span class="mini">초·개수 단위</span></div>
+        <div class="cfg-grid">
+          <label class="cf"><span>운동 시간(초)</span><input type="number" id="cWork" inputmode="numeric" min="5" max="600" step="1"></label>
+          <label class="cf"><span>휴식 시간(초)</span><input type="number" id="cRest" inputmode="numeric" min="0" max="600" step="1"></label>
+          <label class="cf"><span>라운드 수</span><input type="number" id="cRounds" inputmode="numeric" min="1" max="30" step="1"></label>
+          <label class="cf"><span>세트 수</span><input type="number" id="cSets" inputmode="numeric" min="1" max="20" step="1"></label>
+          <label class="cf"><span>세트 사이 휴식(초)</span><input type="number" id="cSetRest" inputmode="numeric" min="0" max="600" step="1"></label>
+          <label class="cf"><span>준비 시간(초)</span><input type="number" id="cPrep" inputmode="numeric" min="0" max="30" step="1"></label>
+        </div>
+        <div class="err" id="cErr" hidden></div>
+        <p class="hint" style="margin-top:8px">값을 바꾸면 타이머가 처음 상태로 돌아가요. 운동 5~600초 · 휴식 0~600초 · 라운드 1~30 · 세트 1~20 · 준비 0~30초.</p>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel" id="todayPanel">
+        <div class="panel-h"><h2>오늘의 운동</h2><span class="mini">자동 저장</span></div>
+        <div class="stats">
+          <div class="stat t"><div class="k">오늘 세션</div><div class="v" id="statToday">0회</div></div>
+          <div class="stat m"><div class="k">오늘 운동 시간</div><div class="v" id="statMin">0분</div></div>
+          <div class="stat s"><div class="k">연속 일수</div><div class="v" id="statStreak">0일</div></div>
+        </div>
+      </section>
+
+      <section class="panel" id="weekPanel">
+        <div class="panel-h"><h2>최근 7일</h2><span class="mini" id="weekTotal">이번 주 0분</span></div>
+        <div class="weekbars" id="weekBars"></div>
+      </section>
+
+      <section class="panel" id="recPanel">
+        <div class="panel-h"><h2>운동 기록 <b id="recN">0</b></h2><span class="mini">최신 8개</span></div>
+        <div class="recs" id="recList"></div>
+        <div class="empty" id="recEmpty">아직 완료한 운동이 없어요. 타이머를 끝까지 진행하면 기록돼요.</div>
+        <div style="margin-top:10px"><button type="button" class="btn sm" id="recClear" disabled>기록 지우기</button></div>
+        <p class="foot">운동 기록·설정은 이 브라우저의 <code>localStorage</code>에만 저장되고 서버로 보내지 않아요. 알림음은 브라우저의 Web Audio로 직접 만들어 외부 파일이 없습니다.</p>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY_REC = 'it:records:v1', KEY_CUSTOM = 'it:custom:v1', KEY_SOUND = 'it:sound:v1';
+  var RING_C = 2 * Math.PI * 52;
+  var RANGES = { work: [5, 600], rest: [0, 600], rounds: [1, 30], sets: [1, 20], setRest: [0, 600], prep: [0, 30] };
+  var LABELS = { work: '운동 시간', rest: '휴식 시간', rounds: '라운드 수', sets: '세트 수', setRest: '세트 휴식', prep: '준비 시간' };
+  var CFG_IDS = { work: 'cWork', rest: 'cRest', rounds: 'cRounds', sets: 'cSets', setRest: 'cSetRest', prep: 'cPrep' };
+
+  var PRESETS = [
+    { id: 'tabata', name: '타바타', desc: '20초 운동 · 10초 휴식 × 8라운드 — 4분 불꽃 유산소',
+      work: 20, rest: 10, rounds: 8, sets: 1, setRest: 0, prep: 5,
+      moves: ['점핑잭', '스쿼트', '푸시업', '런지', '마운틴 클라이머', '버피', '플랭크', '하이 니'] },
+    { id: 'hiit', name: 'HIIT', desc: '40초 고강도 · 20초 휴식 × 6라운드 — 짧고 굵게',
+      work: 40, rest: 20, rounds: 6, sets: 1, setRest: 0, prep: 5,
+      moves: ['점핑잭', '스쿼트', '푸시업', '마운틴 클라이머', '런지', '버피'] },
+    { id: 'strength', name: '맨몸 근력', desc: '45초 운동 · 15초 휴식 × 5라운드 · 3세트(세트 사이 60초)',
+      work: 45, rest: 15, rounds: 5, sets: 3, setRest: 60, prep: 5,
+      moves: ['스쿼트', '푸시업', '런지', '플랭크', '버피'] },
+    { id: 'custom', name: '사용자 정의', desc: '운동·휴식·라운드·세트를 직접 정해요',
+      work: 30, rest: 15, rounds: 5, sets: 1, setRest: 60, prep: 5, moves: null }
+  ];
+  var PBY = {};
+  PRESETS.forEach(function (p) { PBY[p.id] = p; });
+
+  function copy(o) { var r = {}; Object.keys(o).forEach(function (k) { r[k] = o[k]; }); return r; }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function dateStr(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function fmt(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function sumSec(list) { return list.reduce(function (a, s) { return a + (Number(s) || 0); }, 0); }
+
+  /* ------------------------------ 시퀀스 ------------------------------ */
+  function buildSeq(c) {
+    var seq = [];
+    if (c.prep > 0) seq.push({ phase: 'prep', sec: c.prep, set: 0, round: 0 });
+    for (var s = 1; s <= c.sets; s++) {
+      for (var r = 1; r <= c.rounds; r++) {
+        seq.push({ phase: 'work', sec: c.work, set: s, round: r });
+        var lastRound = r === c.rounds, lastSet = s === c.sets;
+        if (!(lastRound && lastSet)) {
+          if (!lastRound) { if (c.rest > 0) seq.push({ phase: 'rest', sec: c.rest, set: s, round: r }); }
+          else if (c.setRest > 0) seq.push({ phase: 'setrest', sec: c.setRest, set: s, round: r });
+        }
+      }
+    }
+    return seq;
+  }
+  function seqTotal(seq) { return seq.reduce(function (a, st) { return a + st.sec; }, 0); }
+
+  /* ------------------------------ 저장 ------------------------------ */
+  function loadRecords() {
+    try {
+      var a = JSON.parse(localStorage.getItem(KEY_REC) || '[]');
+      if (!Array.isArray(a)) return [];
+      return a.filter(function (r) { return r && typeof r.date === 'string' && isFinite(r.sec); })
+        .map(function (r) { return { date: r.date, ts: Number(r.ts) || 0, preset: r.preset || 'tabata', name: r.name || '운동', sec: Math.max(0, Math.round(Number(r.sec))) }; })
+        .slice(0, 60);
+    } catch (e) { return []; }
+  }
+  function saveRecords() { try { localStorage.setItem(KEY_REC, JSON.stringify(S.records)); } catch (e) {} }
+  function loadCustom() {
+    var def = { work: 30, rest: 15, rounds: 5, sets: 1, setRest: 60, prep: 5 };
+    try {
+      var o = JSON.parse(localStorage.getItem(KEY_CUSTOM) || 'null');
+      if (!o) return def;
+      Object.keys(def).forEach(function (k) {
+        var v = Number(o[k]);
+        if (isFinite(v) && v >= RANGES[k][0] && v <= RANGES[k][1] && Math.floor(v) === v) def[k] = v;
+      });
+    } catch (e) {}
+    return def;
+  }
+  function saveCustom() { try { localStorage.setItem(KEY_CUSTOM, JSON.stringify(customCfg)); } catch (e) {} }
+  function loadSound() { try { return localStorage.getItem(KEY_SOUND) !== '0'; } catch (e) { return true; } }
+  function saveSound() { try { localStorage.setItem(KEY_SOUND, S.sound ? '1' : '0'); } catch (e) {} }
+
+  var customCfg = loadCustom();
+  var S = {
+    preset: 'tabata', cfg: null, seq: [], total: 0, step: 0, phase: 'idle', left: 0,
+    running: false, elapsed: 0, done: false, sound: loadSound(), records: loadRecords()
+  };
+  var timerId = null, toastTimer = null, actx = null;
+
+  function presetCfg(id) {
+    var p = PBY[id] || PBY.tabata;
+    if (id === 'custom') return copy(customCfg);
+    return { work: p.work, rest: p.rest, rounds: p.rounds, sets: p.sets, setRest: p.setRest, prep: p.prep };
+  }
+  function rebuild() {
+    S.seq = buildSeq(S.cfg);
+    S.total = seqTotal(S.seq);
+  }
+  function resetState() {
+    S.running = false;
+    stopTimer();
+    S.step = 0; S.elapsed = 0; S.done = false; S.phase = 'idle';
+    S.left = S.seq.length ? S.seq[0].sec : 0;
+  }
+  function setPreset(id) {
+    if (!PBY[id]) return;
+    S.preset = id;
+    S.cfg = presetCfg(id);
+    rebuild();
+    resetState();
+    $('cErr').hidden = true;
+    renderCustom();
+    paint();
+  }
+
+  /* ------------------------------ 소리 ------------------------------ */
+  function beep(freq, dur, vol) {
+    if (!S.sound) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!actx) actx = new AC();
+      if (actx.state === 'suspended') actx.resume();
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine';
+      o.frequency.value = freq;
+      var v = vol || 0.07, t = actx.currentTime;
+      g.gain.setValueAtTime(v, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function fanfare() {
+    beep(784, 0.14, 0.08);
+    setTimeout(function () { beep(988, 0.14, 0.08); }, 150);
+    setTimeout(function () { beep(1318, 0.26, 0.09); }, 300);
+  }
+
+  /* ------------------------------ 알림 ------------------------------ */
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+
+  /* ------------------------------ 통계 ------------------------------ */
+  function computeStats(list) {
+    var recs = Array.isArray(list) ? list : S.records;
+    var today = dateStr(new Date());
+    var todayRecs = recs.filter(function (r) { return r && r.date === today; });
+    var todaySec = sumSec(todayRecs.map(function (r) { return r.sec; }));
+    var week = [];
+    for (var k = 6; k >= 0; k--) {
+      var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - k);
+      var ds = dateStr(d);
+      var sec = sumSec(recs.filter(function (r) { return r && r.date === ds; }).map(function (r) { return r.sec; }));
+      week.push({ date: ds, label: '일월화수목금토'.charAt(d.getDay()), sec: sec, min: Math.floor(sec / 60 + 0.5) });
+    }
+    var have = {};
+    recs.forEach(function (r) { if (r && r.date) have[r.date] = true; });
+    var cur = new Date(); cur.setHours(12, 0, 0, 0);
+    if (!have[dateStr(cur)]) cur.setDate(cur.getDate() - 1);
+    var streak = 0, guard = 0;
+    while (have[dateStr(cur)] && guard < 4000) { streak++; cur.setDate(cur.getDate() - 1); guard++; }
+    return { today: todayRecs.length, todaySec: todaySec, todayMin: Math.floor(todaySec / 60 + 0.5), week: week, streak: streak };
+  }
+
+  /* ------------------------------ 타이머 ------------------------------ */
+  function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+  function startTimer() {
+    stopTimer();
+    timerId = setInterval(function () { if (S.running) tick(); }, 1000);
+  }
+  function enterStep(i, withBeep) {
+    if (i >= S.seq.length) { finish(); return; }
+    S.step = i;
+    S.phase = S.seq[i].phase;
+    S.left = S.seq[i].sec;
+    if (withBeep) beep(880, 0.14, 0.07);
+  }
+  function tick() {
+    if (!S.running) return;
+    if (S.left > 1) {
+      S.left--;
+      S.elapsed++;
+      if (S.left <= 3 && (S.phase === 'work' || S.phase === 'prep')) beep(660, 0.06, 0.05);
+    } else {
+      S.elapsed++;
+      enterStep(S.step + 1, true);
+    }
+    paint();
+  }
+  function advance(n) {
+    n = Number(n) || 0;
+    if (!S.running) return state();
+    var guard = 0;
+    while (n > 0 && S.running && guard < 100000) {
+      guard++;
+      var d = Math.min(n, S.left);
+      S.left -= d;
+      S.elapsed += d;
+      n -= d;
+      if (S.left <= 0) enterStep(S.step + 1, false);
+    }
+    paint();
+    return state();
+  }
+  function start() {
+    if (S.done) resetState();
+    if (!S.running) {
+      S.running = true;
+      if (S.phase === 'idle') enterStep(0, false);
+      startTimer();
+    }
+    paint();
+    return state();
+  }
+  function pause() {
+    S.running = false;
+    stopTimer();
+    paint();
+    return state();
+  }
+  function toggle() { return S.running ? pause() : start(); }
+  function skip() {
+    if (S.phase === 'idle' || S.done) return state();
+    enterStep(S.step + 1, true);
+    paint();
+    return state();
+  }
+  function reset() {
+    resetState();
+    paint();
+    return state();
+  }
+  function finish() {
+    S.running = false;
+    S.done = true;
+    stopTimer();
+    S.phase = 'done';
+    S.left = 0;
+    S.elapsed = S.total;
+    if (S.elapsed >= 10) {
+      var p = PBY[S.preset] || PBY.tabata;
+      S.records.unshift({ date: dateStr(new Date()), ts: Date.now(), preset: S.preset, name: p.name, sec: S.total });
+      if (S.records.length > 60) S.records.length = 60;
+      saveRecords();
+      toast('운동을 마쳤어요! 수고했어요 💪');
+    }
+    fanfare();
+    paint();
+  }
+
+  /* ------------------------------ 렌더 ------------------------------ */
+  function curStep() { return (S.phase === 'idle' || S.phase === 'done' || !S.seq.length) ? null : S.seq[S.step]; }
+  function curRound() { var st = curStep(); return st && st.phase !== 'setrest' ? st.round : 0; }
+  function curSet() {
+    if (S.phase === 'idle') return S.cfg.sets > 1 ? 1 : 0;
+    if (S.phase === 'done') return S.cfg.sets;
+    var st = curStep(); return st ? st.set : 0;
+  }
+  function moveFor(round) {
+    var p = PBY[S.preset] || PBY.tabata;
+    if (S.preset !== 'custom' && p.moves && p.moves[round - 1]) return p.moves[round - 1];
+    return '운동 ' + round;
+  }
+  function stepLabel(st) {
+    if (!st) return '';
+    if (st.phase === 'prep') return '준비 ' + fmt(st.sec);
+    if (st.phase === 'work') return moveFor(st.round) + ' ' + fmt(st.sec);
+    if (st.phase === 'rest') return '휴식 ' + fmt(st.sec);
+    if (st.phase === 'setrest') return '세트 휴식 ' + fmt(st.sec);
+    return '';
+  }
+  function renderCustom() {
+    var show = S.preset === 'custom';
+    $('customPanel').hidden = !show;
+    if (!show) return;
+    Object.keys(CFG_IDS).forEach(function (k) { $(CFG_IDS[k]).value = S.cfg[k]; });
+  }
+  function phaseBadgeText() {
+    return { idle: '시작 전', prep: '준비', work: '운동', rest: '휴식', setrest: '세트 휴식', done: '완료' }[S.phase] || '시작 전';
+  }
+  function phaseSubText() {
+    return { idle: '아래 시작 버튼을 눌러요', prep: '운동까지', work: '운동 중', rest: '휴식 중', setrest: '세트 사이 휴식', done: '끝! 수고했어요' }[S.phase] || '';
+  }
+  function paint() {
+    var p = PBY[S.preset] || PBY.tabata;
+    $('presetBadge').textContent = p.name;
+    $('presetDesc').textContent = p.desc + ' · 전체 ' + fmt(S.total);
+    $('totalMini').textContent = '총 ' + fmt(S.total);
+    Array.prototype.forEach.call(document.querySelectorAll('#presetTabs .tab'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-preset') === S.preset ? 'true' : 'false');
+    });
+
+    var stage = $('stage');
+    stage.setAttribute('data-phase', S.phase);
+    $('phaseBadge').textContent = phaseBadgeText();
+    $('phaseSub').textContent = phaseSubText();
+    $('clockTxt').textContent = fmt(S.phase === 'done' ? 0 : S.left);
+
+    var ringRatio = 1;
+    if (S.phase !== 'idle' && S.phase !== 'done') {
+      var st = curStep();
+      ringRatio = st && st.sec > 0 ? Math.max(0, Math.min(1, S.left / st.sec)) : 1;
+    }
+    $('ringBar').style.strokeDashoffset = String(RING_C * (1 - ringRatio));
+
+    var moveTxt, roundTxt;
+    if (S.phase === 'idle') {
+      moveTxt = S.seq.length && S.seq[0].phase !== 'prep' ? moveFor(1) : '준비';
+      roundTxt = '라운드 — / ' + S.cfg.rounds;
+    } else if (S.phase === 'done') {
+      moveTxt = '완료!';
+      roundTxt = '라운드 ' + S.cfg.rounds + ' / ' + S.cfg.rounds;
+    } else if (S.phase === 'prep') {
+      moveTxt = '준비';
+      roundTxt = '라운드 — / ' + S.cfg.rounds;
+    } else if (S.phase === 'work') {
+      moveTxt = moveFor(curRound());
+      roundTxt = '라운드 ' + curRound() + ' / ' + S.cfg.rounds;
+    } else if (S.phase === 'rest') {
+      moveTxt = '휴식';
+      roundTxt = '라운드 ' + curRound() + ' / ' + S.cfg.rounds;
+    } else {
+      moveTxt = '세트 휴식';
+      roundTxt = '라운드 ' + S.cfg.rounds + ' / ' + S.cfg.rounds + ' 끝';
+    }
+    $('moveName').textContent = moveTxt;
+    $('roundTxt').textContent = roundTxt;
+    if (S.cfg.sets > 1) {
+      $('setTxt').hidden = false;
+      $('setTxt').textContent = '세트 ' + Math.max(1, curSet()) + ' / ' + S.cfg.sets;
+    } else {
+      $('setTxt').hidden = true;
+    }
+
+    var dots = '';
+    var stNow = curStep();
+    for (var r = 1; r <= S.cfg.rounds; r++) {
+      var cls = 'dot';
+      if (S.phase === 'done' || S.phase === 'setrest') cls += ' done';
+      else if (stNow && stNow.round > 0) {
+        if (r < stNow.round) cls += ' done';
+        else if (r === stNow.round) cls += ' cur';
+      }
+      dots += '<span class="' + cls + '"></span>';
+    }
+    $('roundDots').innerHTML = dots;
+
+    var nextTxt;
+    if (S.phase === 'done') nextTxt = '수고했어요! 다시 시작을 누르면 처음부터 돌아가요.';
+    else {
+      var ni = S.phase === 'idle' ? 0 : S.step + 1;
+      nextTxt = ni >= S.seq.length ? '마지막 단계예요' : '다음: <b>' + esc(stepLabel(S.seq[ni])) + '</b>';
+    }
+    $('nextTxt').innerHTML = nextTxt;
+
+    var pct = S.total > 0 ? Math.max(0, Math.min(100, S.elapsed / S.total * 100)) : 0;
+    $('allBar').style.width = pct.toFixed(1) + '%';
+    $('allTxt').textContent = '전체 ' + fmt(S.total) + ' · 경과 ' + fmt(S.elapsed);
+    $('allLeft').textContent = '남은 ' + fmt(Math.max(0, S.total - S.elapsed));
+
+    $('startBtn').textContent = S.running ? '⏸ 일시정지' : (S.phase === 'idle' ? '▶ 시작' : (S.done ? '↻ 다시 시작' : '▶ 계속'));
+    $('skipBtn').disabled = S.phase === 'idle' || S.done;
+    $('resetBtn').disabled = S.phase === 'idle' && S.elapsed === 0;
+    $('soundBtn').textContent = S.sound ? '🔊 소리 켜짐' : '🔇 소리 꺼짐';
+    $('soundBtn').setAttribute('aria-pressed', S.sound ? 'true' : 'false');
+
+    renderStats();
+    renderRecords();
+  }
+
+  function renderStats() {
+    var st = computeStats();
+    $('statToday').textContent = st.today + '회';
+    $('statMin').textContent = st.todayMin + '분';
+    $('statStreak').textContent = st.streak + '일';
+    var today = dateStr(new Date());
+    var maxSec = 0;
+    st.week.forEach(function (d) { if (d.sec > maxSec) maxSec = d.sec; });
+    $('weekBars').innerHTML = st.week.map(function (d) {
+      var h = maxSec > 0 && d.sec > 0 ? Math.max(6, Math.round(d.sec / maxSec * 100)) : 0;
+      return '<div class="wb' + (d.sec > 0 ? ' has' : '') + (d.date === today ? ' today' : '') + '" title="' + d.date + ' · ' + d.min + '분">' +
+        '<span class="val">' + (d.sec > 0 ? d.min + '분' : '') + '</span>' +
+        '<div class="barwrap"><div class="bar" style="height:' + h + '%"></div></div>' +
+        '<span class="day">' + d.label + '</span></div>';
+    }).join('');
+    var weekSec = sumSec(st.week.map(function (d) { return d.sec; }));
+    $('weekTotal').textContent = '이번 주 ' + Math.floor(weekSec / 60 + 0.5) + '분';
+  }
+
+  function renderRecords() {
+    var recs = S.records;
+    $('recN').textContent = String(recs.length);
+    $('recEmpty').hidden = recs.length > 0;
+    $('recList').hidden = recs.length === 0;
+    $('recClear').disabled = recs.length === 0;
+    var short = function (ds) { return ds && ds.length >= 10 ? ds.slice(5, 7) + '.' + ds.slice(8, 10) : ds; };
+    $('recList').innerHTML = recs.slice(0, 8).map(function (r) {
+      return '<div class="rec-row"><span class="rd">' + esc(short(r.date)) + '</span><span class="rn">' + esc(r.name) + '</span><span class="rt">' + fmt(r.sec) + '</span></div>';
+    }).join('');
+  }
+
+  function setCfg(key, value) {
+    if (!RANGES[key]) return { ok: false, error: '알 수 없는 설정이에요.' };
+    if (S.preset !== 'custom') return { ok: false, error: '사용자 정의에서만 바꿀 수 있어요.' };
+    var s = String(value == null ? '' : value).trim();
+    if (s === '') return { ok: false, error: LABELS[key] + ' 값을 입력해 주세요.' };
+    var v = Number(s);
+    if (!isFinite(v) || Math.floor(v) !== v) return { ok: false, error: LABELS[key] + '은(는) 정수로 입력해 주세요.' };
+    var rg = RANGES[key];
+    if (v < rg[0] || v > rg[1]) return { ok: false, error: LABELS[key] + '은(는) ' + rg[0] + '~' + rg[1] + ' 사이로 정해 주세요.' };
+    customCfg[key] = v;
+    saveCustom();
+    S.cfg = copy(customCfg);
+    rebuild();
+    resetState();
+    renderCustom();
+    paint();
+    return { ok: true };
+  }
+
+  function setSound(on) {
+    S.sound = !!on;
+    saveSound();
+    paint();
+    return S.sound;
+  }
+
+  function state() {
+    return {
+      preset: S.preset, phase: S.phase, step: S.step, left: S.left, elapsed: S.elapsed,
+      total: S.total, running: S.running, done: S.done, sound: S.sound,
+      round: curRound(), set: curSet(), move: $('moveName').textContent, clock: $('clockTxt').textContent
+    };
+  }
+
+  /* ------------------------------ 이벤트 ------------------------------ */
+  $('presetTabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.tab');
+    if (!b) return;
+    var id = b.getAttribute('data-preset');
+    if (id === S.preset) return;
+    setPreset(id);
+    toast((PBY[id] ? PBY[id].name : '') + ' 프리셋 — 전체 ' + fmt(S.total));
+  });
+  $('customPanel').addEventListener('change', function (e) {
+    var inp = e.target.closest('input');
+    if (!inp) return;
+    var key = null;
+    Object.keys(CFG_IDS).forEach(function (k) { if (CFG_IDS[k] === inp.id) key = k; });
+    if (!key) return;
+    var r = setCfg(key, inp.value);
+    if (!r.ok) {
+      $('cErr').textContent = r.error || '값을 바꾸지 못했어요.';
+      $('cErr').hidden = false;
+      inp.value = customCfg[key];
+      return;
+    }
+    $('cErr').hidden = true;
+  });
+  $('startBtn').addEventListener('click', function () { toggle(); });
+  $('skipBtn').addEventListener('click', function () { skip(); });
+  $('resetBtn').addEventListener('click', function () { reset(); toast('처음 상태로 되돌렸어요'); });
+  $('soundBtn').addEventListener('click', function () {
+    setSound(!S.sound);
+    toast(S.sound ? '알림음을 켰어요' : '알림음을 껐어요');
+    if (S.sound) beep(880, 0.12, 0.06);
+  });
+  $('recClear').addEventListener('click', function () {
+    var btn = this;
+    if (btn.getAttribute('data-armed') !== '1') {
+      btn.setAttribute('data-armed', '1');
+      btn.textContent = '한 번 더 누르면 지워요';
+      setTimeout(function () { btn.removeAttribute('data-armed'); btn.textContent = '기록 지우기'; }, 2600);
+      return;
+    }
+    btn.removeAttribute('data-armed');
+    btn.textContent = '기록 지우기';
+    S.records = [];
+    saveRecords();
+    paint();
+    toast('운동 기록을 지웠어요');
+  });
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); toggle(); }
+    else if (e.key === 's' || e.key === 'S') { e.preventDefault(); skip(); }
+    else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); reset(); }
+  });
+
+  /* ------------------------------ 시작 ------------------------------ */
+  S.cfg = presetCfg('tabata');
+  rebuild();
+  resetState();
+  renderCustom();
+  paint();
+
+  /* 테스트용 API */
+  window.IT = {
+    presets: function () {
+      return PRESETS.map(function (p) {
+        var cfg = presetCfg(p.id), seq = buildSeq(cfg);
+        return { id: p.id, name: p.name, work: cfg.work, rest: cfg.rest, rounds: cfg.rounds,
+          sets: cfg.sets, setRest: cfg.setRest, prep: cfg.prep, total: seqTotal(seq),
+          steps: seq.length, moves: p.moves ? p.moves.slice() : null };
+      });
+    },
+    buildSeq: buildSeq,
+    cfg: function () { return copy(S.cfg); },
+    state: state,
+    start: start, pause: pause, toggle: toggle, skip: skip, reset: reset, advance: advance,
+    setPreset: setPreset, setCfg: setCfg, setSound: setSound,
+    records: function () { return JSON.parse(JSON.stringify(S.records)); },
+    stats: function (list) { return JSON.parse(JSON.stringify(computeStats(list))); },
+    clearRecords: function () { S.records = []; saveRecords(); paint(); },
+    fmt: fmt
+  };
+})();
+</script>
+</body>
+</html>

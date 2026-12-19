@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0f14">
+<title>2026-12-19 웹앱 3종 — 여행 경비 정산기 · 파이프 잇기 · 인터벌 운동 타이머</title>
+<meta name="description" content="여러 통화 여행 경비를 원화로 합쳐 N빵 정산하는 계산기, 파이프를 돌려 물길을 잇는 퍼즐, 타바타·HIIT·맨몸 근력 인터벌 운동 타이머 — 설치 없이 바로 쓰는 웹앱 3종.">
+<style>
+  :root{--bg:#0a0f14;--line:rgba(255,255,255,.10);--txt:#eef4fa;--dim:#9db0c2;
+    --b:#38bdf8;--v:#22d3ee;--g:#fb923c}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1000px 500px at 8% -10%,rgba(56,189,248,.16),transparent 60%),
+      radial-gradient(900px 480px at 100% 0%,rgba(34,211,238,.15),transparent 58%),
+      radial-gradient(800px 460px at 50% 110%,rgba(251,146,60,.12),transparent 60%),
+      linear-gradient(180deg,#0a0f14,#070b0f);
+    -webkit-font-smoothing:antialiased;line-height:1.6}
+  .wrap{max-width:1000px;margin:0 auto;padding:34px 18px 66px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .pf{text-decoration:none;font-size:12.5px;font-weight:800;color:#e4e9ff;
+    background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(251,146,60,.16));
+    border:1px solid rgba(56,189,248,.38);border-radius:999px;padding:6px 13px}
+  h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:14px;margin:0 0 26px;word-break:keep-all}
+  .cards{display:grid;gap:14px}
+  @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
+  a.card{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,#16202a,#101820);
+    border:1px solid var(--line);border-radius:18px;padding:19px;
+    transition:transform .15s,border-color .15s,box-shadow .2s}
+  a.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.22);box-shadow:0 20px 40px -26px #000}
+  .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+  .card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.3px}
+  .tagline{color:var(--dim);font-size:13px;margin:0 0 12px;min-height:2.6em;word-break:keep-all}
+  .feat{list-style:none;padding:0;margin:0 0 14px;font-size:12.5px;color:#cfdae6;display:grid;gap:5px;word-break:keep-all}
+  .feat li:before{content:"✓";color:var(--b);margin-right:6px;font-weight:700}
+  .card.v .feat li:before{color:var(--v)}
+  .card.g .feat li:before{color:var(--g)}
+  .go{font-size:13px;font-weight:800;color:#bfe9ff}
+  .card.v .go{color:#b8f2fb}
+  .card.g .go{color:#ffd0ab}
+  .note{margin-top:24px;font-size:12.5px;color:#7d8b98;text-align:center;line-height:1.8;word-break:keep-all}
+  .note code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <a class="pf" href="../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <h1>오늘 만든 웹앱 3종</h1>
+  <p class="sub">2026-12-19 · 설치·로그인 없이 브라우저에서 바로 동작합니다. 모든 기록은 내 기기에 저장됩니다.</p>
+  <div class="cards">
+    <a class="card b" href="./travel-budget/index.html">
+      <div class="ico" style="background:rgba(56,189,248,.16)">🧳</div>
+      <h2>여행 경비 정산기</h2>
+      <p class="tagline">여러 통화 지출을 원화로 합치고 인원별로 나눠 정산</p>
+      <ul class="feat">
+        <li>달러·엔·유로 등 8개 통화 환율로 원화 환산</li>
+        <li>인원별 냈음·쓸 몫과 최소 송금 안내</li>
+        <li>분류별 비중, 지출 내역, 요약 복사·자동 저장</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card v" href="./pipe-connect/index.html">
+      <div class="ico" style="background:rgba(34,211,238,.18)">🚰</div>
+      <h2>파이프 잇기</h2>
+      <p class="tagline">칸을 돌려 수원지에서 출구까지 물길을 연결하는 퍼즐</p>
+      <ul class="feat">
+        <li>5×5 · 6×6 · 7×7 세 가지 판 크기</li>
+        <li>물길이 흐르는 실시간 표시·힌트·되돌리기</li>
+        <li>최고 기록, 마우스·터치·키보드 모두 지원</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card g" href="./interval-timer/index.html">
+      <div class="ico" style="background:rgba(251,146,60,.16)">🏋️</div>
+      <h2>인터벌 운동 타이머</h2>
+      <p class="tagline">타바타·HIIT·맨몸 근력 운동과 휴식을 알려 주는 타이머</p>
+      <ul class="feat">
+        <li>타바타 20/10 · HIIT 40/20 · 맨몸 근력 45/15 × 3세트</li>
+        <li>운동·휴식·라운드·세트 직접 설정과 알림음</li>
+        <li>오늘 운동 기록·최근 7일 막대·연속 일수 저장</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+  </div>
+  <p class="note">3종 모두 순수 HTML·CSS·JS 한 파일로 만들었습니다. 외부 라이브러리·폰트·CDN 요청 <code>0</code>개.<br>
+  기록은 브라우저 <code>localStorage</code>에만 남고 서버로 전송되지 않습니다.</p>
+</div>
+</body>
+</html>

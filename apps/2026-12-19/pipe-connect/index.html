@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0d14">
+<title>파이프 잇기 — 칸을 돌려 물길을 연결하는 두뇌 퍼즐</title>
+<meta name="description" content="칸을 누르면 파이프가 90도씩 돌아갑니다. 수원지에서 출구까지 물길을 이으면 완성! 5×5·6×6·7×7 세 가지 판, 되돌리기·힌트·최고 기록, 키보드 조작 지원.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#0b0d14;--panel:#151a26;--line:rgba(255,255,255,.10);
+    --txt:#eef2fa;--dim:#a5b1c4;--dim2:#7d8a9e;
+    --cyan:#22d3ee;--sky:#38bdf8;--gold:#fbbf24;--mint:#34d399;--rose:#fb7185;--violet:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(34,211,238,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(56,189,248,.12),transparent 58%),
+      linear-gradient(180deg,#0b0d14,#07090f);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#eaf1ff;font-size:12.5px;font-weight:800;border:1px solid rgba(34,211,238,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(34,211,238,.20),rgba(56,189,248,.12))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#06232a;background:rgba(34,211,238,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:860px;word-break:keep-all}
+  .sub b{color:#b8f2fb}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:900px){.layout{grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(21,26,38,.98),rgba(13,17,25,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--cyan);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .seg{display:flex;gap:4px;padding:4px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10);margin-bottom:12px}
+  .seg-btn{flex:1 1 0;min-width:0;border:0;border-radius:10px;background:transparent;color:var(--dim);
+    font:inherit;font-size:12.5px;font-weight:800;padding:8px 4px;cursor:pointer;letter-spacing:-.2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .15s,color .15s}
+  .seg-btn:hover{color:var(--txt)}
+  .seg-btn[aria-pressed="true"]{background:linear-gradient(120deg,rgba(34,211,238,.95),rgba(56,189,248,.95));color:#06232a}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .stat{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:8px 6px;text-align:center;min-width:0}
+  .stat .k{font-size:10px;font-weight:800;color:var(--dim2);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat .v{font-size:15px;font-weight:900;letter-spacing:-.3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .stat.tm .v{color:#bfe9ff}
+  .stat.mv .v{color:#d8ccff}
+  .stat.ht .v{color:#ffe08a}
+  .stat.wt .v{color:#9ef2c8}
+
+  .boardwrap{display:flex;justify-content:center;padding:4px 0 2px}
+  .board{display:grid;gap:4px;width:100%;max-width:470px;min-width:0}
+  .cell{position:relative;aspect-ratio:1/1;min-width:0;padding:0;border-radius:12px;cursor:pointer;overflow:hidden;
+    border:1px solid rgba(255,255,255,.09);background:linear-gradient(160deg,#1b2232,#121722);
+    transition:background .2s,border-color .2s,box-shadow .2s}
+  .cell:hover{border-color:rgba(255,255,255,.24)}
+  .cell:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+  .cell svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .pipe{transform-origin:50% 50%;transition:transform .18s ease}
+  .pipe line{stroke:#465873;stroke-width:15;stroke-linecap:round;transition:stroke .2s}
+  .pipe circle{fill:#465873;transition:fill .2s}
+  .cell.wet{background:linear-gradient(160deg,#112a3c,#0c1b28);border-color:rgba(56,189,248,.42)}
+  .cell.wet .pipe line{stroke:var(--sky)}
+  .cell.wet .pipe circle{fill:var(--sky)}
+  .cell.done{box-shadow:0 0 0 2px var(--mint),0 0 26px rgba(52,211,153,.45);border-color:transparent}
+  .cell.done .pipe line{stroke:var(--mint)}
+  .cell.done .pipe circle{fill:var(--mint)}
+  .cell.hint{animation:hintPulse .8s ease-in-out infinite;border-color:rgba(251,191,36,.9)}
+  @keyframes hintPulse{0%,100%{box-shadow:0 0 0 2px rgba(251,191,36,.95)}50%{box-shadow:0 0 0 5px rgba(251,191,36,.28)}}
+  .cell.cursor{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+  .cell.done.cursor{box-shadow:0 0 0 2px var(--mint),inset 0 0 0 2px rgba(255,255,255,.55)}
+  .badge{position:absolute;font-size:clamp(9px,2.5vw,13px);line-height:1;pointer-events:none;z-index:2;
+    filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+  .badge.src{left:3px;top:3px}
+  .badge.out{right:3px;top:3px}
+
+  .result{margin-top:12px;border-radius:16px;padding:13px 14px;border:1px solid rgba(52,211,153,.42);
+    background:radial-gradient(420px 180px at 10% -30%,rgba(52,211,153,.28),transparent 70%),linear-gradient(180deg,#12241d,#101820)}
+  .result .rt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .result h3{margin:0;font-size:16px;font-weight:950;letter-spacing:-.4px;color:#c8fbe3}
+  .result .rline{margin-top:5px;font-size:12.5px;font-weight:700;color:#a9c9ba;font-variant-numeric:tabular-nums;word-break:keep-all}
+  .rbadge{display:inline-block;font-size:10.5px;font-weight:900;color:#231a02;background:linear-gradient(120deg,#fbbf24,#fde68a);border-radius:999px;padding:3px 9px;letter-spacing:.02em}
+  .hintline{margin-top:10px;font-size:12px;font-weight:700;color:var(--dim);line-height:1.7;word-break:keep-all;min-height:2.4em}
+  .hintline b{color:#bfe9ff}
+
+  .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+  @media(min-width:520px){.btns{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:11px 8px;font-size:13px;
+    font-weight:900;font-family:inherit;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:var(--txt);cursor:pointer;
+    letter-spacing:-.2px;white-space:nowrap;transition:transform .12s,border-color .15s,background .15s}
+  .btn:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.09)}
+  .btn:active{transform:scale(.985)}
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn.primary{background:linear-gradient(120deg,#22d3ee,#38bdf8);border-color:transparent;color:#06232a}
+  .btn.sm{padding:8px 11px;font-size:12px;border-radius:10px;width:100%}
+
+  .rules{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:12.5px;color:#cfdae6;word-break:keep-all;line-height:1.65}
+  .rules li{display:flex;gap:8px;align-items:flex-start}
+  .rules .ri{flex:0 0 auto;width:22px;height:22px;border-radius:8px;display:grid;place-items:center;font-size:12px;background:rgba(34,211,238,.14)}
+  .keys{display:flex;flex-wrap:wrap;gap:5px 8px;margin-top:10px;font-size:11.5px;color:var(--dim2);font-weight:700}
+  .keys kbd{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-bottom-width:2px;border-radius:6px;padding:1px 6px;font:inherit;font-size:11px;color:#dbe4f0}
+
+  .recs{display:grid;gap:7px}
+  .rec{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:9px 11px;min-width:0}
+  .rec .rl{flex:0 0 auto;font-size:12.5px;font-weight:900;color:#dbe9f5;min-width:46px}
+  .rec .rv{flex:1 1 auto;text-align:right;font-size:12.5px;font-weight:800;color:#bfe9ff;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rec .rv.none{color:var(--dim2);font-weight:700}
+  .foot{margin-top:12px;font-size:11.5px;color:var(--dim2);line-height:1.8;word-break:keep-all}
+  .foot code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11px}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:#0c2a31;color:#e6fbff;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:10px 18px;
+    font-size:13px;font-weight:800;box-shadow:0 18px 40px -18px #000;transition:opacity .2s,transform .2s;z-index:50;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">게임 · 두뇌</span>
+  <h1>파이프 잇기</h1>
+  <p class="sub">칸을 누르면 <b>파이프가 90°씩 돌아가요</b>. 💧 수원지에서 출발한 물이 🏁 출구까지 <b>끊기지 않고 흐르도록</b> 모든 파이프를 맞춰 보세요. 판은 항상 풀 수 있게 만들어집니다.</p>
+
+  <div class="layout">
+    <div>
+      <section class="panel" id="playPanel">
+        <div class="panel-h"><h2>퍼즐 <b id="sizeTag">5×5</b></h2><span class="mini">칸을 누르면 시계 방향 회전</span></div>
+        <div class="seg" role="group" aria-label="판 크기">
+          <button type="button" class="seg-btn" data-size="5" aria-pressed="true">5×5</button>
+          <button type="button" class="seg-btn" data-size="6" aria-pressed="false">6×6</button>
+          <button type="button" class="seg-btn" data-size="7" aria-pressed="false">7×7</button>
+        </div>
+        <div class="stats">
+          <div class="stat tm"><div class="k">시간</div><div class="v" id="sTime">0:00</div></div>
+          <div class="stat mv"><div class="k">이동</div><div class="v" id="sMoves">0</div></div>
+          <div class="stat ht"><div class="k">힌트</div><div class="v" id="sHints">0</div></div>
+          <div class="stat wt"><div class="k">물길</div><div class="v" id="sWet">0칸</div></div>
+        </div>
+        <div class="boardwrap">
+          <div class="board" id="board" role="group" aria-label="파이프 잇기 판"></div>
+        </div>
+        <div class="result" id="result" hidden>
+          <div class="rt"><h3 id="rTitle">물길을 연결했어요!</h3><span class="rbadge" id="rBadge" hidden>신기록</span></div>
+          <div class="rline" id="rLine"></div>
+        </div>
+        <div class="hintline" id="hintLine">수원지 💧에서 출구 🏁까지 파이프를 이어 보세요. 칸을 누르면 시계 방향으로 돌아가요.</div>
+        <div class="btns">
+          <button type="button" class="btn" id="undoBtn" disabled>↶ 되돌리기</button>
+          <button type="button" class="btn" id="hintBtn">💡 힌트</button>
+          <button type="button" class="btn" id="resetBtn">↺ 처음부터</button>
+          <button type="button" class="btn primary" id="newBtn">새 퍼즐</button>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel" id="howPanel">
+        <div class="panel-h"><h2>이렇게 해요</h2><span class="mini">규칙 3줄</span></div>
+        <ul class="rules">
+          <li><span class="ri">💧</span><span><b>수원지</b> 칸에서 물이 왼쪽으로 들어와요. 출구 칸에서는 오른쪽으로 빠져나가요.</span></li>
+          <li><span class="ri">🔁</span><span>칸을 누르면 파이프가 <b>시계 방향으로 90°</b>씩 돌아가요.</span></li>
+          <li><span class="ri">🏁</span><span>서로 <b>맞닿은 파이프</b>로만 물이 흘러요. 물이 출구까지 닿으면 완성!</span></li>
+        </ul>
+        <div class="keys">
+          <span><kbd>방향키</kbd> 칸 이동</span><span><kbd>Enter</kbd> 회전</span>
+          <span><kbd>U</kbd> 되돌리기</span><span><kbd>H</kbd> 힌트</span>
+          <span><kbd>N</kbd> 새 퍼즐</span><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 크기</span>
+        </div>
+      </section>
+
+      <section class="panel" id="recPanel">
+        <div class="panel-h"><h2>최고 기록</h2><span class="mini">판 크기별</span></div>
+        <div class="recs" id="recs">
+          <div class="rec" data-rec="5"><span class="rl">5×5</span><span class="rv none">기록 없음</span></div>
+          <div class="rec" data-rec="6"><span class="rl">6×6</span><span class="rv none">기록 없음</span></div>
+          <div class="rec" data-rec="7"><span class="rl">7×7</span><span class="rv none">기록 없음</span></div>
+        </div>
+        <div style="margin-top:10px"><button type="button" class="btn sm" id="recClear">기록 지우기</button></div>
+      </section>
+
+      <p class="foot">모든 판은 무작위 깊이 우선 탐색으로 만든 <b>신장 트리</b>에서 출발해 항상 풀 수 있고, 시작 배치는 매번 섞여요. 기록은 이 브라우저의 <code>localStorage</code>에만 저장됩니다.</p>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY_STATE = 'pc:state:v1';
+  var KEY_BEST = 'pc:best:v1';
+  /* 방향 비트: N=1(1<<0), E=2(1<<1), S=4(1<<2), W=8(1<<3) — 시계 방향 회전은 d → (d+1)%4 */
+  var DR = [-1, 0, 1, 0], DC = [0, 1, 0, -1], OPP = [4, 8, 1, 2];
+  var SIZES = [5, 6, 7];
+
+  function rotMask(mask, k) {
+    k = ((k % 4) + 4) % 4;
+    var out = 0;
+    for (var d = 0; d < 4; d++) if (mask & (1 << d)) out |= 1 << ((d + k) % 4);
+    return out;
+  }
+  function mulberry32(a) {
+    a = a >>> 0;
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* ------------------------------ 생성 ------------------------------ */
+  function makePuzzle(n, seed) {
+    seed = (seed === undefined || seed === null) ? ((Date.now() & 0x7fffffff) ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0 : (Number(seed) >>> 0);
+    var rnd = mulberry32(seed);
+    var total = n * n, i;
+    var adj = [];
+    for (i = 0; i < total; i++) adj.push(0);
+    var visited = [];
+    for (i = 0; i < total; i++) visited.push(false);
+    var src = Math.floor(n / 2) * n;
+    var out = Math.floor(n / 2) * n + (n - 1);
+    var stack = [src];
+    visited[src] = true;
+    while (stack.length) {
+      var cur = stack[stack.length - 1];
+      var r = Math.floor(cur / n), c = cur % n;
+      var opts = [];
+      for (var d = 0; d < 4; d++) {
+        var rr = r + DR[d], cc = c + DC[d];
+        if (rr >= 0 && rr < n && cc >= 0 && cc < n && !visited[rr * n + cc]) opts.push(d);
+      }
+      if (!opts.length) { stack.pop(); continue; }
+      var k = opts[Math.floor(rnd() * opts.length)];
+      var nx = (r + DR[k]) * n + (c + DC[k]);
+      adj[cur] |= (1 << k);
+      adj[nx] |= OPP[k];
+      visited[nx] = true;
+      stack.push(nx);
+    }
+    var piece = adj.slice();
+    piece[src] |= 8;   /* 수원지: 왼쪽 입구 */
+    piece[out] |= 2;   /* 출구: 오른쪽 출구 */
+    /* 수원지 → 출구 유일 경로 (트리 BFS) */
+    var prev = [], seen = [];
+    for (i = 0; i < total; i++) { prev.push(-1); seen.push(false); }
+    var q = [src];
+    seen[src] = true;
+    while (q.length) {
+      var u = q.shift();
+      if (u === out) break;
+      for (var d2 = 0; d2 < 4; d2++) {
+        if (!(adj[u] & (1 << d2))) continue;
+        var rr2 = Math.floor(u / n) + DR[d2], cc2 = (u % n) + DC[d2];
+        var v = rr2 * n + cc2;
+        if (!seen[v]) { seen[v] = true; prev[v] = u; q.push(v); }
+      }
+    }
+    var path = [], p = out;
+    while (p !== -1) { path.push(p); if (p === src) break; p = prev[p]; }
+    path.reverse();
+    /* 섞기: 수원지·출구 칸은 입구 방향으로 맞춰 두고, 나머지는 1~3칸 돌린 상태에서 시작 */
+    var start = [];
+    for (i = 0; i < total; i++) start.push(1 + Math.floor(rnd() * 3));
+    start[src] = 0;
+    start[out] = 0;
+    var guard = 0;
+    while (flowOf(n, piece, start, src, out).win && guard < 24) {
+      var gi = Math.floor(rnd() * (total - 2));
+      if (gi >= src) gi++;
+      if (gi >= out) gi++;
+      start[gi] = (start[gi] + 1) % 4;
+      guard++;
+    }
+    return { n: n, seed: seed >>> 0, piece: piece, start: start, path: path, source: src, outlet: out };
+  }
+
+  function flowOf(n, piece, rot, source, outlet) {
+    var total = n * n, i;
+    var eff = [];
+    for (i = 0; i < total; i++) eff.push(rotMask(piece[i], rot[i]));
+    var wet = [];
+    for (i = 0; i < total; i++) wet.push(false);
+    var res = { wet: wet, eff: eff, enter: !!(eff[source] & 8), win: false, count: 0 };
+    if (!res.enter) return res;
+    var q = [source];
+    wet[source] = true;
+    while (q.length) {
+      var cur = q.shift();
+      var r = Math.floor(cur / n), c = cur % n;
+      for (var d = 0; d < 4; d++) {
+        if (!(eff[cur] & (1 << d))) continue;
+        var rr = r + DR[d], cc = c + DC[d];
+        if (rr < 0 || rr >= n || cc < 0 || cc >= n) continue;
+        var nb = rr * n + cc;
+        if (wet[nb]) continue;
+        if (eff[nb] & OPP[d]) { wet[nb] = true; q.push(nb); }
+      }
+    }
+    var count = 0;
+    for (i = 0; i < total; i++) if (wet[i]) count++;
+    res.count = count;
+    res.win = !!wet[outlet] && !!(eff[outlet] & 2);
+    return res;
+  }
+
+  /* ------------------------------ 상태 ------------------------------ */
+  var S = null;
+  var cells = [];
+  var startAt = 0, timerId = null, hintTimer = null, toastTimer = null;
+  var best = loadBest();
+
+  function loadBest() {
+    try {
+      var o = JSON.parse(localStorage.getItem(KEY_BEST) || '{}');
+      var out = {};
+      SIZES.forEach(function (n) {
+        var b = o && o[n];
+        if (b && typeof b.moves === 'number' && typeof b.time === 'number') out[n] = { moves: b.moves, time: b.time };
+      });
+      return out;
+    } catch (e) { return {}; }
+  }
+  function saveBest() { try { localStorage.setItem(KEY_BEST, JSON.stringify(best)); } catch (e) {} }
+  function save() {
+    if (!S) return;
+    try {
+      localStorage.setItem(KEY_STATE, JSON.stringify({
+        n: S.n, seed: S.seed, piece: S.piece, start: S.start, rot: S.rot, path: S.path,
+        source: S.source, outlet: S.outlet, moves: S.moves, undo: S.undo, hints: S.hints,
+        cursor: S.cursor, solved: S.solved, started: S.started, time: S.time
+      }));
+    } catch (e) {}
+  }
+  function loadState() {
+    try {
+      var o = JSON.parse(localStorage.getItem(KEY_STATE) || 'null');
+      if (!o || SIZES.indexOf(o.n) === -1) return null;
+      if (!Array.isArray(o.piece) || o.piece.length !== o.n * o.n) return null;
+      if (!Array.isArray(o.rot) || o.rot.length !== o.n * o.n) return null;
+      if (!Array.isArray(o.start) || o.start.length !== o.n * o.n) return null;
+      if (typeof o.source !== 'number' || typeof o.outlet !== 'number') return null;
+      return {
+        n: o.n, seed: Number(o.seed) >>> 0, piece: o.piece.slice(), start: o.start.slice(), rot: o.rot.slice(),
+        path: Array.isArray(o.path) ? o.path.slice() : [], source: o.source, outlet: o.outlet,
+        moves: Number(o.moves) || 0, undo: Array.isArray(o.undo) ? o.undo.slice() : [],
+        hints: Number(o.hints) || 0, hint: -1, cursor: Number(o.cursor) || o.source,
+        solved: !!o.solved, started: !!o.started, time: Number(o.time) || 0, newRecord: false
+      };
+    } catch (e) { return null; }
+  }
+
+  /* ------------------------------ 알림 ------------------------------ */
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+
+  /* ------------------------------ 타이머 ------------------------------ */
+  function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+  function startTimer() {
+    stopTimer();
+    timerId = setInterval(function () {
+      if (!S || !S.started || S.solved) return;
+      var t = Math.floor((Date.now() - startAt) / 1000);
+      if (t !== S.time) { S.time = t; $('sTime').textContent = fmtTime(S.time); }
+    }, 500);
+  }
+  function elapsedNow() {
+    if (!S || !S.started) return S ? S.time : 0;
+    return Math.max(S.time, Math.floor((Date.now() - startAt) / 1000));
+  }
+
+  /* ------------------------------ 렌더 ------------------------------ */
+  function buildBoard() {
+    var board = $('board');
+    board.innerHTML = '';
+    cells = [];
+    var n = S.n, total = n * n;
+    board.style.gridTemplateColumns = 'repeat(' + n + ', minmax(0, 1fr))';
+    board.setAttribute('aria-label', '파이프 잇기 ' + n + '×' + n + ' 판');
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < total; i++) {
+      var cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'cell';
+      cell.setAttribute('data-i', i);
+      if (i === S.source) cell.classList.add('source');
+      if (i === S.outlet) cell.classList.add('outlet');
+      var mask = S.piece[i];
+      var lines = '';
+      for (var d = 0; d < 4; d++) {
+        if (!(mask & (1 << d))) continue;
+        var x2 = [50, 100, 50, 0][d], y2 = [0, 50, 100, 50][d];
+        lines += '<line x1="50" y1="50" x2="' + x2 + '" y2="' + y2 + '"></line>';
+      }
+      var svg = '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
+        '<g class="pipe">' + lines + '<circle cx="50" cy="50" r="9"></circle></g></svg>';
+      if (i === S.source) svg += '<span class="badge src" aria-hidden="true">💧</span>';
+      if (i === S.outlet) svg += '<span class="badge out" aria-hidden="true">🏁</span>';
+      cell.innerHTML = svg;
+      frag.appendChild(cell);
+      cells.push(cell);
+    }
+    board.appendChild(frag);
+  }
+
+  function paint() {
+    if (!S) return;
+    var n = S.n, total = n * n;
+    var f = flowOf(n, S.piece, S.rot, S.source, S.outlet);
+    for (var i = 0; i < total; i++) {
+      var cell = cells[i];
+      if (!cell) continue;
+      var g = cell.querySelector('.pipe');
+      if (g) g.style.transform = 'rotate(' + (S.rot[i] * 90) + 'deg)';
+      cell.classList.toggle('wet', !!f.wet[i]);
+      cell.classList.toggle('done', f.win && i === S.outlet);
+      cell.classList.toggle('cursor', S.cursor === i);
+      cell.classList.toggle('hint', S.hint === i);
+      cell.setAttribute('data-rot', String(S.rot[i]));
+      var r = Math.floor(i / n) + 1, c = (i % n) + 1;
+      cell.setAttribute('aria-label', r + '행 ' + c + '열' + (i === S.source ? ' 수원지' : '') +
+        (i === S.outlet ? ' 출구' : '') + (f.wet[i] ? ' · 물 흐름' : ''));
+    }
+    $('sizeTag').textContent = n + '×' + n;
+    $('sTime').textContent = fmtTime(S.solved ? S.time : (S.started ? elapsedNow() : S.time));
+    $('sMoves').textContent = String(S.moves);
+    $('sHints').textContent = String(S.hints);
+    $('sWet').textContent = f.count + '칸';
+    $('undoBtn').disabled = S.solved || S.undo.length === 0;
+    $('hintBtn').disabled = S.solved;
+    $('resetBtn').disabled = S.solved;
+    Array.prototype.forEach.call(document.querySelectorAll('.seg-btn[data-size]'), function (b) {
+      b.setAttribute('aria-pressed', Number(b.getAttribute('data-size')) === n ? 'true' : 'false');
+    });
+    var res = $('result');
+    res.hidden = !S.solved;
+    if (S.solved) {
+      $('rTitle').textContent = '물길을 연결했어요!';
+      $('rLine').textContent = '이동 ' + S.moves + '번 · 시간 ' + fmtTime(S.time) + ' · 힌트 ' + S.hints + '번 · ' + n + '×' + n;
+      $('rBadge').hidden = !S.newRecord;
+    }
+    renderRecords();
+  }
+
+  function renderRecords() {
+    Array.prototype.forEach.call(document.querySelectorAll('#recs .rec'), function (row) {
+      var n = Number(row.getAttribute('data-rec'));
+      var v = row.querySelector('.rv');
+      var b = best[n];
+      if (b) {
+        v.classList.remove('none');
+        v.textContent = '최소 이동 ' + b.moves + '번 · 최고 ' + fmtTime(b.time);
+      } else {
+        v.classList.add('none');
+        v.textContent = '기록 없음';
+      }
+    });
+    $('recClear').disabled = !(best[5] || best[6] || best[7]);
+  }
+
+  /* ------------------------------ 동작 ------------------------------ */
+  function finish() {
+    S.solved = true;
+    S.time = elapsedNow();
+    stopTimer();
+    var b = best[S.n] || null, rec = false;
+    if (!b) { best[S.n] = { moves: S.moves, time: S.time }; rec = true; }
+    else {
+      if (S.moves < b.moves) { b.moves = S.moves; rec = true; }
+      if (S.time < b.time) { b.time = S.time; rec = true; }
+    }
+    S.newRecord = rec;
+    saveBest();
+  }
+
+  function rotateCell(idx) {
+    if (!S || S.solved) return;
+    idx = Number(idx);
+    if (!(idx >= 0 && idx < S.n * S.n)) return;
+    if (!S.started) { S.started = true; startAt = Date.now() - S.time * 1000; startTimer(); }
+    S.cursor = idx;
+    S.rot[idx] = (S.rot[idx] + 1) % 4;
+    S.moves++;
+    S.undo.push(idx);
+    S.hint = -1;
+    var f = flowOf(S.n, S.piece, S.rot, S.source, S.outlet);
+    if (f.win) finish();
+    paint();
+    save();
+    if (f.win) toast('물길을 연결했어요! 🎉');
+  }
+
+  function undoCell() {
+    if (!S || S.solved || !S.undo.length) return;
+    var idx = S.undo.pop();
+    S.rot[idx] = (S.rot[idx] + 3) % 4;
+    S.moves = Math.max(0, S.moves - 1);
+    S.hint = -1;
+    paint();
+    save();
+  }
+
+  function hintCell() {
+    if (!S || S.solved) return -1;
+    var found = -1;
+    for (var k = 0; k < S.path.length; k++) {
+      var i = S.path[k];
+      if (rotMask(S.piece[i], S.rot[i]) !== S.piece[i]) { found = i; break; }
+    }
+    if (found === -1) return -1;
+    S.hint = found;
+    S.hints++;
+    S.cursor = found;
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () {
+      if (S && S.hint === found) { S.hint = -1; paint(); save(); }
+    }, 2600);
+    paint();
+    save();
+    return found;
+  }
+
+  function resetPuzzle() {
+    if (!S) return;
+    S.rot = S.start.slice();
+    S.moves = 0; S.undo = []; S.hints = 0; S.hint = -1;
+    S.solved = false; S.started = false; S.time = 0; S.newRecord = false;
+    stopTimer();
+    clearTimeout(hintTimer);
+    paint();
+    save();
+  }
+
+  function newPuzzle(n, seed) {
+    n = Number(n);
+    if (SIZES.indexOf(n) === -1) n = 5;
+    if (seed === undefined || seed === null) {
+      seed = ((Date.now() & 0x7fffffff) ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
+    }
+    var p = makePuzzle(n, seed);
+    S = {
+      n: p.n, seed: p.seed, piece: p.piece, start: p.start, rot: p.start.slice(), path: p.path,
+      source: p.source, outlet: p.outlet, moves: 0, undo: [], hints: 0, hint: -1,
+      cursor: p.source, solved: false, started: false, time: 0, newRecord: false
+    };
+    stopTimer();
+    clearTimeout(hintTimer);
+    buildBoard();
+    paint();
+    save();
+    return state();
+  }
+
+  function setSize(n) {
+    newPuzzle(n);
+    toast(n + '×' + n + ' 새 퍼즐!');
+  }
+
+  function clearBest() {
+    best = {};
+    saveBest();
+    renderRecords();
+  }
+
+  function state() {
+    if (!S) return null;
+    return {
+      n: S.n, seed: S.seed, piece: S.piece.slice(), start: S.start.slice(), rot: S.rot.slice(),
+      path: S.path.slice(), source: S.source, outlet: S.outlet, moves: S.moves,
+      undo: S.undo.slice(), hints: S.hints, hint: S.hint, cursor: S.cursor,
+      solved: S.solved, started: S.started, time: S.time, newRecord: S.newRecord
+    };
+  }
+
+  /* ------------------------------ 이벤트 ------------------------------ */
+  $('board').addEventListener('click', function (e) {
+    var cell = e.target.closest('.cell');
+    if (!cell) return;
+    rotateCell(cell.getAttribute('data-i'));
+  });
+  $('undoBtn').addEventListener('click', undoCell);
+  $('hintBtn').addEventListener('click', function () {
+    var idx = hintCell();
+    if (idx !== -1) toast('반짝이는 파이프를 눌러 방향을 맞춰 보세요');
+  });
+  $('resetBtn').addEventListener('click', function () {
+    resetPuzzle();
+    toast('같은 퍼즐을 처음부터 시작해요');
+  });
+  $('newBtn').addEventListener('click', function () {
+    newPuzzle(S ? S.n : 5);
+    toast('새 퍼즐을 만들었어요!');
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.seg-btn[data-size]'), function (b) {
+    b.addEventListener('click', function () {
+      var n = Number(b.getAttribute('data-size'));
+      if (S && S.n === n) return;
+      setSize(n);
+    });
+  });
+  $('recClear').addEventListener('click', function () {
+    var btn = this;
+    if (btn.getAttribute('data-armed') !== '1') {
+      btn.setAttribute('data-armed', '1');
+      btn.textContent = '한 번 더 누르면 지워요';
+      setTimeout(function () { btn.removeAttribute('data-armed'); btn.textContent = '기록 지우기'; }, 2600);
+      return;
+    }
+    btn.removeAttribute('data-armed');
+    btn.textContent = '기록 지우기';
+    clearBest();
+    toast('최고 기록을 지웠어요');
+  });
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!S) return;
+    var k = e.key;
+    if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') {
+      e.preventDefault();
+      var n = S.n, r = Math.floor(S.cursor / n), c = S.cursor % n;
+      if (k === 'ArrowLeft') c = Math.max(0, c - 1);
+      if (k === 'ArrowRight') c = Math.min(n - 1, c + 1);
+      if (k === 'ArrowUp') r = Math.max(0, r - 1);
+      if (k === 'ArrowDown') r = Math.min(n - 1, r + 1);
+      S.cursor = r * n + c;
+      var cell = cells[S.cursor];
+      if (cell) cell.focus();
+      paint();
+      return;
+    }
+    if (k === 'u' || k === 'U') { e.preventDefault(); undoCell(); }
+    else if (k === 'h' || k === 'H') { e.preventDefault(); var hi = hintCell(); if (hi !== -1) toast('반짝이는 파이프를 눌러 방향을 맞춰 보세요'); }
+    else if (k === 'n' || k === 'N') { e.preventDefault(); newPuzzle(S.n); toast('새 퍼즐을 만들었어요!'); }
+    else if (k === '1') { setSize(5); }
+    else if (k === '2') { setSize(6); }
+    else if (k === '3') { setSize(7); }
+  });
+
+  /* ------------------------------ 시작 ------------------------------ */
+  (function init() {
+    var saved = loadState();
+    if (saved) {
+      S = saved;
+      if (S.started && !S.solved) { startAt = Date.now() - S.time * 1000; startTimer(); }
+      buildBoard();
+      paint();
+    } else {
+      newPuzzle(5);
+    }
+  })();
+
+  /* 테스트용 API */
+  window.PC = {
+    state: state,
+    newPuzzle: newPuzzle,
+    puzzleAt: makePuzzle,
+    rotate: rotateCell, click: rotateCell,
+    undo: undoCell, hint: hintCell, reset: resetPuzzle, setSize: setSize,
+    flow: function () {
+      var f = flowOf(S.n, S.piece, S.rot, S.source, S.outlet);
+      return { wet: f.wet, win: f.win, count: f.count, enter: f.enter };
+    },
+    flowAt: flowOf, rotMask: rotMask,
+    best: function () { return JSON.parse(JSON.stringify(best)); },
+    clearBest: clearBest
+  };
+})();
+</script>
+</body>
+</html>

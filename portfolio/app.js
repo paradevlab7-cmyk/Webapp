@@ -1287,6 +1287,7 @@
   });
 
   // 2026-12-16: 분류 분포 막대·범례 클릭 → 분류 필터
+  // 2026-12-19 개선: 막대·범례에서 ←/→(Home/End)로 분류 사이를 옮겨 다닌다 (끝에서는 반대편으로 이어짐)
   [el.distBar, el.distLeg].forEach(function (box) {
     if (!box) return;
     box.addEventListener('click', function (e) {
@@ -1295,9 +1296,24 @@
       pickDistCat(node.getAttribute('data-cat'));
     });
     box.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
       var node = e.target.closest('[data-cat]');
-      if (!node || node.tagName === 'BUTTON') return;
+      if (!node) return;
+      var k = e.key;
+      if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Home' || k === 'End') {
+        var nodes = Array.prototype.slice.call(box.querySelectorAll('[data-cat]'));
+        var idx = nodes.indexOf(node);
+        if (idx === -1) return;
+        var next = idx;
+        if (k === 'ArrowLeft') next = (idx - 1 + nodes.length) % nodes.length;
+        else if (k === 'ArrowRight') next = (idx + 1) % nodes.length;
+        else if (k === 'Home') next = 0;
+        else next = nodes.length - 1;
+        e.preventDefault();
+        if (nodes[next] && typeof nodes[next].focus === 'function') nodes[next].focus();
+        return;
+      }
+      if (k !== 'Enter' && k !== ' ' && k !== 'Spacebar') return;
+      if (node.tagName === 'BUTTON') return;
       e.preventDefault();
       pickDistCat(node.getAttribute('data-cat'));
     });
