@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070d0c">
+<title>실업급여 모의 계산기 — 2026년 구직급여 1일액·수급일수·총 예상액</title>
+<meta name="description" content="이직 전 3개월 임금 총액, 연령, 고용보험 가입기간으로 실업급여(구직급여) 1일 지급액·소정급여일수·총 예상 수급액을 계산합니다. 2026년 이직자 상한 68,100원·하한 66,048원 적용.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#070d0c;--panel:#101a18;--line:rgba(255,255,255,.10);
+    --txt:#eef7f4;--dim:#a3b7b1;--dim2:#7c928c;
+    --emerald:#34d399;--teal:#2dd4bf;--sky:#38bdf8;--amber:#fbbf24;--rose:#fb7185;--violet:#a78bfa;
+    --accent:#34d399;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 6% -12%,rgba(52,211,153,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(45,212,191,.13),transparent 58%),
+      linear-gradient(180deg,#070d0c,#050908);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#eafff7;font-size:12.5px;font-weight:800;border:1px solid rgba(52,211,153,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(52,211,153,.20),rgba(45,212,191,.12))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#04231a;background:rgba(52,211,153,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#a7f3d0}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:920px){.layout{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(16,26,24,.98),rgba(9,15,14,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--emerald);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .field{margin-bottom:13px;min-width:0}
+  .field:last-child{margin-bottom:0}
+  .field > label,.field .flabel{display:block;font-size:12.5px;font-weight:800;color:#cfe3dd;margin-bottom:6px;letter-spacing:-.1px}
+  .field .hint{font-size:11.5px;color:var(--dim2);font-weight:700;margin-top:5px;word-break:keep-all;line-height:1.55}
+  .inrow{display:flex;align-items:stretch;gap:6px}
+  .inrow input{flex:1 1 auto;min-width:0}
+  .unit{flex:0 0 auto;display:grid;place-items:center;padding:0 11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.04);font-size:12.5px;font-weight:800;color:var(--dim)}
+  input[type=number],input[type=text],select{
+    width:100%;min-width:0;font:inherit;font-size:14.5px;font-weight:800;color:var(--txt);
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:10px 12px;outline:none}
+  input:focus,select:focus{border-color:var(--emerald);box-shadow:0 0 0 3px rgba(52,211,153,.16)}
+  select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:32px}
+  .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.04);color:var(--dim);
+    font:inherit;font-size:12px;font-weight:800;padding:7px 10px;border-radius:10px;cursor:pointer;letter-spacing:-.2px;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+  .seg button:hover{color:var(--txt);border-color:rgba(255,255,255,.28)}
+  .seg button[aria-pressed="true"]{background:linear-gradient(120deg,rgba(52,211,153,.95),rgba(45,212,191,.9));border-color:transparent;color:#04231a}
+  .err{margin:10px 0 0;font-size:12px;font-weight:800;color:#fecdd3;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.35);border-radius:10px;padding:8px 10px;word-break:keep-all}
+  .btnrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:13px}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:900;border-radius:12px;padding:11px 8px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);letter-spacing:-.2px;transition:background .15s,border-color .15s}
+  .btn:hover{border-color:rgba(255,255,255,.30)}
+  .btn.primary{border-color:transparent;background:linear-gradient(120deg,rgba(52,211,153,.95),rgba(45,212,191,.9));color:#04231a}
+
+  #hero{--accent:#34d399;background:radial-gradient(560px 260px at 50% -10%,rgba(52,211,153,.20),transparent 70%),linear-gradient(180deg,#14231f,#0c1513);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0}
+  #hero[data-mode="low"]{--accent:#2dd4bf}
+  #hero[data-mode="high"]{--accent:#fbbf24}
+  #hero[data-mode="raw"]{--accent:#34d399}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#04231a;background:var(--accent)}
+  .hero-big{font-size:clamp(34px,9vw,46px);font-weight:900;letter-spacing:-1.6px;line-height:1.15;color:#fff;font-variant-numeric:tabular-nums}
+  .hero-big small{font-size:.45em;font-weight:800;letter-spacing:0;margin-left:3px;color:var(--dim)}
+  .hero-line{font-size:12.5px;color:#cfe3dd;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.6}
+  .hero-line b{color:#a7f3d0}
+  .hero-total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,.09)}
+  .hero-total .lbl{font-size:12px;font-weight:800;color:var(--dim)}
+  .hero-total .val{font-size:clamp(19px,4.6vw,24px);font-weight:900;letter-spacing:-.6px;color:#a7f3d0;font-variant-numeric:tabular-nums}
+
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:16px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v small{font-size:.72em;font-weight:800;color:var(--dim);margin-left:1px}
+
+  .tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:13px}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+  th,td{padding:8px 6px;text-align:center;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}
+  thead th{font-size:11px;color:var(--dim2);font-weight:800;background:rgba(255,255,255,.03)}
+  tbody th{text-align:left;font-weight:800;color:#cfe3dd;padding-left:10px;white-space:normal;min-width:106px;line-height:1.45;word-break:keep-all}
+  tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
+  td.cur{background:rgba(52,211,153,.20);color:#fff;font-weight:900;box-shadow:inset 0 0 0 1px rgba(52,211,153,.6)}
+
+  .basis{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:12.5px;color:#c6dad4;word-break:keep-all}
+  .basis li{position:relative;padding-left:16px;line-height:1.6}
+  .basis li:before{content:"";position:absolute;left:2px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--emerald);opacity:.85}
+  .basis b{color:#a7f3d0}
+  .tips{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:12.5px;color:#c6dad4;word-break:keep-all;line-height:1.6}
+  .tips li{padding-left:20px;position:relative}
+  .tips li:before{content:"✓";position:absolute;left:2px;top:0;color:var(--emerald);font-weight:900}
+  .foot{margin-top:16px;font-size:11.5px;color:var(--dim2);line-height:1.7;word-break:keep-all}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;max-width:calc(100vw - 32px);
+    background:rgba(238,247,244,.96);color:#07110e;font-size:13px;font-weight:800;border-radius:12px;padding:10px 16px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 16px 34px -16px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">실업급여 모의 계산기</span>
+  <h1>실업급여 모의 계산기</h1>
+  <p class="sub">이직 전 3개월 평균임금과 <b>연령·고용보험 가입기간</b>으로 1일 구직급여액·소정급여일수·총 예상 수급액을 계산합니다. 2026년 이직자는 <b>상한 68,100원</b>·<b>하한 66,048원</b>(8시간 기준)이 적용됩니다.</p>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>① <b>이직·임금 정보</b> 입력</h2><span class="mini">입력은 이 기기에만 저장</span></div>
+
+        <div class="field">
+          <label for="fTotal">이직 전 3개월 임금 총액</label>
+          <div class="inrow"><input id="fTotal" type="text" inputmode="numeric" autocomplete="off" value="9,000,000"><span class="unit">원</span></div>
+          <div class="hint">세전 기준 · 상여·수당 포함 (예: 월 300만원 × 3개월 = 9,000,000원)</div>
+        </div>
+
+        <div class="two">
+          <div class="field">
+            <label for="fDays">3개월 총일수</label>
+            <div class="inrow"><input id="fDays" type="number" inputmode="numeric" min="80" max="100" step="1" value="92"><span class="unit">일</span></div>
+            <div class="hint">보통 89~92일</div>
+          </div>
+          <div class="field">
+            <label for="fHours">1일 소정근로시간</label>
+            <select id="fHours">
+              <option value="8" selected>8시간 (기본)</option>
+              <option value="7">7시간</option>
+              <option value="6">6시간</option>
+              <option value="5">5시간</option>
+              <option value="4">4시간</option>
+            </select>
+            <div class="hint">단시간은 하한액 비례</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="flabel">이직일 기준 (상·하한 자동 적용)</span>
+          <div class="seg" id="yearSeg" role="group" aria-label="이직일 기준">
+            <button type="button" data-year="2026" aria-pressed="true">2026년 1월 1일 이후</button>
+            <button type="button" data-year="2025" aria-pressed="false">2025년 12월 31일 이전</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="flabel">연령·장애 구분</span>
+          <div class="seg" id="ageSeg" role="group" aria-label="연령·장애 구분">
+            <button type="button" data-age="under" aria-pressed="true">50세 미만</button>
+            <button type="button" data-age="over" aria-pressed="false">50세 이상·장애인</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="flabel">고용보험 피보험기간 (가입기간)</span>
+          <div class="seg" id="tenureSeg" role="group" aria-label="고용보험 피보험기간">
+            <button type="button" data-tenure="0" aria-pressed="false">1년 미만</button>
+            <button type="button" data-tenure="1" aria-pressed="false">1~3년</button>
+            <button type="button" data-tenure="2" aria-pressed="true">3~5년</button>
+            <button type="button" data-tenure="3" aria-pressed="false">5~10년</button>
+            <button type="button" data-tenure="4" aria-pressed="false">10년 이상</button>
+          </div>
+          <div class="hint">수급자격은 피보험단위기간 180일 이상 등 별도 요건이 있어요.</div>
+        </div>
+
+        <p class="err" id="err" hidden></p>
+        <div class="btnrow">
+          <button type="button" class="btn primary" id="copyBtn">요약 복사</button>
+          <button type="button" class="btn" id="resetBtn">기본값으로</button>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section id="hero" data-mode="low">
+        <div class="hero-top">
+          <span class="hero-label">1일 구직급여액</span>
+          <span class="badge" id="heroBadge">하한액 적용</span>
+        </div>
+        <div class="hero-big" id="heroBig">66,048<small>원</small></div>
+        <p class="hero-line" id="heroLine">평균임금의 60%(58,696원)가 하한액보다 낮아 하한액을 적용했어요.</p>
+        <div class="hero-total">
+          <span class="lbl"><span id="heroDays">180</span>일 수급 기준 · 총 예상 수급액</span>
+          <span class="val" id="heroTotal">11,888,640원</span>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><div class="k">기초일액 (1일 평균임금)</div><div class="v" id="kBase">97,826<small>원</small></div></div>
+          <div class="kpi"><div class="k">평균임금의 60%</div><div class="v" id="kRaw">58,696<small>원</small></div></div>
+          <div class="kpi"><div class="k">1일 하한액</div><div class="v" id="kLow">66,048<small>원</small></div></div>
+          <div class="kpi"><div class="k">1일 상한액</div><div class="v" id="kHigh">68,100<small>원</small></div></div>
+          <div class="kpi"><div class="k">30일 환산</div><div class="v" id="kMonth">1,981,440<small>원</small></div></div>
+          <div class="kpi"><div class="k">소득대체율</div><div class="v" id="kRep">67.5<small>%</small></div></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2><b>소정급여일수</b> 표</h2><span class="mini">퇴직 당시 연령 · 피보험기간</span></div>
+        <div class="tblwrap">
+          <table id="dayTable" aria-label="연령과 고용보험 가입기간에 따른 소정급여일수">
+            <thead>
+              <tr><th>구분</th><th>1년 미만</th><th>1~3년</th><th>3~5년</th><th>5~10년</th><th>10년 이상</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">50세 미만</th><td data-age="under" data-tenure="0">120</td><td data-age="under" data-tenure="1">150</td><td data-age="under" data-tenure="2">180</td><td data-age="under" data-tenure="3">210</td><td data-age="under" data-tenure="4">240</td></tr>
+              <tr><th scope="row">50세 이상·장애인</th><td data-age="over" data-tenure="0">120</td><td data-age="over" data-tenure="1">180</td><td data-age="over" data-tenure="2">210</td><td data-age="over" data-tenure="3">240</td><td data-age="over" data-tenure="4">270</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="hint" style="margin-top:8px">강조된 칸이 지금 선택한 조건의 지급일수입니다.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2><b>적용 기준</b></h2><span class="mini" id="basisMini">2026년 이직자</span></div>
+        <ul class="basis" id="basisTxt"></ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2><b>수급 요건</b> 체크</h2></div>
+        <ul class="tips">
+          <li>이직일 이전 18개월 동안 피보험단위기간이 <b>180일 이상</b>이어야 해요.</li>
+          <li>권고사직·계약만료 등 <b>비자발적 이직</b>이거나 법에서 정한 정당한 이직 사유가 있어야 해요.</li>
+          <li>근로 의사와 능력이 있으나 취업하지 못한 상태여야 해요.</li>
+          <li>수급자격 신청은 이직일 다음 날부터 <b>12개월 이내</b>에 하세요.</li>
+          <li>실업인정 시 7일 대기기간이 있으나 소정급여일수는 줄지 않습니다.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">참고용 간이 계산입니다. 통상임금이 평균임금보다 크면 기초일액이 달라질 수 있고, 소정급여일수·수급 자격은 이직 사유와 피보험기간에 따라 고용센터가 확정합니다. 실제 금액은 고용24(work24.go.kr) 또는 관할 고용센터에서 확인하세요.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  function comma(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function won(n) { return comma(n) + '원'; }
+  function floorHalf(x) { return Math.floor(x + 0.5); }
+
+  var STORE = 'up:state:v1';
+  var YEAR = {
+    '2026': { high: 68100, minw: 10320, baseCap: 113500, label: '2026년 1월 1일 이후 이직' },
+    '2025': { high: 66000, minw: 10030, baseCap: 110000, label: '2025년 12월 31일 이전 이직' }
+  };
+  var TABLE = {
+    under: [120, 150, 180, 210, 240],
+    over: [120, 180, 210, 240, 270]
+  };
+  var TENURE_LABELS = ['1년 미만', '1~3년', '3~5년', '5~10년', '10년 이상'];
+  var DEF = { year: '2026', age: 'under', tenure: 2, total: 9000000, days: 92, hours: 8 };
+  var st = copy(DEF);
+
+  function compute(s) {
+    s = s || st;
+    var y = YEAR[s.year] || YEAR['2026'];
+    var base = s.total / s.days;
+    var raw = base * 0.6;
+    var low = Math.floor(y.minw * 0.8 * s.hours + 1e-9);
+    var high = y.high;
+    var day, mode;
+    if (raw > high) { day = high; mode = 'high'; }
+    else if (raw < low) { day = low; mode = 'low'; }
+    else { day = floorHalf(raw); mode = 'raw'; }
+    var days = TABLE[s.age][s.tenure];
+    return {
+      base: floorHalf(base), raw: floorHalf(raw), low: low, high: high,
+      day: day, mode: mode, days: days, totalPay: day * days, month: day * 30,
+      replace: Math.floor(day / base * 1000 + 0.5) / 10,
+      avgMonth: floorHalf(s.total / 3),
+      year: s.year, hours: s.hours, age: s.age, tenure: s.tenure
+    };
+  }
+
+  var MODE_LABEL = { low: '하한액 적용', high: '상한액 적용', raw: '평균임금 60% 적용' };
+
+  function paint() {
+    var r = compute(st);
+    $('hero').setAttribute('data-mode', r.mode);
+    $('heroBadge').textContent = MODE_LABEL[r.mode];
+    $('heroBig').innerHTML = comma(r.day) + '<small>원</small>';
+    var line;
+    if (r.mode === 'low') line = '평균임금의 60%(' + won(r.raw) + ')가 하한액보다 낮아 <b>하한액</b>을 적용했어요.';
+    else if (r.mode === 'high') line = '평균임금의 60%(' + won(r.raw) + ')가 상한액을 넘어 <b>상한액</b>을 적용했어요.';
+    else line = '평균임금의 60%를 그대로 적용했어요. (60% = ' + won(r.raw) + ')';
+    $('heroLine').innerHTML = line;
+    $('heroDays').textContent = String(r.days);
+    $('heroTotal').textContent = won(r.totalPay);
+    $('kBase').innerHTML = comma(r.base) + '<small>원</small>';
+    $('kRaw').innerHTML = comma(r.raw) + '<small>원</small>';
+    $('kLow').innerHTML = comma(r.low) + '<small>원</small>';
+    $('kHigh').innerHTML = comma(r.high) + '<small>원</small>';
+    $('kMonth').innerHTML = comma(r.month) + '<small>원</small>';
+    $('kRep').innerHTML = r.replace.toFixed(1) + '<small>%</small>';
+
+    // 선택 칸 강조
+    var cells = document.querySelectorAll('#dayTable td');
+    for (var i = 0; i < cells.length; i++) {
+      var c = cells[i];
+      var on = c.getAttribute('data-age') === st.age && c.getAttribute('data-tenure') === String(st.tenure);
+      c.classList.toggle('cur', on);
+    }
+    // 칩 상태
+    var yb = document.querySelectorAll('#yearSeg button');
+    for (var j = 0; j < yb.length; j++) yb[j].setAttribute('aria-pressed', String(yb[j].getAttribute('data-year') === String(st.year)));
+    var ab = document.querySelectorAll('#ageSeg button');
+    for (var k = 0; k < ab.length; k++) ab[k].setAttribute('aria-pressed', String(ab[k].getAttribute('data-age') === st.age));
+    var tb = document.querySelectorAll('#tenureSeg button');
+    for (var m = 0; m < tb.length; m++) tb[m].setAttribute('aria-pressed', String(tb[m].getAttribute('data-tenure') === String(st.tenure)));
+
+    // 기준 안내
+    var y = YEAR[st.year];
+    $('basisMini').textContent = st.year === '2026' ? '2026년 이직자' : '2025년 이직자';
+    var items = [
+      '<b>이직일 기준</b> — ' + y.label,
+      '<b>1일 상한액 ' + won(y.high) + '</b> = 기초일액 상한 ' + won(y.baseCap) + ' × 60%',
+      '<b>1일 하한액 ' + won(r.low) + '</b> = 최저시급 ' + comma(y.minw) + '원 × 80% × ' + st.hours + '시간',
+      '1일 구직급여액 = 평균임금의 60%를 상한액과 하한액 사이로 맞춘 금액',
+      '수급 기간: ' + TENURE_LABELS[st.tenure] + ' · ' + (st.age === 'over' ? '50세 이상·장애인' : '50세 미만') + ' → 소정급여일수 ' + r.days + '일'
+    ];
+    $('basisTxt').innerHTML = items.map(function (t) { return '<li>' + t + '</li>'; }).join('');
+  }
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== 'object') return;
+      if (YEAR[s.year]) st.year = String(s.year);
+      if (s.age === 'under' || s.age === 'over') st.age = s.age;
+      if (Number.isInteger(s.tenure) && s.tenure >= 0 && s.tenure <= 4) st.tenure = s.tenure;
+      if (Number.isFinite(s.total) && s.total >= 100000 && s.total <= 10000000000) st.total = Math.floor(s.total);
+      if (Number.isFinite(s.days) && s.days >= 80 && s.days <= 100) st.days = Math.floor(s.days);
+      if ([8, 7, 6, 5, 4].indexOf(s.hours) >= 0) st.hours = s.hours;
+    } catch (e) {}
+  }
+
+  function syncInputs() {
+    $('fTotal').value = comma(st.total);
+    $('fDays').value = String(st.days);
+    $('fHours').value = String(st.hours);
+  }
+
+  function validateInputs() {
+    var totalDigits = $('fTotal').value.replace(/[^0-9]/g, '');
+    var total = totalDigits === '' ? NaN : Number(totalDigits);
+    var days = Number($('fDays').value);
+    if (!Number.isFinite(total) || total < 100000 || total > 10000000000) {
+      return { ok: false, msg: '3개월 임금 총액은 10만원 이상 100억원 이하로 입력하세요.' };
+    }
+    if (!Number.isFinite(days) || !Number.isInteger(days) || days < 80 || days > 100) {
+      return { ok: false, msg: '3개월 총일수는 80~100일 사이의 정수로 입력하세요. (보통 89~92일)' };
+    }
+    return { ok: true, total: total, days: days };
+  }
+
+  function onInput() {
+    $('fTotal').value = $('fTotal').value.replace(/[^0-9]/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    var v = validateInputs();
+    $('err').hidden = v.ok;
+    if (!v.ok) { $('err').textContent = v.msg; return false; }
+    st.total = v.total; st.days = v.days;
+    save(); paint();
+    return true;
+  }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+
+  function summaryText() {
+    var r = compute(st);
+    return [
+      '실업급여 모의 계산 (' + (st.year === '2026' ? '2026년 1월 1일 이후' : '2025년 12월 31일 이전') + ' 이직 기준)',
+      '· 3개월 임금 총액: ' + won(st.total) + ' (' + st.days + '일)',
+      '· 1일 평균임금(기초일액): ' + won(r.base),
+      '· 1일 구직급여액: ' + won(r.day) + ' (' + MODE_LABEL[r.mode] + ')',
+      '· 소정급여일수: ' + r.days + '일',
+      '· 총 예상 수급액: ' + won(r.totalPay),
+      '· 30일 환산: ' + won(r.month) + ' · 소득대체율 ' + r.replace.toFixed(1) + '%'
+    ].join('\n');
+  }
+
+  function copySummary() {
+    var text = summaryText();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      toast('요약을 복사했어요');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('요약을 복사했어요'); }, fallback);
+    } else fallback();
+  }
+
+  function reset() {
+    st = copy(DEF);
+    save(); syncInputs();
+    $('err').hidden = true;
+    paint();
+    toast('기본값으로 되돌렸어요');
+  }
+
+  $('fTotal').addEventListener('input', onInput);
+  $('fDays').addEventListener('input', onInput);
+  $('fHours').addEventListener('change', function () {
+    var v = Number($('fHours').value);
+    if ([8, 7, 6, 5, 4].indexOf(v) >= 0) { st.hours = v; save(); paint(); }
+  });
+  $('yearSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-year]');
+    if (!b) return;
+    st.year = b.getAttribute('data-year'); save(); paint();
+  });
+  $('ageSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-age]');
+    if (!b) return;
+    st.age = b.getAttribute('data-age'); save(); paint();
+  });
+  $('tenureSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-tenure]');
+    if (!b) return;
+    st.tenure = Number(b.getAttribute('data-tenure')); save(); paint();
+  });
+  $('copyBtn').addEventListener('click', copySummary);
+  $('resetBtn').addEventListener('click', reset);
+
+  load(); syncInputs(); paint();
+
+  /* 테스트용 API */
+  window.UP = {
+    compute: function (s) { return compute(s || st); },
+    state: function () { return copy(st); },
+    setField: function (k, v) {
+      if (k === 'total') { $('fTotal').value = String(v); return onInput(); }
+      if (k === 'days') { $('fDays').value = String(v); return onInput(); }
+      if (k === 'hours') { $('fHours').value = String(v); $('fHours').dispatchEvent(new Event('change')); return true; }
+      return false;
+    },
+    setYear: function (y) { if (YEAR[y]) { st.year = String(y); save(); paint(); } return st.year; },
+    setAge: function (a) { if (a === 'under' || a === 'over') { st.age = a; save(); paint(); } return st.age; },
+    setTenure: function (t) { t = Number(t); if (t >= 0 && t <= 4) { st.tenure = t; save(); paint(); } return st.tenure; },
+    reset: reset,
+    copySummary: copySummary,
+    summaryText: summaryText,
+    table: function () { return copy(TABLE); },
+    years: function () { return copy(YEAR); },
+    tenureLabels: function () { return TENURE_LABELS.slice(); }
+  };
+})();
+</script>
+</body>
+</html>

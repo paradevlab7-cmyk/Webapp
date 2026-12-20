@@ -267,14 +267,18 @@
   }
 
   var toastTimer = null;
-  /* 2026-12-18 개선: 토스트에 선택적 동작 버튼(되돌리기)을 붙일 수 있다 — action = {label, fn} */
+  var TOAST_ACT_MS = 5200, TOAST_MSG_MS = 1900;
+  /* 2026-12-18 개선: 토스트에 선택적 동작 버튼(되돌리기)을 붙일 수 있다 — action = {label, fn}
+     2026-12-20 개선: 동작 토스트에 남은 시간 진행 바(span.toast-bar)를 붙인다 */
   function toast(msg, action) {
     el.toast.innerHTML = '';
+    el.toast.classList.toggle('has-act', !!action);
+    if (action) el.toast.style.setProperty('--toast-dur', TOAST_ACT_MS + 'ms');
+    else el.toast.style.removeProperty('--toast-dur');
     var span = document.createElement('span');
     span.className = 'toast-msg';
     span.textContent = msg;
     el.toast.appendChild(span);
-    el.toast.classList.toggle('has-act', !!action);
     if (action) {
       var actBtn = document.createElement('button');
       actBtn.type = 'button';
@@ -284,17 +288,22 @@
         clearTimeout(toastTimer);
         el.toast.classList.remove('show');
         el.toast.classList.remove('has-act');
+        el.toast.style.removeProperty('--toast-dur');
         el.toast.innerHTML = '';
         if (typeof action.fn === 'function') action.fn();
       });
       el.toast.appendChild(actBtn);
+      var bar = document.createElement('span');
+      bar.className = 'toast-bar';
+      bar.setAttribute('aria-hidden', 'true');
+      el.toast.appendChild(bar);
     }
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
       el.toast.classList.remove('show');
       el.toast.classList.remove('has-act');
-    }, action ? 5200 : 1900);
+    }, action ? TOAST_ACT_MS : TOAST_MSG_MS);
   }
 
   /* ------------------------------ 데이터 ------------------------------ */

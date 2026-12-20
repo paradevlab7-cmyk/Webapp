@@ -1010,6 +1010,15 @@ html[data-layout="grid"] .card-foot{display:none}
 }
 .toast-act:hover{background:color-mix(in srgb, var(--bg) 24%, transparent)}
 .toast-act:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 2026-12-20 개선: 되돌리기 토스트 남은 시간 진행 바 */
+.toast.has-act{overflow:hidden}
+.toast-bar{
+  position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:currentColor;opacity:.36;pointer-events:none;
+  transform-origin:left center;
+  animation:toast-countdown var(--toast-dur,5200ms) linear forwards;
+}
+@keyframes toast-countdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 
 /* ---------------- 반응형 ---------------- */
 @media (min-width:560px){

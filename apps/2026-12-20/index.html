@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0c10">
+<title>2026-12-20 웹앱 3종 — 실업급여 모의 계산기 · 숨은 단어 찾기 · 가전 보증기간 관리</title>
+<meta name="description" content="2026년 실업급여 구직급여를 모의 계산하는 계산기, 격자 속 숨은 단어를 찾는 두뇌 퍼즐, 가전 보증기간 만료일과 D-day를 관리하는 노트 — 설치 없이 바로 쓰는 웹앱 3종.">
+<style>
+  :root{--bg:#0a0c10;--line:rgba(255,255,255,.10);--txt:#eef3f8;--dim:#9ba9b8;
+    --b:#34d399;--v:#a78bfa;--g:#f59e0b}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1000px 500px at 8% -10%,rgba(52,211,153,.15),transparent 60%),
+      radial-gradient(900px 480px at 100% 0%,rgba(167,139,250,.16),transparent 58%),
+      radial-gradient(800px 460px at 50% 110%,rgba(245,158,11,.12),transparent 60%),
+      linear-gradient(180deg,#0a0c10,#07080b);
+    -webkit-font-smoothing:antialiased;line-height:1.6}
+  .wrap{max-width:1000px;margin:0 auto;padding:34px 18px 66px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .pf{text-decoration:none;font-size:12.5px;font-weight:800;color:#e9f5ef;
+    background:linear-gradient(120deg,rgba(52,211,153,.20),rgba(167,139,250,.16));
+    border:1px solid rgba(52,211,153,.38);border-radius:999px;padding:6px 13px}
+  h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:14px;margin:0 0 26px;word-break:keep-all}
+  .cards{display:grid;gap:14px}
+  @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
+  a.card{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,#161d22,#0f1418);
+    border:1px solid var(--line);border-radius:18px;padding:19px;
+    transition:transform .15s,border-color .15s,box-shadow .2s}
+  a.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.22);box-shadow:0 20px 40px -26px #000}
+  .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+  .card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.3px}
+  .tagline{color:var(--dim);font-size:13px;margin:0 0 12px;min-height:2.6em;word-break:keep-all}
+  .feat{list-style:none;padding:0;margin:0 0 14px;font-size:12.5px;color:#cfd8e0;display:grid;gap:5px;word-break:keep-all}
+  .feat li:before{content:"✓";color:var(--b);margin-right:6px;font-weight:700}
+  .card.v .feat li:before{color:var(--v)}
+  .card.g .feat li:before{color:var(--g)}
+  .go{font-size:13px;font-weight:800;color:#a7f3d0}
+  .card.v .go{color:#d6c9ff}
+  .card.g .go{color:#fde3a7}
+  .note{margin-top:24px;font-size:12.5px;color:#7d8b98;text-align:center;line-height:1.8;word-break:keep-all}
+  .note code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <a class="pf" href="../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <h1>오늘 만든 웹앱 3종</h1>
+  <p class="sub">2026-12-20 · 설치·로그인 없이 브라우저에서 바로 동작합니다. 모든 기록은 내 기기에 저장됩니다.</p>
+  <div class="cards">
+    <a class="card b" href="./unemployment-pay/index.html">
+      <div class="ico" style="background:rgba(52,211,153,.16)">💼</div>
+      <h2>실업급여 모의 계산기</h2>
+      <p class="tagline">평균임금·연령·가입기간으로 구직급여와 총 수급액 계산</p>
+      <ul class="feat">
+        <li>3개월 임금·일수·소정근로시간 입력으로 1일 구직급여액</li>
+        <li>2026년 상한 68,100원 · 하한 66,048원 자동 적용</li>
+        <li>연령·가입기간별 소정급여일수 표와 총 예상 수급액</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card v" href="./word-search/index.html">
+      <div class="ico" style="background:rgba(167,139,250,.18)">🔤</div>
+      <h2>숨은 단어 찾기</h2>
+      <p class="tagline">격자 속에 숨은 단어를 가로·세로·대각선으로 찾는 퍼즐</p>
+      <ul class="feat">
+        <li>쉬움 8×8 · 보통 10×10 · 어려움 12×12 세 단계</li>
+        <li>동물·과일·나라·자연·스포츠·영어 6개 주제</li>
+        <li>타이머·힌트·최고 기록·진행 자동 저장</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card g" href="./warranty-tracker/index.html">
+      <div class="ico" style="background:rgba(245,158,11,.16)">🧾</div>
+      <h2>가전 보증기간 관리</h2>
+      <p class="tagline">구매일·보증기간으로 만료일과 D-day를 알려 주는 보증 노트</p>
+      <ul class="feat">
+        <li>만료일 자동 계산 · D-day·30일 내 임박 강조</li>
+        <li>분류·상태 필터, 진행 막대, 임박순 정렬</li>
+        <li>가전 9분류, 요약 복사·자동 저장</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+  </div>
+  <p class="note">3종 모두 순수 HTML·CSS·JS 한 파일로 만들었습니다. 외부 라이브러리·폰트·CDN 요청 <code>0</code>개.<br>
+  기록은 브라우저 <code>localStorage</code>에만 남고 서버로 전송되지 않습니다.</p>
+</div>
+</body>
+</html>
