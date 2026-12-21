@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0c10">
+<title>2026-12-21 웹앱 3종 — 전기차 충전 비용 계산기 · 스네이크 게임 · 경조사비 장부</title>
+<meta name="description" content="전기차 충전비와 휘발유차 절약액을 계산하는 계산기, 먹이를 먹고 길어지는 클래식 스네이크 게임, 축의금·조의금을 기록하는 경조사비 장부 — 설치 없이 바로 쓰는 웹앱 3종.">
+<style>
+  :root{--bg:#0a0c10;--line:rgba(255,255,255,.10);--txt:#eef3f8;--dim:#9ba9b8;
+    --b:#34d399;--v:#a78bfa;--g:#f59e0b}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1000px 500px at 8% -10%,rgba(52,211,153,.15),transparent 60%),
+      radial-gradient(900px 480px at 100% 0%,rgba(167,139,250,.16),transparent 58%),
+      radial-gradient(800px 460px at 50% 110%,rgba(245,158,11,.12),transparent 60%),
+      linear-gradient(180deg,#0a0c10,#07080b);
+    -webkit-font-smoothing:antialiased;line-height:1.6}
+  .wrap{max-width:1000px;margin:0 auto;padding:34px 18px 66px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .pf{text-decoration:none;font-size:12.5px;font-weight:800;color:#e9f5ef;
+    background:linear-gradient(120deg,rgba(52,211,153,.20),rgba(167,139,250,.16));
+    border:1px solid rgba(52,211,153,.38);border-radius:999px;padding:6px 13px}
+  h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:14px;margin:0 0 26px;word-break:keep-all}
+  .cards{display:grid;gap:14px}
+  @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
+  a.card{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,#161d22,#0f1418);
+    border:1px solid var(--line);border-radius:18px;padding:19px;
+    transition:transform .15s,border-color .15s,box-shadow .2s}
+  a.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.22);box-shadow:0 20px 40px -26px #000}
+  .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+  .card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.3px}
+  .tagline{color:var(--dim);font-size:13px;margin:0 0 12px;min-height:2.6em;word-break:keep-all}
+  .feat{list-style:none;padding:0;margin:0 0 14px;font-size:12.5px;color:#cfd8e0;display:grid;gap:5px;word-break:keep-all}
+  .feat li:before{content:"✓";color:var(--b);margin-right:6px;font-weight:700}
+  .card.v .feat li:before{color:var(--v)}
+  .card.g .feat li:before{color:var(--g)}
+  .go{font-size:13px;font-weight:800;color:#a7f3d0}
+  .card.v .go{color:#d6c9ff}
+  .card.g .go{color:#fde3a7}
+  .note{margin-top:24px;font-size:12.5px;color:#7d8b98;text-align:center;line-height:1.8;word-break:keep-all}
+  .note code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <a class="pf" href="../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <h1>오늘 만든 웹앱 3종</h1>
+  <p class="sub">2026-12-21 · 설치·로그인 없이 브라우저에서 바로 동작합니다. 모든 기록은 내 기기에 저장됩니다.</p>
+  <div class="cards">
+    <a class="card b" href="./ev-charge-cost/index.html">
+      <div class="ico" style="background:rgba(52,211,153,.16)">🔌</div>
+      <h2>전기차 충전 비용 계산기</h2>
+      <p class="tagline">100km 충전비와 휘발유차 대비 절약액을 계산</p>
+      <ul class="feat">
+        <li>완속·급속 단가와 급속 비율로 혼합 단가 계산</li>
+        <li>1회 완충 비용·거리, 월 충전비·월 충전 횟수</li>
+        <li>휘발유차 월 유류비와 비교해 월·연 절약액</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card v" href="./snake-game/index.html">
+      <div class="ico" style="background:rgba(167,139,250,.18)">🐍</div>
+      <h2>스네이크 게임</h2>
+      <p class="tagline">먹이를 먹고 길어지는 클래식 뱀 게임</p>
+      <ul class="feat">
+        <li>느림 180ms · 보통 120ms · 빠름 80ms 3단계</li>
+        <li>방향키·WASD·스와이프·화면 방향 버튼</li>
+        <li>난이도별 최고 기록·일시정지·새 판</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card g" href="./gift-ledger/index.html">
+      <div class="ico" style="background:rgba(245,158,11,.16)">💌</div>
+      <h2>경조사비 장부</h2>
+      <p class="tagline">축의금·조의금 보낸/받은 기록과 관계별 통계</p>
+      <ul class="feat">
+        <li>보냄·받음, 행사 6종, 관계 5종으로 기록</li>
+        <li>올해·전체 합계, 차액, 평균 보냄 금액</li>
+        <li>관계별 보낸 금액 막대, 검색·필터, 요약 복사</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+  </div>
+  <p class="note">3종 모두 순수 HTML·CSS·JS 한 파일로 만들었습니다. 외부 라이브러리·폰트·CDN 요청 <code>0</code>개.<br>
+  기록은 브라우저 <code>localStorage</code>에만 남고 서버로 전송되지 않습니다.</p>
+</div>
+</body>
+</html>

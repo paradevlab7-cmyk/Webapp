@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06101a">
+<title>전기차 충전 비용 계산기 — 100km 충전비·월 충전비·휘발유차 절약액</title>
+<meta name="description" content="배터리 용량, 전비, 완속·급속 충전 단가와 급속 충전 비율로 100km당 충전비, 1회 완충 비용·거리, 월 충전비를 계산하고 휘발유차 유류비와 비교합니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06101a;--panel:#0e1a26;--line:rgba(255,255,255,.10);
+    --txt:#eef6fc;--dim:#a2b5c8;--dim2:#7b90a5;
+    --sky:#38bdf8;--cyan:#22d3ee;--green:#34d399;--amber:#fbbf24;--rose:#fb7185;--violet:#a78bfa;
+    --accent:#38bdf8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 6% -12%,rgba(56,189,248,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(52,211,153,.12),transparent 58%),
+      linear-gradient(180deg,#06101a,#040a10);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e8f7ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(34,211,238,.12))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#03202e;background:rgba(56,189,248,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#bae6fd}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:920px){.layout{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(14,26,38,.98),rgba(8,15,23,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--sky);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .field{margin-bottom:13px;min-width:0}
+  .field:last-child{margin-bottom:0}
+  .field > label,.field .flabel{display:block;font-size:12.5px;font-weight:800;color:#d2e4f2;margin-bottom:6px;letter-spacing:-.1px}
+  .field .hint{font-size:11.5px;color:var(--dim2);font-weight:700;margin-top:5px;word-break:keep-all;line-height:1.55}
+  .inrow{display:flex;align-items:stretch;gap:6px}
+  .inrow input{flex:1 1 auto;min-width:0}
+  .unit{flex:0 0 auto;display:grid;place-items:center;padding:0 11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.04);font-size:12.5px;font-weight:800;color:var(--dim)}
+  input[type=number],input[type=text],select{
+    width:100%;min-width:0;font:inherit;font-size:14.5px;font-weight:800;color:var(--txt);
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:10px 12px;outline:none}
+  input:focus,select:focus{border-color:var(--sky);box-shadow:0 0 0 3px rgba(56,189,248,.16)}
+  select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:32px}
+  .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.04);color:var(--dim);
+    font:inherit;font-size:12px;font-weight:800;padding:7px 10px;border-radius:10px;cursor:pointer;letter-spacing:-.2px;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+  .seg button:hover{color:var(--txt);border-color:rgba(255,255,255,.28)}
+  .seg button[aria-pressed="true"]{background:linear-gradient(120deg,rgba(56,189,248,.95),rgba(34,211,238,.9));border-color:transparent;color:#03202e}
+  .err{margin:10px 0 0;font-size:12px;font-weight:800;color:#fecdd3;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.35);border-radius:10px;padding:8px 10px;word-break:keep-all}
+  .btnrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:13px}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:900;border-radius:12px;padding:11px 8px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);letter-spacing:-.2px;transition:background .15s,border-color .15s}
+  .btn:hover{border-color:rgba(255,255,255,.30)}
+  .btn.primary{border-color:transparent;background:linear-gradient(120deg,rgba(56,189,248,.95),rgba(34,211,238,.9));color:#03202e}
+
+  .range-wrap{display:flex;align-items:center;gap:10px}
+  input[type=range]{flex:1 1 auto;min-width:0;accent-color:var(--sky);height:28px;cursor:pointer}
+  .range-val{flex:0 0 auto;min-width:52px;text-align:right;font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;color:#bae6fd}
+  .range-ends{display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:var(--dim2);margin-top:2px}
+
+  #hero{--accent:#38bdf8;background:radial-gradient(560px 260px at 50% -10%,rgba(56,189,248,.20),transparent 70%),linear-gradient(180deg,#102033,#0a1520);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0}
+  #hero[data-save="neg"]{--accent:#fb7185;background:radial-gradient(560px 260px at 50% -10%,rgba(251,113,133,.20),transparent 70%),linear-gradient(180deg,#231318,#150c10)}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#03202e;background:var(--accent)}
+  .hero-big{font-size:clamp(34px,9vw,46px);font-weight:900;letter-spacing:-1.6px;line-height:1.15;color:#fff;font-variant-numeric:tabular-nums}
+  .hero-big small{font-size:.45em;font-weight:800;letter-spacing:0;margin-left:3px;color:var(--dim)}
+  .hero-line{font-size:12.5px;color:#d2e4f2;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.6}
+  .hero-line b{color:#bae6fd}
+  .hero-totals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,.09)}
+  .hero-total .lbl{font-size:11.5px;font-weight:800;color:var(--dim)}
+  .hero-total .val{font-size:clamp(17px,4.3vw,22px);font-weight:900;letter-spacing:-.6px;color:#a5e8ff;font-variant-numeric:tabular-nums}
+  .hero-total .val.neg{color:#fecdd3}
+  .hero-total .val.pos{color:#a7f3d0}
+
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:16px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v small{font-size:.72em;font-weight:800;color:var(--dim);margin-left:1px}
+
+  .cmp{display:grid;gap:8px}
+  .cmp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}
+  .cmp-row .cl{font-size:12.5px;font-weight:800;color:#d2e4f2}
+  .cmp-row .cl small{font-weight:700;color:var(--dim2);margin-left:5px}
+  .cmp-row .cv{font-size:14.5px;font-weight:900;font-variant-numeric:tabular-nums;color:#bae6fd}
+  .cmp-row .cbar{grid-column:1 / -1;height:6px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
+  .cmp-row .cbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,rgba(56,189,248,.65),rgba(34,211,238,.95))}
+  .cmp-row.is-cur{border-color:rgba(56,189,248,.5);background:rgba(56,189,248,.10)}
+  .cmp-row.is-cur .cv{color:#fff}
+
+  .tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:13px}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+  th,td{padding:8px 7px;text-align:right;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}
+  thead th{font-size:11px;color:var(--dim2);font-weight:800;background:rgba(255,255,255,.03)}
+  tbody th{text-align:left;font-weight:800;color:#cfe0ee;padding-left:10px;white-space:normal;line-height:1.45;word-break:keep-all}
+  tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
+  td.ev{color:#a5e8ff;font-weight:900}
+  td.gas{color:#fde3a7;font-weight:900}
+
+  .basis{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:12.5px;color:#c6d8e6;word-break:keep-all}
+  .basis li{position:relative;padding-left:16px;line-height:1.6}
+  .basis li:before{content:"";position:absolute;left:2px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--sky);opacity:.85}
+  .basis b{color:#bae6fd}
+  .tips{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:12.5px;color:#c6d8e6;word-break:keep-all;line-height:1.6}
+  .tips li{padding-left:20px;position:relative}
+  .tips li:before{content:"✓";position:absolute;left:2px;top:0;color:var(--sky);font-weight:900}
+  .foot{margin-top:16px;font-size:11.5px;color:var(--dim2);line-height:1.7;word-break:keep-all}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;max-width:calc(100vw - 32px);
+    background:rgba(238,246,252,.96);color:#04121c;font-size:13px;font-weight:800;border-radius:12px;padding:10px 16px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 16px 34px -16px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">전기차 충전 비용 계산기</span>
+  <h1>전기차 충전 비용 계산기</h1>
+  <p class="sub">배터리 용량·전비·<b>완속/급속 충전 단가</b>로 100km당 충전비, 1회 완충 비용과 거리, 월 충전비를 계산하고 <b>휘발유차 유류비</b>와 비교합니다. 단가와 전비는 예시 기본값이니 요금제·차종에 맞게 바꿔 보세요.</p>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>① <b>차량·요금</b> 입력</h2><span class="mini">입력은 이 기기에만 저장</span></div>
+
+        <div class="field">
+          <div class="flabel">차종 프리셋 <span style="color:var(--dim2);font-weight:700">(용량·전비 예시)</span></div>
+          <div class="seg" id="presetSeg">
+            <button type="button" data-preset="small" aria-pressed="false">소형 42kWh·6.5</button>
+            <button type="button" data-preset="mid" aria-pressed="false">중형 64kWh·5.5</button>
+            <button type="button" data-preset="suv" aria-pressed="false">SUV 100kWh·4.8</button>
+          </div>
+        </div>
+
+        <div class="two">
+          <div class="field">
+            <label for="fCap">배터리 용량</label>
+            <div class="inrow"><input id="fCap" type="number" inputmode="decimal" min="20" max="150" step="0.1" value="64"><span class="unit">kWh</span></div>
+          </div>
+          <div class="field">
+            <label for="fEff">전비</label>
+            <div class="inrow"><input id="fEff" type="number" inputmode="decimal" min="3" max="9" step="0.1" value="5.5"><span class="unit">km/kWh</span></div>
+          </div>
+        </div>
+
+        <div class="two">
+          <div class="field">
+            <label for="fSlow">완속 충전 단가</label>
+            <div class="inrow"><input id="fSlow" type="number" inputmode="numeric" min="50" max="600" step="1" value="190"><span class="unit">원/kWh</span></div>
+          </div>
+          <div class="field">
+            <label for="fFast">급속 충전 단가</label>
+            <div class="inrow"><input id="fFast" type="number" inputmode="numeric" min="100" max="1200" step="1" value="350"><span class="unit">원/kWh</span></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="fRatio">급속 충전 비율</label>
+          <div class="range-wrap">
+            <input id="fRatio" type="range" min="0" max="100" step="5" value="30" aria-describedby="ratioHint">
+            <span class="range-val" id="ratioVal">30%</span>
+          </div>
+          <div class="range-ends"><span>완속 100%</span><span>급속 100%</span></div>
+          <div class="hint" id="ratioHint">요금 계산에는 완속·급속을 이 비율로 섞은 <b>혼합 단가</b>를 씁니다. (완속 <span id="ratioSlow">70</span>% · 급속 <span id="ratioFast">30</span>%)</div>
+        </div>
+
+        <div class="field">
+          <label for="fMonth">월 주행거리</label>
+          <div class="inrow"><input id="fMonth" type="number" inputmode="numeric" min="100" max="10000" step="10" value="1500"><span class="unit">km</span></div>
+        </div>
+
+        <div class="panel-h" style="margin-top:14px;margin-bottom:8px"><h2>② <b>비교할</b> 휘발유차</h2></div>
+        <div class="two">
+          <div class="field">
+            <label for="fGas">휘발유 가격</label>
+            <div class="inrow"><input id="fGas" type="number" inputmode="numeric" min="800" max="4000" step="10" value="1650"><span class="unit">원/L</span></div>
+          </div>
+          <div class="field">
+            <label for="fGasEff">휘발유차 연비</label>
+            <div class="inrow"><input id="fGasEff" type="number" inputmode="decimal" min="5" max="30" step="0.1" value="13"><span class="unit">km/L</span></div>
+          </div>
+        </div>
+
+        <div class="err" id="err" role="alert" hidden></div>
+        <div class="btnrow">
+          <button class="btn primary" id="copyBtn" type="button">요약 복사</button>
+          <button class="btn" id="resetBtn" type="button">기본값으로</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>충전 방식별 <b>100km 비용</b></h2><span class="mini">혼합이 현재 설정</span></div>
+        <div class="cmp" id="cmpBox">
+          <div class="cmp-row" id="cmpSlow">
+            <span class="cl">완속만 충전<small>190원/kWh 기준</small></span>
+            <span class="cv" id="cmpSlowVal">—</span>
+            <span class="cbar"><i id="cmpSlowBar"></i></span>
+          </div>
+          <div class="cmp-row is-cur" id="cmpMix">
+            <span class="cl">혼합 충전<small>현재 비율</small></span>
+            <span class="cv" id="cmpMixVal">—</span>
+            <span class="cbar"><i id="cmpMixBar"></i></span>
+          </div>
+          <div class="cmp-row" id="cmpFast">
+            <span class="cl">급속만 충전<small>350원/kWh 기준</small></span>
+            <span class="cv" id="cmpFastVal">—</span>
+            <span class="cbar"><i id="cmpFastBar"></i></span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section id="hero" data-save="pos">
+        <div class="hero-top">
+          <span class="hero-label">100KM당 충전비</span>
+          <span class="badge" id="heroBadge">휘발유차 대비 65.9% 절약</span>
+        </div>
+        <div class="hero-big" id="heroBig">4,327<small>원</small></div>
+        <p class="hero-line" id="heroLine"></p>
+        <div class="hero-totals">
+          <div class="hero-total"><div class="lbl">월 충전비</div><div class="val" id="heroMonth">—</div></div>
+          <div class="hero-total"><div class="lbl">휘발유차 대비 월 절약</div><div class="val" id="heroSave">—</div></div>
+        </div>
+      </section>
+
+      <div class="kpis">
+        <div class="kpi"><div class="k">1회 완충 비용</div><div class="v" id="kFullCost">—</div></div>
+        <div class="kpi"><div class="k">1회 완충 거리</div><div class="v" id="kFullRange">—</div></div>
+        <div class="kpi"><div class="k">1km당 충전비</div><div class="v" id="kPerKm">—</div></div>
+        <div class="kpi"><div class="k">월 충전량</div><div class="v" id="kMonthKwh">—</div></div>
+        <div class="kpi"><div class="k">월 충전 횟수</div><div class="v" id="kCharges">—</div></div>
+        <div class="kpi"><div class="k">연간 절약액</div><div class="v" id="kYearSave">—</div></div>
+      </div>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-h"><h2>전기차 vs <b>휘발유차</b></h2><span class="mini" id="cmpMini">월 1,500km 기준</span></div>
+        <div class="tblwrap">
+          <table>
+            <thead><tr><th style="text-align:left">항목</th><th>전기차</th><th>휘발유차</th><th>차이</th></tr></thead>
+            <tbody>
+              <tr><th>월 주행거리</th><td class="ev" id="rMonthEv">—</td><td class="gas" id="rMonthGas">—</td><td>—</td></tr>
+              <tr><th>월 에너지 사용</th><td class="ev" id="rKwh">—</td><td class="gas" id="rL">—</td><td>—</td></tr>
+              <tr><th>월 비용</th><td class="ev" id="rMonthCost">—</td><td class="gas" id="rMonthGasCost">—</td><td id="rMonthDiff">—</td></tr>
+              <tr><th>연간 비용</th><td class="ev" id="rYearCost">—</td><td class="gas" id="rYearGas">—</td><td id="rYearDiff">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="tips" style="margin-top:12px">
+          <li>단가는 계절·요금제·회원 여부에 따라 달라요. 실제 청구서에 맞춰 직접 수정하세요.</li>
+          <li>전비는 겨울에 20~30% 떨어지기 쉬워요. 계절별로 바꿔 계산해 보면 좋아요.</li>
+          <li>차량 가격·보험료·정비비는 여기에 들어가지 않아요. 에너지 비용만 비교합니다.</li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>계산 <b>기준</b></h2><span class="mini">완속·급속 혼합 단가</span></div>
+        <ul class="basis" id="basisTxt"></ul>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">모든 계산은 브라우저에서만 동작하고 기록은 이 기기의 <code>localStorage</code>에만 저장됩니다. 외부 요청 0개 · 설치·로그인 없음.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var STORE = 'ev:state:v1';
+  var DEF = { cap: 64, eff: 5.5, slow: 190, fast: 350, ratio: 30, month: 1500, gas: 1650, gasEff: 13 };
+  var LIMITS = { cap: [20, 150], eff: [3, 9], slow: [50, 600], fast: [100, 1200], ratio: [0, 100], month: [100, 10000], gas: [800, 4000], gasEff: [5, 30] };
+  var PRESETS = [
+    { id: 'small', name: '소형 EV', cap: 42, eff: 6.5 },
+    { id: 'mid', name: '중형 EV', cap: 64, eff: 5.5 },
+    { id: 'suv', name: '대형 SUV', cap: 100, eff: 4.8 }
+  ];
+  var FIELDS = [
+    { key: 'cap', id: 'fCap', label: '배터리 용량', range: '20~150kWh' },
+    { key: 'eff', id: 'fEff', label: '전비', range: '3~9km/kWh' },
+    { key: 'slow', id: 'fSlow', label: '완속 충전 단가', range: '50~600원/kWh' },
+    { key: 'fast', id: 'fFast', label: '급속 충전 단가', range: '100~1,200원/kWh' },
+    { key: 'month', id: 'fMonth', label: '월 주행거리', range: '100~10,000km' },
+    { key: 'gas', id: 'fGas', label: '휘발유 가격', range: '800~4,000원/L' },
+    { key: 'gasEff', id: 'fGasEff', label: '휘발유차 연비', range: '5~30km/L' }
+  ];
+  var INT_KEYS = { slow: 1, fast: 1, month: 1, gas: 1 };
+
+  function R(x) { return Math.floor(x + 0.5); }
+  function comma(n) { return format(R(Math.abs(n)), ','); }
+  function format(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function won(n) { return (n < 0 ? '-' : '') + comma(n) + '원'; }
+  function num1(x) { var v = R(x * 10) / 10; return v % 1 === 0 ? String(v) : v.toFixed(1); }
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+
+  var st = copy(DEF);
+
+  function compute(s) {
+    var mix = s.slow * (100 - s.ratio) / 100 + s.fast * s.ratio / 100;
+    var kwh100 = 100 / s.eff;
+    var per100 = R(kwh100 * mix);
+    var slow100 = R(kwh100 * s.slow);
+    var fast100 = R(kwh100 * s.fast);
+    var perKm = R(mix / s.eff * 10) / 10;
+    var fullCost = R(s.cap * mix);
+    var fullRange = R(s.cap * s.eff);
+    var monthKwh = s.month / s.eff;
+    var monthKwhD = R(monthKwh * 10) / 10;
+    var monthCost = R(monthKwh * mix);
+    var charges = R(s.month / fullRange * 10) / 10;
+    var gasL = s.month / s.gasEff;
+    var gasLD = R(gasL * 10) / 10;
+    var gasMonth = R(gasL * s.gas);
+    var saveMonth = gasMonth - monthCost;
+    var saveYear = saveMonth * 12;
+    var savePct = R((1 - monthCost / gasMonth) * 1000) / 10;
+    return {
+      mix: mix, mix10: R(mix * 10) / 10, per100: per100, slow100: slow100, fast100: fast100,
+      perKm: perKm, fullCost: fullCost, fullRange: fullRange, monthKwhD: monthKwhD,
+      monthCost: monthCost, charges: charges, gasLD: gasLD, gasMonth: gasMonth,
+      saveMonth: saveMonth, saveYear: saveYear, savePct: savePct,
+      yearCost: monthCost * 12, yearGas: gasMonth * 12
+    };
+  }
+
+  function paint() {
+    var r = compute(st);
+    var saveNeg = r.saveMonth < 0;
+    $('hero').setAttribute('data-save', saveNeg ? 'neg' : 'pos');
+    $('heroBadge').textContent = saveNeg
+      ? '휘발유차보다 ' + Math.abs(r.savePct).toFixed(1) + '% 비쌈'
+      : '휘발유차 대비 ' + r.savePct.toFixed(1) + '% 절약';
+    $('heroBig').innerHTML = comma(r.per100) + '<small>원</small>';
+    $('heroLine').innerHTML = '혼합 단가 <b>' + num1(r.mix10) + '원/kWh</b> (완속 ' + (100 - st.ratio) + '% · 급속 ' + st.ratio + '%) · 전비 ' + st.eff + 'km/kWh';
+    $('heroMonth').textContent = won(r.monthCost);
+    var hs = $('heroSave');
+    hs.textContent = (r.saveMonth > 0 ? '+' : '') + won(r.saveMonth);
+    hs.className = 'val ' + (r.saveMonth < 0 ? 'neg' : (r.saveMonth > 0 ? 'pos' : ''));
+
+    $('kFullCost').innerHTML = comma(r.fullCost) + '<small>원</small>';
+    $('kFullRange').innerHTML = comma(r.fullRange) + '<small>km</small>';
+    $('kPerKm').innerHTML = r.perKm.toFixed(1) + '<small>원</small>';
+    $('kMonthKwh').innerHTML = num1(r.monthKwhD) + '<small>kWh</small>';
+    $('kCharges').innerHTML = r.charges.toFixed(1) + '<small>회</small>';
+    $('kYearSave').innerHTML = (r.saveYear > 0 ? '+' : (r.saveYear < 0 ? '-' : '')) + comma(r.saveYear) + '<small>원</small>';
+
+    // 충전 방식별 100km 비용
+    $('cmpSlowVal').textContent = won(r.slow100);
+    $('cmpMixVal').textContent = won(r.per100);
+    $('cmpFastVal').textContent = won(r.fast100);
+    $('cmpSlowVal').parentNode.querySelector('small').textContent = comma(st.slow) + '원/kWh 기준';
+    $('cmpMixVal').parentNode.querySelector('small').textContent = '완속 ' + (100 - st.ratio) + '% · 급속 ' + st.ratio + '%';
+    $('cmpFastVal').parentNode.querySelector('small').textContent = comma(st.fast) + '원/kWh 기준';
+    var maxC = Math.max(r.slow100, r.per100, r.fast100, 1);
+    $('cmpSlowBar').style.width = (r.slow100 / maxC * 100).toFixed(1) + '%';
+    $('cmpMixBar').style.width = (r.per100 / maxC * 100).toFixed(1) + '%';
+    $('cmpFastBar').style.width = (r.fast100 / maxC * 100).toFixed(1) + '%';
+
+    // 비교 표
+    $('cmpMini').textContent = '월 ' + comma(st.month) + 'km 기준';
+    $('rMonthEv').textContent = comma(st.month) + 'km';
+    $('rMonthGas').textContent = comma(st.month) + 'km';
+    $('rKwh').textContent = num1(r.monthKwhD) + 'kWh';
+    $('rL').textContent = num1(r.gasLD) + 'L';
+    $('rMonthCost').textContent = won(r.monthCost);
+    $('rMonthGasCost').textContent = won(r.gasMonth);
+    $('rMonthDiff').textContent = (r.saveMonth > 0 ? '+' : '') + won(r.saveMonth);
+    $('rYearCost').textContent = won(r.yearCost);
+    $('rYearGas').textContent = won(r.yearGas);
+    $('rYearDiff').textContent = (r.saveYear > 0 ? '+' : '') + won(r.saveYear);
+
+    // 프리셋 강조
+    var pb = document.querySelectorAll('#presetSeg button');
+    for (var i = 0; i < pb.length; i++) {
+      var p = PRESETS[i];
+      pb[i].setAttribute('aria-pressed', String(st.cap === p.cap && st.eff === p.eff));
+    }
+    // 슬라이더 표시
+    $('ratioVal').textContent = st.ratio + '%';
+    $('ratioSlow').textContent = String(100 - st.ratio);
+    $('ratioFast').textContent = String(st.ratio);
+
+    // 계산 기준
+    $('basisTxt').innerHTML = [
+      '혼합 단가 = 완속 단가 × ' + (100 - st.ratio) + '% + 급속 단가 × ' + st.ratio + '% → <b>' + num1(r.mix10) + '원/kWh</b>',
+      '100km당 충전비 = 100 ÷ 전비(' + st.eff + 'km/kWh) × 혼합 단가 → <b>' + won(r.per100) + '</b>',
+      '1회 완충 = 배터리 용량(' + st.cap + 'kWh) × 혼합 단가 → <b>' + won(r.fullCost) + '</b> · 거리 ' + comma(r.fullRange) + 'km',
+      '월 충전비 = 월 주행거리 ÷ 전비 × 혼합 단가 → <b>' + won(r.monthCost) + '</b>',
+      '휘발유차 월 유류비 = 월 주행거리 ÷ 연비(' + st.gasEff + 'km/L) × 휘발유 ' + comma(st.gas) + '원/L → <b>' + won(r.gasMonth) + '</b>',
+      '절약액 = 휘발유차 월 유류비 − 월 충전비 → 월 ' + won(r.saveMonth) + ' · 연 ' + won(r.saveYear)
+    ].map(function (t) { return '<li>' + t + '</li>'; }).join('');
+  }
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== 'object') return;
+      Object.keys(DEF).forEach(function (k) {
+        if (typeof s[k] === 'number' && Number.isFinite(s[k]) && s[k] >= LIMITS[k][0] && s[k] <= LIMITS[k][1]) {
+          st[k] = s[k];
+        }
+      });
+      if (!Number.isInteger(st.ratio)) st.ratio = Math.round(st.ratio);
+    } catch (e) {}
+  }
+
+  function syncInputs() {
+    $('fCap').value = String(st.cap);
+    $('fEff').value = String(st.eff);
+    $('fSlow').value = String(st.slow);
+    $('fFast').value = String(st.fast);
+    $('fMonth').value = String(st.month);
+    $('fGas').value = String(st.gas);
+    $('fGasEff').value = String(st.gasEff);
+    $('fRatio').value = String(st.ratio);
+  }
+
+  function validateInputs() {
+    var vals = {};
+    for (var i = 0; i < FIELDS.length; i++) {
+      var f = FIELDS[i];
+      var v = Number($(f.id).value);
+      if ($(f.id).value.trim() === '' || !Number.isFinite(v) || v < LIMITS[f.key][0] || v > LIMITS[f.key][1]) {
+        return { ok: false, msg: f.label + '은(는) ' + f.range + ' 사이로 입력하세요.' };
+      }
+      if (INT_KEYS[f.key] && !Number.isInteger(v)) {
+        return { ok: false, msg: f.label + '은(는) 정수로 입력하세요.' };
+      }
+      vals[f.key] = v;
+    }
+    return { ok: true, vals: vals };
+  }
+
+  function onInput() {
+    var v = validateInputs();
+    $('err').hidden = v.ok;
+    if (!v.ok) { $('err').textContent = v.msg; return false; }
+    Object.keys(v.vals).forEach(function (k) { st[k] = v.vals[k]; });
+    save();
+    paint();
+    return true;
+  }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+
+  function summaryText() {
+    var r = compute(st);
+    return [
+      '전기차 충전 비용 계산',
+      '· 100km당 충전비: ' + won(r.per100) + ' (혼합 ' + num1(r.mix10) + '원/kWh · 완속 ' + (100 - st.ratio) + '%/급속 ' + st.ratio + '%)',
+      '· 1회 완충: ' + won(r.fullCost) + ' · ' + comma(r.fullRange) + 'km',
+      '· 월 ' + comma(st.month) + 'km → ' + num1(r.monthKwhD) + 'kWh · 월 충전비 ' + won(r.monthCost) + ' (월 ' + r.charges.toFixed(1) + '회 완충)',
+      '· 휘발유차 월 유류비 ' + won(r.gasMonth) + ' → 월 ' + won(r.saveMonth) + ' · 연 ' + won(r.saveYear) + ' 절약 (' + r.savePct.toFixed(1) + '%)'
+    ].join('\n');
+  }
+
+  function copySummary() {
+    var text = summaryText();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      toast('요약을 복사했어요');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('요약을 복사했어요'); }, fallback);
+    } else fallback();
+  }
+
+  function applyPreset(id) {
+    for (var i = 0; i < PRESETS.length; i++) {
+      if (PRESETS[i].id === id) {
+        st.cap = PRESETS[i].cap; st.eff = PRESETS[i].eff;
+        save(); syncInputs(); paint();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function reset() {
+    st = copy(DEF);
+    save(); syncInputs();
+    $('err').hidden = true;
+    paint();
+    toast('기본값으로 되돌렸어요');
+  }
+
+  FIELDS.forEach(function (f) { $(f.id).addEventListener('input', onInput); });
+  $('fRatio').addEventListener('input', function () {
+    st.ratio = Number($('fRatio').value);
+    save(); paint();
+  });
+  $('presetSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-preset]');
+    if (!b) return;
+    applyPreset(b.getAttribute('data-preset'));
+  });
+  $('copyBtn').addEventListener('click', copySummary);
+  $('resetBtn').addEventListener('click', reset);
+
+  load(); syncInputs(); paint();
+
+  /* 테스트용 API */
+  window.EV = {
+    compute: function (s) { return compute(s || st); },
+    state: function () { return copy(st); },
+    defaults: function () { return copy(DEF); },
+    presets: function () { return copy(PRESETS); },
+    limits: function () { return copy(LIMITS); },
+    setField: function (k, v) {
+      var f = FIELDS.filter(function (x) { return x.key === k; })[0];
+      if (!f) return null;
+      $(f.id).value = String(v);
+      onInput();
+      return copy(st);
+    },
+    setRatio: function (r) { $('fRatio').value = String(r); $('fRatio').dispatchEvent(new Event('input')); return st.ratio; },
+    applyPreset: applyPreset,
+    reset: reset,
+    copySummary: copySummary,
+    summaryText: summaryText
+  };
+})();
+</script>
+</body>
+</html>

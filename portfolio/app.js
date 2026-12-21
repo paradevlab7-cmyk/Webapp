@@ -978,7 +978,8 @@
     var navList = visibleApps();
     var navIdx = -1;
     for (var ni = 0; ni < navList.length; ni++) if (navList[ni].slug === slug) { navIdx = ni; break; }
-    /* 2026-12-13 개선: 이전/다음 버튼에 이동할 앱 이름을 미리 보여 준다 */
+    /* 2026-12-13 개선: 이전/다음 버튼에 이동할 앱 이름을 미리 보여 준다
+       2026-12-21 개선: 이동할 앱 아이콘(.nav-ic)도 함께 — 좁은 화면에서 이름을 숨겨도 아이콘은 보인다 */
     var navSingle = navList.length < 2;
     var navPrev = navIdx >= 0 ? navList[(navIdx - 1 + navList.length) % navList.length] : null;
     var navNext = navIdx >= 0 ? navList[(navIdx + 1) % navList.length] : null;
@@ -994,7 +995,7 @@
           ' title="' + (navSingle ? '이동할 앱이 없어요' : '이전 앱: ' + esc(navPrev.name)) + '"' +
           (navSingle ? ' disabled' : '') + '>' +
           '<span class="nav-arw" aria-hidden="true">←</span><span class="nav-lb">이전</span>' +
-          (navSingle ? '' : '<span class="nav-nm" aria-hidden="true">' + esc(navName(navPrev)) + '</span>') +
+          (navSingle ? '' : '<span class="nav-ic" aria-hidden="true">' + esc(navPrev.icon || '◈') + '</span><span class="nav-nm" aria-hidden="true">' + esc(navName(navPrev)) + '</span>') +
         '</button>' +
         '<span class="m-nav-pos" id="modalPos">' +
           (navIdx < 0 ? '–' : (navIdx + 1) + ' / ' + navList.length) + '</span>' +
@@ -1002,7 +1003,7 @@
           ' aria-label="' + (navSingle ? '다음 앱' : '다음 앱: ' + esc(navNext.name)) + '"' +
           ' title="' + (navSingle ? '이동할 앱이 없어요' : '다음 앱: ' + esc(navNext.name)) + '"' +
           (navSingle ? ' disabled' : '') + '>' +
-          (navSingle ? '' : '<span class="nav-nm" aria-hidden="true">' + esc(navName(navNext)) + '</span>') +
+          (navSingle ? '' : '<span class="nav-ic" aria-hidden="true">' + esc(navNext.icon || '◈') + '</span><span class="nav-nm" aria-hidden="true">' + esc(navName(navNext)) + '</span>') +
           '<span class="nav-lb">다음</span><span class="nav-arw" aria-hidden="true">→</span>' +
         '</button>' +
       '</div>' +
