@@ -909,8 +909,11 @@ html[data-layout="grid"] .card-foot{display:none}
   display:none;max-width:120px;overflow:hidden;text-overflow:ellipsis;
   vertical-align:bottom;font-weight:700;color:var(--dim-2);
 }
+/* 2026-12-22 개선: 이동할 앱 이름 옆에 날짜(MM.DD) 표시 — 이름과 같은 폭 조건에서 보인다 */
+.m-nav-btn .nav-dt{display:none;font-size:10px;font-weight:800;color:var(--dim-2);font-variant-numeric:tabular-nums;letter-spacing:.01em;opacity:.9}
 @media(min-width:720px){
   .m-nav-btn .nav-nm{display:inline-block}
+  .m-nav-btn .nav-dt{display:inline-block}
   .m-nav-btn:hover .nav-nm{color:var(--dim)}
 }
 .m-nav-pos{font-size:11px;font-weight:800;color:var(--dim-2);font-variant-numeric:tabular-nums;letter-spacing:.03em}

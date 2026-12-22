@@ -987,6 +987,12 @@
       if (!o) return '';
       return String(o.name).length > 12 ? String(o.name).slice(0, 12) + '…' : String(o.name);
     };
+    /* 2026-12-22 개선: 이동할 앱의 날짜(MM.DD)를 이름 옆에 함께 보여 준다 */
+    var navDate = function (o) {
+      if (!o || !o.date) return '';
+      var d = String(o.date).split('-');
+      return d.length >= 3 ? d[1] + '.' + d[2] : '';
+    };
 
     el.modalBody.innerHTML = '' +
       '<div class="m-nav">' +
@@ -995,7 +1001,7 @@
           ' title="' + (navSingle ? '이동할 앱이 없어요' : '이전 앱: ' + esc(navPrev.name)) + '"' +
           (navSingle ? ' disabled' : '') + '>' +
           '<span class="nav-arw" aria-hidden="true">←</span><span class="nav-lb">이전</span>' +
-          (navSingle ? '' : '<span class="nav-ic" aria-hidden="true">' + esc(navPrev.icon || '◈') + '</span><span class="nav-nm" aria-hidden="true">' + esc(navName(navPrev)) + '</span>') +
+          (navSingle ? '' : '<span class="nav-ic" aria-hidden="true">' + esc(navPrev.icon || '◈') + '</span><span class="nav-nm" aria-hidden="true">' + esc(navName(navPrev)) + '</span><span class="nav-dt" aria-hidden="true">' + esc(navDate(navPrev)) + '</span>') +
         '</button>' +
         '<span class="m-nav-pos" id="modalPos">' +
           (navIdx < 0 ? '–' : (navIdx + 1) + ' / ' + navList.length) + '</span>' +
@@ -1003,7 +1009,7 @@
           ' aria-label="' + (navSingle ? '다음 앱' : '다음 앱: ' + esc(navNext.name)) + '"' +
           ' title="' + (navSingle ? '이동할 앱이 없어요' : '다음 앱: ' + esc(navNext.name)) + '"' +
           (navSingle ? ' disabled' : '') + '>' +
-          (navSingle ? '' : '<span class="nav-ic" aria-hidden="true">' + esc(navNext.icon || '◈') + '</span><span class="nav-nm" aria-hidden="true">' + esc(navName(navNext)) + '</span>') +
+          (navSingle ? '' : '<span class="nav-ic" aria-hidden="true">' + esc(navNext.icon || '◈') + '</span><span class="nav-nm" aria-hidden="true">' + esc(navName(navNext)) + '</span><span class="nav-dt" aria-hidden="true">' + esc(navDate(navNext)) + '</span>') +
           '<span class="nav-lb">다음</span><span class="nav-arw" aria-hidden="true">→</span>' +
         '</button>' +
       '</div>' +

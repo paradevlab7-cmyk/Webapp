@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0c10">
+<title>2026-12-22 웹앱 3종 — 부동산 중개보수 계산기 · 로또 번호 분석기 · 발음 유사 단어 퀴즈</title>
+<meta name="description" content="매매·전세·월세 중개보수를 계산하는 계산기, 로또 6개 번호의 분포와 재미 점수를 보여 주는 분석기, 발음이 비슷한 영어 단어를 고르는 퀴즈 — 설치 없이 바로 쓰는 웹앱 3종.">
+<style>
+  [hidden]{display:none!important}
+  :root{--bg:#0a0c10;--line:rgba(255,255,255,.10);--txt:#eef3f8;--dim:#9ba9b8;
+    --b:#34d399;--v:#fbbf24;--g:#22d3ee}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1000px 500px at 8% -10%,rgba(52,211,153,.15),transparent 60%),
+      radial-gradient(900px 480px at 100% 0%,rgba(251,191,36,.14),transparent 58%),
+      radial-gradient(800px 460px at 50% 110%,rgba(34,211,238,.12),transparent 60%),
+      linear-gradient(180deg,#0a0c10,#07080b);
+    -webkit-font-smoothing:antialiased;line-height:1.6}
+  .wrap{max-width:1000px;margin:0 auto;padding:34px 18px 66px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .pf{text-decoration:none;font-size:12.5px;font-weight:800;color:#e9f5ef;
+    background:linear-gradient(120deg,rgba(52,211,153,.20),rgba(34,211,238,.16));
+    border:1px solid rgba(52,211,153,.38);border-radius:999px;padding:6px 13px}
+  h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:14px;margin:0 0 26px;word-break:keep-all}
+  .cards{display:grid;gap:14px}
+  @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
+  a.card{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,#161d22,#0f1418);
+    border:1px solid var(--line);border-radius:18px;padding:19px;
+    transition:transform .15s,border-color .15s,box-shadow .2s}
+  a.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.22);box-shadow:0 20px 40px -26px #000}
+  .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+  .card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.3px}
+  .tagline{color:var(--dim);font-size:13px;margin:0 0 12px;min-height:2.6em;word-break:keep-all}
+  .feat{list-style:none;padding:0;margin:0 0 14px;font-size:12.5px;color:#cfd8e0;display:grid;gap:5px;word-break:keep-all}
+  .feat li:before{content:"✓";color:var(--b);margin-right:6px;font-weight:700}
+  .card.v .feat li:before{color:var(--v)}
+  .card.g .feat li:before{color:var(--g)}
+  .go{font-size:13px;font-weight:800;color:#a7f3d0}
+  .card.v .go{color:#fde68a}
+  .card.g .go{color:#a5f3fc}
+  .note{margin-top:24px;font-size:12.5px;color:#7d8b98;text-align:center;line-height:1.8;word-break:keep-all}
+  .note code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <a class="pf" href="../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <h1>오늘 만든 웹앱 3종</h1>
+  <p class="sub">2026-12-22 · 설치·로그인 없이 브라우저에서 바로 동작합니다. 모든 기록은 내 기기에 저장됩니다.</p>
+  <div class="cards">
+    <a class="card b" href="./brokerage-fee/index.html">
+      <div class="ico" style="background:rgba(52,211,153,.16)">🏠</div>
+      <h2>부동산 중개보수 계산기</h2>
+      <p class="tagline">매매·전세·월세 중개보수 법정 상한과 부가세를 계산</p>
+      <ul class="feat">
+        <li>매매·전세·월세·주택 외 거래 유형별 법정 상한요율</li>
+        <li>한도액·협의 요율·부가세 반영해 내가 낼 중개보수</li>
+        <li>요율 구간표 현재 구간 강조·요약 복사·자동 저장</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card v" href="./lotto-stats/index.html">
+      <div class="ico" style="background:rgba(251,191,36,.16)">🍀</div>
+      <h2>로또 번호 분석기</h2>
+      <p class="tagline">1~45 중 6개를 골라 분포와 재미 점수를 확인</p>
+      <ul class="feat">
+        <li>합계·홀짝·저고·연속수·끝자리·구간 분포 분석</li>
+        <li>저장한 조합 20개와 내가 많이 고른 번호 통계</li>
+        <li>무작위 6개·재미 점수·요약 복사·자동 저장</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card g" href="./sound-alike-quiz/index.html">
+      <div class="ico" style="background:rgba(34,211,238,.16)">🗣️</div>
+      <h2>발음 유사 단어 퀴즈</h2>
+      <p class="tagline">뜻과 발음 힌트로 헷갈리는 영어 단어 10문제</p>
+      <ul class="feat">
+        <li>desert/dessert, quiet/quite 등 72그룹 150단어</li>
+        <li>4지선다 10문제·즉시 해설·틀린 단어 다시 보기</li>
+        <li>최고 점수 저장·숫자 키 1~4·Enter로 다음</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+  </div>
+  <p class="note">3종 모두 순수 HTML·CSS·JS 한 파일로 만들었습니다. 외부 라이브러리·폰트·CDN 요청 <code>0</code>개.<br>
+  기록은 브라우저 <code>localStorage</code>에만 남고 서버로 전송되지 않습니다.</p>
+</div>
+</body>
+</html>
