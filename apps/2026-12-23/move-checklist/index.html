@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#140c06">
+<title>이사 준비 체크리스트 — 이사일 D-day 단계별 할 일</title>
+<meta name="description" content="이사 날짜를 넣으면 D-30부터 D+14까지 단계별 이사 준비 할 일을 날짜와 함께 정리해 주는 체크리스트. 진행률·직접 추가·요약 복사·자동 저장.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#140c06;--panel:#21150a;--line:rgba(255,255,255,.10);
+    --txt:#fff6ea;--dim:#e0c9a9;--dim2:#ab8f6c;
+    --em:#fb923c;--amber:#fbbf24;--teal:#2dd4bf;--rose:#fb7185;--sky:#38bdf8;
+    --accent:#fb923c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(251,146,60,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(251,191,36,.10),transparent 58%),
+      linear-gradient(180deg,#140c06,#0b0603);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#fff1dd;font-size:12.5px;font-weight:800;border:1px solid rgba(251,146,60,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(251,146,60,.20),rgba(251,191,36,.12))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#2a1200;background:rgba(251,146,60,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#fed7aa}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(33,21,10,.98),rgba(16,10,4,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--em);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .field{margin-bottom:13px;min-width:0}
+  .field:last-child{margin-bottom:0}
+  .field > label,.field .flabel{display:block;font-size:12.5px;font-weight:800;color:#f3e3c9;margin-bottom:6px;letter-spacing:-.1px}
+  .field .hint{font-size:11.5px;color:var(--dim2);font-weight:700;margin-top:5px;word-break:keep-all;line-height:1.55}
+  .field .hint b{color:#fed7aa}
+  input[type=date],input[type=text],select{
+    width:100%;min-width:0;font:inherit;font-size:14.5px;font-weight:800;color:var(--txt);
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:10px 12px;outline:none;
+    color-scheme:dark}
+  input:focus,select:focus{border-color:var(--em);box-shadow:0 0 0 3px rgba(251,146,60,.16)}
+  .two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+  .err{margin:10px 0 0;font-size:12px;font-weight:800;color:#fecdd3;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.35);border-radius:10px;padding:8px 10px;word-break:keep-all}
+  .btnrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:13px}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:900;border-radius:12px;padding:11px 8px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);letter-spacing:-.2px;transition:background .15s,border-color .15s}
+  .btn:hover{border-color:rgba(255,255,255,.30)}
+  .btn.primary{border-color:transparent;background:linear-gradient(120deg,rgba(251,146,60,.95),rgba(251,191,36,.9));color:#2a1200}
+  .btn.small{padding:10px 12px}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(251,146,60,.22),transparent 70%),linear-gradient(180deg,#2e1b09,#170d04);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#2a1200;background:var(--accent)}
+  .hero-big{font-size:clamp(34px,9vw,48px);font-weight:900;letter-spacing:-1.8px;line-height:1.12;color:#fff;font-variant-numeric:tabular-nums}
+  .hero-line{font-size:12.5px;color:#f3e3c9;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.6}
+  .hero-line b{color:#fed7aa}
+  .prog{height:10px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden;margin-top:12px}
+  .prog span{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#fb923c,#fbbf24);transition:width .25s}
+  .hero-totals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
+  .hero-total .lbl{font-size:11.5px;font-weight:800;color:var(--dim)}
+  .hero-total .val{font-size:clamp(17px,4.3vw,22px);font-weight:900;letter-spacing:-.6px;color:#fed7aa;font-variant-numeric:tabular-nums}
+
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15.5px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v small{font-size:.72em;font-weight:800;color:var(--dim);margin-left:1px}
+
+  .phase{border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.025);margin-bottom:10px;overflow:hidden;min-width:0}
+  .phase:last-child{margin-bottom:0}
+  .ph-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 11px;background:rgba(255,255,255,.045);border-bottom:1px solid var(--line)}
+  .ph-lb{font-size:13px;font-weight:900;color:#fed7aa;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+  .ph-dt{font-size:11.5px;font-weight:800;color:var(--dim2);font-variant-numeric:tabular-nums}
+  .ph-today{font-size:10.5px;font-weight:900;border-radius:999px;padding:1px 8px;color:#052e21;background:#34d399}
+  .ph-cnt{margin-left:auto;font-size:11.5px;font-weight:900;color:var(--dim2);font-variant-numeric:tabular-nums}
+  .phase.all-done{border-color:rgba(52,211,153,.35)}
+  .phase.all-done .ph-cnt{color:#86efac}
+  .phase.past .ph-lb{color:var(--dim2)}
+  .trow{display:flex;align-items:flex-start;gap:10px;padding:9px 11px;border-bottom:1px solid rgba(255,255,255,.06);min-width:0}
+  .trow:last-child{border-bottom:0}
+  .tcheck{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:24px;height:24px;margin-top:1px;border-radius:8px;border:1.5px solid rgba(255,255,255,.30);background:rgba(255,255,255,.03);color:transparent;font:inherit;font-size:14px;font-weight:900;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0;transition:background .15s,border-color .15s}
+  .tcheck:hover{border-color:rgba(255,255,255,.55)}
+  .tcheck:focus-visible{outline:2px solid var(--em);outline-offset:2px}
+  .trow.done .tcheck{background:linear-gradient(120deg,#fb923c,#fbbf24);border-color:transparent;color:#2a1200}
+  .tbody{flex:1 1 auto;min-width:0}
+  .ttitle{font-size:13.5px;font-weight:800;color:var(--txt);letter-spacing:-.2px;word-break:keep-all;line-height:1.45}
+  .trow.done .ttitle{color:var(--dim2);text-decoration:line-through}
+  .tnote{font-size:11.5px;font-weight:700;color:var(--dim2);word-break:keep-all;line-height:1.5;margin-top:1px}
+  .trow.done .tnote{opacity:.7}
+  .tdel{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:26px;height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:var(--dim2);font:inherit;font-size:12px;cursor:pointer;padding:0}
+  .tdel:hover{color:#fecdd3;border-color:rgba(251,113,133,.45)}
+  .tdel:focus-visible{outline:2px solid var(--em);outline-offset:2px}
+  .ctag{display:inline-block;font-size:9.5px;font-weight:900;color:#2a1200;background:#fed7aa;border-radius:5px;padding:0 4px;margin-left:5px;vertical-align:1px}
+
+  .basis{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:12.5px;color:#ead6ba;word-break:keep-all}
+  .basis li{position:relative;padding-left:16px;line-height:1.6}
+  .basis li:before{content:"";position:absolute;left:2px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--em);opacity:.85}
+  .basis b{color:#fed7aa}
+  .tips{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:12.5px;color:#ead6ba;word-break:keep-all;line-height:1.6}
+  .tips li{padding-left:20px;position:relative}
+  .tips li:before{content:"✓";position:absolute;left:2px;top:0;color:var(--em);font-weight:900}
+  .foot{margin-top:16px;font-size:11.5px;color:var(--dim2);line-height:1.7;word-break:keep-all}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;max-width:calc(100vw - 32px);
+    background:rgba(255,246,234,.96);color:#1c1004;font-size:13px;font-weight:800;border-radius:12px;padding:10px 16px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 16px 34px -16px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">이사 준비 체크리스트</span>
+  <h1>이사 준비 체크리스트</h1>
+  <p class="sub"><b>이사 날짜</b>를 넣으면 D-30부터 D+14까지 해야 할 일을 <b>날짜와 단계</b>로 정리해 주는 체크리스트입니다. 할 일을 하나씩 체크하면 진행률이 올라가고, 우리 집에 맞는 할 일은 직접 추가할 수 있어요.</p>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>① <b>이사 날짜</b></h2><span class="mini">바꾸면 단계 날짜가 다시 계산</span></div>
+        <div class="field">
+          <label for="fDate">이사하는 날</label>
+          <input id="fDate" type="date" min="2020-01-01" max="2035-12-31" value="2027-01-22">
+          <div class="hint">날짜를 바꾸면 <b>단계별 날짜와 D-day</b>가 다시 계산돼요. 체크한 내용은 그대로 남아요.</div>
+        </div>
+        <div class="field">
+          <div class="flabel">빠른 선택</div>
+          <div class="btnrow" style="margin-top:0">
+            <button class="btn small" type="button" id="plus30">오늘+30일로 설정</button>
+            <button class="btn small" type="button" id="plus60">오늘+60일로 설정</button>
+          </div>
+        </div>
+        <div class="err" id="dateErr" role="alert" hidden></div>
+        <div class="btnrow">
+          <button class="btn primary" id="copyBtn" type="button">요약 복사</button>
+          <button class="btn" id="resetBtn" type="button">체크 모두 해제</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>② <b>단계별</b> 할 일</h2><span class="mini" id="taskMini">19개 · 10단계</span></div>
+        <div id="phases"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>③ <b>할 일</b> 직접 추가</h2><span class="mini">최대 30개</span></div>
+        <div class="two">
+          <div class="field">
+            <label for="cTitle">할 일 내용</label>
+            <input id="cTitle" type="text" maxlength="60" placeholder="예: 베란다 화분 정리">
+          </div>
+          <div class="field">
+            <label for="cOffset">언제</label>
+            <select id="cOffset">
+              <option value="-30">D-30</option>
+              <option value="-21">D-21</option>
+              <option value="-14">D-14</option>
+              <option value="-7">D-7</option>
+              <option value="-3">D-3</option>
+              <option value="-1">D-1</option>
+              <option value="0">D-DAY (이사 당일)</option>
+              <option value="3">D+3</option>
+              <option value="7">D+7</option>
+              <option value="14">D+14</option>
+              <option value="30">D+30</option>
+            </select>
+          </div>
+        </div>
+        <div class="err" id="addErr" role="alert" hidden></div>
+        <div class="btnrow" style="grid-template-columns:minmax(0,1fr)"><button class="btn primary" id="addBtn" type="button">할 일 추가</button></div>
+      </section>
+    </div>
+
+    <div>
+      <section id="hero">
+        <div class="hero-top">
+          <span class="hero-label">이사일까지</span>
+          <span class="badge" id="heroBadge">이사일 2027-01-22 (금)</span>
+        </div>
+        <div class="hero-big" id="heroBig">D-30</div>
+        <p class="hero-line" id="heroLine"></p>
+        <div class="prog" aria-hidden="true"><span id="progFill"></span></div>
+        <div class="hero-totals">
+          <div class="hero-total"><div class="lbl">완료한 할 일</div><div class="val" id="heroDone">—</div></div>
+          <div class="hero-total"><div class="lbl">남은 할 일</div><div class="val" id="heroLeft">—</div></div>
+        </div>
+      </section>
+
+      <div class="kpis">
+        <div class="kpi"><div class="k">완료</div><div class="v" id="kDone">—</div></div>
+        <div class="kpi"><div class="k">남은 항목</div><div class="v" id="kLeft">—</div></div>
+        <div class="kpi"><div class="k">완료율</div><div class="v" id="kPct">—</div></div>
+        <div class="kpi"><div class="k">다음 단계</div><div class="v" id="kNext">—</div></div>
+        <div class="kpi"><div class="k">7일 안에 할 일</div><div class="v" id="kWeek">—</div></div>
+        <div class="kpi"><div class="k">이사일</div><div class="v" id="kMove">—</div></div>
+      </div>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-h"><h2>단계 <b>안내</b></h2><span class="mini">D-day 기준 날짜</span></div>
+        <ul class="basis" id="basisTxt"></ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>알아 <b>두기</b></h2><span class="mini">참고용</span></div>
+        <ul class="tips">
+          <li>기본 할 일은 일반적인 <b>가정 이사</b> 기준이에요. 집·가족 상황에 맞게 직접 추가하거나 지워 보세요.</li>
+          <li><b>전입신고</b>는 새 주소로 이사한 날부터 14일 이내에 하면 돼요(주민센터 또는 정부24).</li>
+          <li><b>계량기 검침</b> 값은 이사 당일 사진으로 남겨 두면 관리비·공과금 정산에 편해요.</li>
+          <li>학교·어린이집·임대차 신고처럼 기관마다 기한이 다른 일도 있으니 담당 기관에 한 번 더 확인하세요.</li>
+          <li>모든 기록은 이 기기의 브라우저에만 저장돼요.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">모든 계산은 브라우저에서만 동작하고 기록은 이 기기의 <code>localStorage</code>에만 저장됩니다. 외부 요청 0개 · 설치·로그인 없음.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var STORE = 'mc:state:v1';
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  var MIN_DATE = '2020-01-01', MAX_DATE = '2035-12-31';
+  var DEFAULT_LEAD = 30;
+  var MAX_CUSTOM = 30;
+
+  /* 기본 할 일 19개 — offset(이사일 기준 일수) / 제목 / 메모 */
+  var TASKS = [
+    { id: 't1', off: -30, title: '이사 업체 견적 받고 예약하기', note: '포장이사·반포장이사 비교, 손 없는 날 확인' },
+    { id: 't2', off: -30, title: '새 집 하자 점검 일정 잡기', note: '입주 전 점검·도배·청소 일정' },
+    { id: 't3', off: -21, title: '버릴 가구·가전 정리 계획', note: '중고 거래·대형폐기물 신고' },
+    { id: 't4', off: -14, title: '주소 변경 목록 만들기', note: '은행·카드·보험·통신·정부24' },
+    { id: 't5', off: -14, title: '전기·가스·수도 이전/정지 신청', note: '한전·도시가스·상수도' },
+    { id: 't6', off: -14, title: '인터넷·TV 이전 설치 예약', note: '설치 기사 방문 시간' },
+    { id: 't7', off: -14, title: '우편물 주소 이전 서비스 신청', note: '우체국 주거이전 우편물 전송' },
+    { id: 't8', off: -7, title: '이사 박스·포장재 준비', note: '테이프·에어캡·마카' },
+    { id: 't9', off: -7, title: '학교·어린이집 전학 상담', note: '아이 학교 서류 미리 챙기기' },
+    { id: 't10', off: -7, title: '각 방 이름표·박스 번호 붙이기', note: '도착하면 새 집 방 이름으로' },
+    { id: 't11', off: -3, title: '냉장고·정수기·세탁기 이전 확인', note: '이전 설치·청소 예약' },
+    { id: 't12', off: -3, title: '관리비·공과금 정산 확인', note: '이전 집 마지막 계량기 검침' },
+    { id: 't13', off: -1, title: '냉장고 비우고 해동하기', note: '남은 음식 정리' },
+    { id: 't14', off: -1, title: '귀중품·서류 한 상자에 따로 챙기기', note: '신분증·계약서·통장·열쇠' },
+    { id: 't15', off: 0, title: '이사 당일 계량기 검침·열쇠 인수', note: '가스·전기·수도 검침 값 사진' },
+    { id: 't16', off: 0, title: '가스·전기·수도 사용 시작 확인', note: '새 집 계량기 위치 확인' },
+    { id: 't17', off: 3, title: '전입신고 하기', note: '주민센터 또는 정부24 · 이사한 날부터 14일 이내' },
+    { id: 't18', off: 7, title: '주소 변경 반영 확인', note: '은행·카드·보험·택배·앱' },
+    { id: 't19', off: 14, title: '확정일자·임대차 신고 확인', note: '임대차 신고 대상이면 30일 이내' }
+  ];
+  var OFFSETS = [-30, -21, -14, -7, -3, -1, 0, 3, 7, 14, 30];
+
+  function R(x) { return Math.floor(x + 0.5); }
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function parseDate(s) {
+    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    var p = s.split('-'), y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+    var t = Date.UTC(y, m - 1, d);
+    var dt = new Date(t);
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+    return t;
+  }
+  function fmtDate(t) {
+    var dt = new Date(t);
+    return dt.getUTCFullYear() + '-' + pad2(dt.getUTCMonth() + 1) + '-' + pad2(dt.getUTCDate());
+  }
+  function addDays(s, off) { return fmtDate(parseDate(s) + off * 86400000); }
+  function weekday(s) { return WD[new Date(parseDate(s)).getUTCDay()]; }
+  function fmtDateKo(s) { return s + ' (' + weekday(s) + ')'; }
+  function shortDate(s) { var p = s.split('-'); return p[1] + '.' + p[2]; }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function labelOf(off) { return off < 0 ? 'D' + off : (off === 0 ? 'D-DAY' : 'D+' + off); }
+  function diffDays(a, b) { return Math.round((parseDate(a) - parseDate(b)) / 86400000); }
+  function ddayLabel(moveDate, today) {
+    var d = diffDays(moveDate, today);
+    if (d > 0) return 'D-' + d;
+    if (d === 0) return 'D-DAY';
+    return 'D+' + (-d);
+  }
+
+  var st = null;
+
+  function defaultDate() { return addDays(todayStr(), DEFAULT_LEAD); }
+
+  function freshState() { return { moveDate: defaultDate(), done: {}, custom: [] }; }
+
+  function allTasks() {
+    var out = [];
+    for (var i = 0; i < TASKS.length; i++) {
+      var t = TASKS[i];
+      out.push({ id: t.id, off: t.off, title: t.title, note: t.note, custom: false });
+    }
+    for (var j = 0; j < st.custom.length; j++) {
+      var c = st.custom[j];
+      out.push({ id: c.id, off: c.off, title: c.title, note: '', custom: true });
+    }
+    return out;
+  }
+
+  function stats() {
+    var ts = allTasks();
+    var total = ts.length, done = 0;
+    for (var i = 0; i < ts.length; i++) if (st.done[ts[i].id]) done++;
+    var pct = total > 0 ? R(done / total * 100) : 0;
+    var today = todayStr();
+    var dd = diffDays(st.moveDate, today);
+    var weekEnd = addDays(today, 7);
+    var week = 0, next = null;
+    var phases = [];
+    for (var k = 0; k < OFFSETS.length; k++) {
+      var off = OFFSETS[k];
+      var items = ts.filter(function (t) { return t.off === off; });
+      if (!items.length) continue;
+      var pd = addDays(st.moveDate, off);
+      var dcount = items.filter(function (t) { return !!st.done[t.id]; }).length;
+      phases.push({ off: off, label: labelOf(off), date: pd, weekday: weekday(pd), total: items.length, done: dcount, isToday: pd === today });
+      if (!next && dcount < items.length) next = { off: off, label: labelOf(off), date: pd };
+      if (pd >= today && pd <= weekEnd && pd <= st.moveDate) {
+        week += items.length - dcount;
+      }
+    }
+    // phases 순서는 OFFSETS 순(날짜 오름차순)
+    var order = phases.slice().sort(function (a, b) { return a.off - b.off; });
+    return { total: total, done: done, left: total - done, pct: pct, dday: dd, ddayLabel: ddayLabel(st.moveDate, today), next: next, week: week, phaseCount: order.length };
+  }
+
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) {} }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return false;
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== 'object') return false;
+      if (parseDate(s.moveDate) === null || s.moveDate < MIN_DATE || s.moveDate > MAX_DATE) return false;
+      var done = {};
+      if (s.done && typeof s.done === 'object') {
+        Object.keys(s.done).forEach(function (k) { if (s.done[k]) done[k] = true; });
+      }
+      var custom = [];
+      if (Array.isArray(s.custom)) {
+        for (var i = 0; i < s.custom.length && custom.length < MAX_CUSTOM; i++) {
+          var c = s.custom[i];
+          if (!c || typeof c.title !== 'string' || !c.title.trim()) continue;
+          if (OFFSETS.indexOf(c.off) < 0) continue;
+          custom.push({ id: String(c.id || ('c' + (i + 1))), title: c.title.slice(0, 60), off: c.off });
+        }
+      }
+      st = { moveDate: s.moveDate, done: done, custom: custom };
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+  function showMsg(id, msg) { $(id).hidden = !msg; $(id).textContent = msg || ''; }
+
+  function toggle(id) {
+    var ts = allTasks(), found = false;
+    for (var i = 0; i < ts.length; i++) if (ts[i].id === id) found = true;
+    if (!found) return false;
+    if (st.done[id]) delete st.done[id]; else st.done[id] = true;
+    save(); render();
+    return true;
+  }
+
+  function setMoveDate(s) {
+    if (parseDate(s) === null) { showMsg('dateErr', '이사 날짜를 올바른 날짜(YYYY-MM-DD)로 입력하세요.'); return false; }
+    if (s < MIN_DATE || s > MAX_DATE) { showMsg('dateErr', '이사 날짜는 2020-01-01 ~ 2035-12-31 사이로 입력하세요.'); return false; }
+    st.moveDate = s; save(); showMsg('dateErr', ''); render();
+    return true;
+  }
+
+  function addTask(title, off) {
+    title = String(title || '').trim();
+    off = Number(off);
+    if (!title) { showMsg('addErr', '할 일 내용을 입력하세요.'); return false; }
+    if (title.length > 40) { showMsg('addErr', '할 일은 40자 이내로 입력하세요.'); return false; }
+    if (OFFSETS.indexOf(off) < 0) { showMsg('addErr', '언제 할 일인지 골라 주세요.'); return false; }
+    if (st.custom.length >= MAX_CUSTOM) { showMsg('addErr', '직접 추가는 ' + MAX_CUSTOM + '개까지 할 수 있어요.'); return false; }
+    var n = 1;
+    var used = {};
+    st.custom.forEach(function (c) { used[c.id] = true; });
+    while (used['c' + n]) n++;
+    st.custom.push({ id: 'c' + n, title: title, off: off });
+    save(); showMsg('addErr', ''); render();
+    return true;
+  }
+
+  function removeTask(id) {
+    for (var i = 0; i < st.custom.length; i++) {
+      if (st.custom[i].id === id) {
+        st.custom.splice(i, 1);
+        if (st.done[id]) delete st.done[id];
+        save(); render();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function resetChecks() {
+    if (!resetChecks._arm) {
+      resetChecks._arm = true;
+      toast('체크를 모두 해제하려면 한 번 더 누르세요');
+      clearTimeout(resetChecks._t);
+      resetChecks._t = setTimeout(function () { resetChecks._arm = false; }, 2600);
+      return false;
+    }
+    resetChecks._arm = false;
+    st.done = {};
+    save(); render();
+    toast('모든 체크를 해제했어요');
+    return true;
+  }
+
+  function render() {
+    var s = stats();
+    var ts = allTasks();
+    var today = todayStr();
+
+    // 날짜 입력동기화
+    if ($('fDate').value !== st.moveDate) $('fDate').value = st.moveDate;
+
+    // 히어로
+    $('heroBadge').textContent = '이사일 ' + fmtDateKo(st.moveDate);
+    $('heroBig').textContent = s.ddayLabel;
+    var d = s.dday;
+    $('heroLine').innerHTML = d > 0
+      ? '이사일 <b>' + fmtDateKo(st.moveDate) + '</b>까지 <b>' + d + '일</b> 남았어요 · 오늘 ' + fmtDateKo(today)
+      : (d === 0 ? '오늘이 <b>이사일</b>이에요 · 오늘 ' + fmtDateKo(today)
+        : '이사일이 <b>' + (-d) + '일</b> 지났어요 · 오늘 ' + fmtDateKo(today));
+    $('progFill').style.width = s.pct + '%';
+    $('heroDone').textContent = s.done + ' / ' + s.total;
+    $('heroLeft').textContent = s.left + '개';
+
+    $('kDone').textContent = s.done + ' / ' + s.total;
+    $('kLeft').textContent = s.left + '개';
+    $('kPct').textContent = s.pct + '%';
+    $('kNext').textContent = s.next ? (s.next.label + ' · ' + shortDate(s.next.date)) : '모두 완료';
+    $('kWeek').textContent = s.week + '개';
+    $('kMove').textContent = shortDate(st.moveDate) + ' (' + weekday(st.moveDate) + ')';
+    $('taskMini').textContent = s.total + '개 · ' + s.phaseCount + '단계';
+
+    // 단계별 목록
+    var html = [];
+    for (var k = 0; k < OFFSETS.length; k++) {
+      var off = OFFSETS[k];
+      var items = ts.filter(function (t) { return t.off === off; });
+      if (!items.length) continue;
+      var pd = addDays(st.moveDate, off);
+      var dcount = 0;
+      for (var c = 0; c < items.length; c++) if (st.done[items[c].id]) dcount++;
+      var cls = 'phase' + (dcount === items.length ? ' all-done' : '') + (pd < today && dcount < items.length ? ' past' : '');
+      html.push('<section class="' + cls + '" data-off="' + off + '" data-date="' + pd + '">' +
+        '<div class="ph-h"><span class="ph-lb">' + labelOf(off) + '</span><span class="ph-dt">' + fmtDateKo(pd) + '</span>' +
+        (pd === today ? '<span class="ph-today">오늘</span>' : '') +
+        '<span class="ph-cnt">' + dcount + ' / ' + items.length + '</span></div>');
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i], isDone = !!st.done[it.id];
+        html.push('<div class="trow' + (isDone ? ' done' : '') + '" data-id="' + it.id + '">' +
+          '<button type="button" class="tcheck" data-id="' + it.id + '" aria-pressed="' + String(isDone) + '" aria-label="' + esc(it.title) + (isDone ? ' 완료 취소' : ' 완료로 표시') + '">✓</button>' +
+          '<div class="tbody"><div class="ttitle">' + esc(it.title) + (it.custom ? '<span class="ctag">직접 추가</span>' : '') + '</div>' +
+          (it.note ? '<div class="tnote">' + esc(it.note) + '</div>' : '') + '</div>' +
+          (it.custom ? '<button type="button" class="tdel" data-del="' + it.id + '" aria-label="' + esc(it.title) + ' 삭제">✕</button>' : '') +
+        '</div>');
+      }
+      html.push('</section>');
+    }
+    $('phases').innerHTML = html.join('');
+
+    // 단계 안내 (기준 날짜)
+    var basis = [];
+    for (var b = 0; b < OFFSETS.length; b++) {
+      var o = OFFSETS[b];
+      var cnt = ts.filter(function (t) { return t.off === o; }).length;
+      if (!cnt) continue;
+      basis.push('<b>' + labelOf(o) + '</b> — ' + fmtDateKo(addDays(st.moveDate, o)) + ' · ' + cnt + '개');
+    }
+    $('basisTxt').innerHTML = basis.map(function (t) { return '<li>' + t + '</li>'; }).join('');
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function summaryText() {
+    var s = stats(), ts = allTasks();
+    var lines = ['이사 준비 체크리스트'];
+    lines.push('· 이사일 ' + fmtDateKo(st.moveDate) + ' · ' + s.ddayLabel);
+    lines.push('· 완료 ' + s.done + ' / ' + s.total + ' (' + s.pct + '%) · 남은 ' + s.left + '개');
+    if (s.next) lines.push('· 다음 단계: ' + s.next.label + ' (' + fmtDateKo(s.next.date) + ')');
+    var rem = ts.filter(function (t) { return !st.done[t.id]; });
+    if (rem.length) {
+      lines.push('· 남은 할 일:');
+      for (var k = 0; k < OFFSETS.length; k++) {
+        var o = OFFSETS[k];
+        var its = rem.filter(function (t) { return t.off === o; });
+        if (its.length) lines.push('  [' + labelOf(o) + ' ' + shortDate(addDays(st.moveDate, o)) + '] ' + its.map(function (t) { return t.title; }).join(', '));
+      }
+    } else lines.push('· 남은 할 일이 없어요. 모두 완료!');
+    return lines.join('\n');
+  }
+
+  function copySummary() {
+    var text = summaryText();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      toast('요약을 복사했어요');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('요약을 복사했어요'); }, fallback);
+    } else fallback();
+  }
+
+  // 이벤트
+  $('phases').addEventListener('click', function (e) {
+    var del = e.target.closest('button.tdel[data-del]');
+    if (del) { removeTask(del.getAttribute('data-del')); toast('직접 추가한 할 일을 지웠어요'); del.blur(); return; }
+    var chk = e.target.closest('button.tcheck[data-id]');
+    if (!chk) return;
+    toggle(chk.getAttribute('data-id'));
+    chk.blur();
+  });
+  $('fDate').addEventListener('change', function () { setMoveDate(this.value); });
+  $('plus30').addEventListener('click', function () { setMoveDate(addDays(todayStr(), 30)); toast('오늘+30일로 바꿨어요'); this.blur(); });
+  $('plus60').addEventListener('click', function () { setMoveDate(addDays(todayStr(), 60)); toast('오늘+60일로 바꿨어요'); this.blur(); });
+  $('addBtn').addEventListener('click', function () {
+    if (addTask($('cTitle').value, $('cOffset').value)) { $('cTitle').value = ''; toast('할 일을 추가했어요'); }
+    this.blur();
+  });
+  $('cTitle').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); $('addBtn').click(); }
+  });
+  $('copyBtn').addEventListener('click', copySummary);
+  $('resetBtn').addEventListener('click', function () { resetChecks(); this.blur(); });
+
+  if (!load()) st = freshState();
+  render(); save();
+
+  /* 테스트용 API */
+  window.MC = {
+    state: function () { return copy(st); },
+    tasks: function () { return allTasks(); },
+    template: function () { return copy(TASKS); },
+    offsets: function () { return copy(OFFSETS); },
+    stats: stats,
+    toggle: toggle,
+    setMoveDate: setMoveDate,
+    addTask: addTask,
+    removeTask: removeTask,
+    resetChecks: resetChecks,
+    addDays: addDays,
+    weekday: weekday,
+    ddayLabel: ddayLabel,
+    today: todayStr,
+    defaultDate: defaultDate,
+    summaryText: summaryText
+  };
+})();
+</script>
+</body>
+</html>

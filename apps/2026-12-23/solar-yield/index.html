@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#120d02">
+<title>태양광 발전 수익 계산기 — 연간 수익·투자 회수 기간·20년 누적</title>
+<meta name="description" content="설치 용량과 지역별 일평균 발전시간, 자가소비 비율, 전기요금·판매 단가로 태양광 발전의 연간 수익과 투자 회수 기간, 20년 누적 수익을 계산합니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#120d02;--panel:#1c1507;--line:rgba(255,255,255,.10);
+    --txt:#fff9ea;--dim:#d9c9a4;--dim2:#a8946c;
+    --em:#fbbf24;--amber:#fb923c;--teal:#2dd4bf;--rose:#fb7185;--sky:#38bdf8;
+    --accent:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(251,191,36,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(251,146,60,.12),transparent 58%),
+      linear-gradient(180deg,#120d02,#0a0701);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#fff6da;font-size:12.5px;font-weight:800;border:1px solid rgba(251,191,36,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(251,191,36,.20),rgba(251,146,60,.12))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#2a1c00;background:rgba(251,191,36,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#fde68a}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:920px){.layout{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(28,21,7,.98),rgba(14,10,3,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--em);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .field{margin-bottom:13px;min-width:0}
+  .field:last-child{margin-bottom:0}
+  .field > label,.field .flabel{display:block;font-size:12.5px;font-weight:800;color:#f3e6c4;margin-bottom:6px;letter-spacing:-.1px}
+  .field .hint{font-size:11.5px;color:var(--dim2);font-weight:700;margin-top:5px;word-break:keep-all;line-height:1.55}
+  .field .hint b{color:#fde68a}
+  .inrow{display:flex;align-items:stretch;gap:6px}
+  .inrow input{flex:1 1 auto;min-width:0}
+  .unit{flex:0 0 auto;display:grid;place-items:center;padding:0 11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.04);font-size:12.5px;font-weight:800;color:var(--dim);white-space:nowrap}
+  input[type=number],input[type=text],select{
+    width:100%;min-width:0;font:inherit;font-size:14.5px;font-weight:800;color:var(--txt);
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:10px 12px;outline:none}
+  input:focus,select:focus{border-color:var(--em);box-shadow:0 0 0 3px rgba(251,191,36,.16)}
+  .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.04);color:var(--dim);
+    font:inherit;font-size:12px;font-weight:800;padding:7px 10px;border-radius:10px;cursor:pointer;letter-spacing:-.2px;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+  .seg button:hover{color:var(--txt);border-color:rgba(255,255,255,.28)}
+  .seg button[aria-pressed="true"]{background:linear-gradient(120deg,rgba(251,191,36,.95),rgba(251,146,60,.9));border-color:transparent;color:#2a1c00}
+  .err{margin:10px 0 0;font-size:12px;font-weight:800;color:#fecdd3;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.35);border-radius:10px;padding:8px 10px;word-break:keep-all}
+  .btnrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:13px}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:900;border-radius:12px;padding:11px 8px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);letter-spacing:-.2px;transition:background .15s,border-color .15s}
+  .btn:hover{border-color:rgba(255,255,255,.30)}
+  .btn.primary{border-color:transparent;background:linear-gradient(120deg,rgba(251,191,36,.95),rgba(251,146,60,.9));color:#2a1c00}
+
+  #hero{--accent:#fbbf24;background:radial-gradient(560px 260px at 50% -10%,rgba(251,191,36,.20),transparent 70%),linear-gradient(180deg,#2a1f07,#150f04);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#2a1c00;background:var(--accent)}
+  .badge.warn{background:var(--rose);color:#2a0009}
+  .hero-big{font-size:clamp(32px,8.6vw,44px);font-weight:900;letter-spacing:-1.6px;line-height:1.15;color:#fff;font-variant-numeric:tabular-nums}
+  .hero-big small{font-size:.45em;font-weight:800;letter-spacing:0;margin-left:3px;color:var(--dim)}
+  .hero-line{font-size:12.5px;color:#f3e6c4;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.6}
+  .hero-line b{color:#fde68a}
+  .hero-totals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,.09)}
+  .hero-total .lbl{font-size:11.5px;font-weight:800;color:var(--dim)}
+  .hero-total .val{font-size:clamp(17px,4.3vw,22px);font-weight:900;letter-spacing:-.6px;color:#fde68a;font-variant-numeric:tabular-nums}
+
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15.5px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v small{font-size:.72em;font-weight:800;color:var(--dim);margin-left:1px}
+
+  .mixbar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.07);margin:2px 0 8px}
+  .mixbar span{display:block;height:100%}
+  .mixbar .m-save{background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+  .mixbar .m-exp{background:linear-gradient(90deg,#2dd4bf,#38bdf8)}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;font-weight:800;color:var(--dim)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:0}
+  .legend b{color:var(--txt);font-variant-numeric:tabular-nums}
+
+  .tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:13px;max-width:100%}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+  th,td{padding:8px 8px;text-align:right;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}
+  thead th{font-size:11px;color:var(--dim2);font-weight:800;background:rgba(255,255,255,.03)}
+  tbody th{text-align:left;font-weight:800;color:#f3e6c4;padding-left:10px}
+  tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
+  tr.is-cur th,tr.is-cur td{background:rgba(251,191,36,.14);color:#fff}
+  tr.is-cur th:before{content:"● ";color:var(--em);font-size:9px;vertical-align:1px}
+  td.pos{color:#86efac;font-weight:900}
+  td.neg{color:#fda4af;font-weight:900}
+
+  .basis{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:12.5px;color:#ecdab4;word-break:keep-all}
+  .basis li{position:relative;padding-left:16px;line-height:1.6}
+  .basis li:before{content:"";position:absolute;left:2px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--em);opacity:.85}
+  .basis b{color:#fde68a}
+  .tips{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:12.5px;color:#ecdab4;word-break:keep-all;line-height:1.6}
+  .tips li{padding-left:20px;position:relative}
+  .tips li:before{content:"✓";position:absolute;left:2px;top:0;color:var(--em);font-weight:900}
+  .foot{margin-top:16px;font-size:11.5px;color:var(--dim2);line-height:1.7;word-break:keep-all}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;max-width:calc(100vw - 32px);
+    background:rgba(255,249,234,.96);color:#1c1507;font-size:13px;font-weight:800;border-radius:12px;padding:10px 16px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 16px 34px -16px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">태양광 발전 수익 계산기</span>
+  <h1>태양광 발전 수익 계산기</h1>
+  <p class="sub">설치 용량과 지역별 <b>일평균 발전시간</b>, <b>자가소비 비율</b>, 전기요금·잉여 판매 단가로 태양광 발전의 <b>연간 예상 순수익</b>, <b>투자 회수 기간</b>, <b>20년 누적 수익</b>을 계산합니다. 발전시간·단가는 참고용 예시값이며 실제 수익은 설치 방향·음영·요금제에 따라 달라집니다.</p>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>① <b>설치 정보</b> 입력</h2><span class="mini">입력은 이 기기에만 저장</span></div>
+
+        <div class="field">
+          <div class="flabel">빠른 예시</div>
+          <div class="seg" id="presetSeg">
+            <button type="button" data-preset="home3">주택 3kW</button>
+            <button type="button" data-preset="home6">주택 6kW</button>
+            <button type="button" data-preset="shop30">상가 30kW</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="flabel">지역(일평균 발전시간 예시)</div>
+          <div class="seg" id="regionSeg">
+            <button type="button" data-region="seoul" aria-pressed="true">서울 3.4h</button>
+            <button type="button" data-region="chuncheon" aria-pressed="false">춘천 3.6h</button>
+            <button type="button" data-region="daejeon" aria-pressed="false">대전 3.8h</button>
+            <button type="button" data-region="gwangju" aria-pressed="false">광주 4.1h</button>
+            <button type="button" data-region="busan" aria-pressed="false">부산 3.9h</button>
+            <button type="button" data-region="jeju" aria-pressed="false">제주 3.7h</button>
+          </div>
+          <div class="hint">아래 <b>일평균 발전시간</b>을 바꾸면 직접 입력한 값이 적용돼요. 지역 버튼은 참고용 예시값입니다.</div>
+        </div>
+
+        <div class="two">
+          <div class="field">
+            <label for="fCap">설치 용량</label>
+            <div class="inrow"><input id="fCap" type="number" inputmode="decimal" min="0.5" max="100" step="0.1" value="3"><span class="unit">kW</span></div>
+          </div>
+          <div class="field">
+            <label for="fHours">일평균 발전시간</label>
+            <div class="inrow"><input id="fHours" type="number" inputmode="decimal" min="1" max="8" step="0.1" value="3.4"><span class="unit">h/일</span></div>
+          </div>
+        </div>
+
+        <div class="two">
+          <div class="field">
+            <label for="fUnit">kW당 설치 단가</label>
+            <div class="inrow"><input id="fUnit" type="number" inputmode="numeric" min="50" max="500" step="10" value="150"><span class="unit">만원/kW</span></div>
+          </div>
+          <div class="field">
+            <label for="fSelf">자가소비 비율</label>
+            <div class="inrow"><input id="fSelf" type="number" inputmode="numeric" min="0" max="100" step="1" value="60"><span class="unit">%</span></div>
+          </div>
+        </div>
+
+        <div class="two">
+          <div class="field">
+            <label for="fElec">전기요금 단가</label>
+            <div class="inrow"><input id="fElec" type="number" inputmode="numeric" min="50" max="500" step="1" value="187"><span class="unit">원/kWh</span></div>
+          </div>
+          <div class="field">
+            <label for="fExport">잉여 판매 단가</label>
+            <div class="inrow"><input id="fExport" type="number" inputmode="numeric" min="0" max="500" step="1" value="120"><span class="unit">원/kWh</span></div>
+          </div>
+        </div>
+
+        <div class="two">
+          <div class="field">
+            <label for="fMaint">연 유지관리비</label>
+            <div class="inrow"><input id="fMaint" type="number" inputmode="numeric" min="0" max="500" step="1" value="5"><span class="unit">만원/년</span></div>
+          </div>
+          <div class="field">
+            <label for="fDeg">성능 저하율</label>
+            <div class="inrow"><input id="fDeg" type="number" inputmode="decimal" min="0" max="5" step="0.1" value="0.5"><span class="unit">%/년</span></div>
+          </div>
+        </div>
+        <div class="hint" style="font-size:11.5px;color:var(--dim2);font-weight:700;word-break:keep-all;line-height:1.55">총 설치비는 <b>kW당 설치 단가 × 설치 용량</b>으로 계산해요(예: 3kW × 150만원 = 450만원).</div>
+
+        <div class="err" id="err" role="alert" hidden></div>
+        <div class="btnrow">
+          <button class="btn primary" id="copyBtn" type="button">요약 복사</button>
+          <button class="btn" id="resetBtn" type="button">기본값으로</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>연도별 <b>누적 수익</b></h2><span class="mini" id="tblMini">성능 저하 반영 · 20년</span></div>
+        <div class="tblwrap">
+          <table>
+            <thead><tr><th style="text-align:left">연차</th><th>그해 수익</th><th>누적 수익</th><th>누적 순이익</th></tr></thead>
+            <tbody id="msBody"></tbody>
+          </table>
+        </div>
+        <div class="hint" style="margin-top:8px;font-size:11.5px;color:var(--dim2);font-weight:700;word-break:keep-all">누적 순이익은 그때까지의 수익 합계에서 <b>설치비를 뺀 값</b>이에요. ● 는 투자 회수가 처음 끝나는 연차입니다.</div>
+      </section>
+    </div>
+
+    <div>
+      <section id="hero">
+        <div class="hero-top">
+          <span class="hero-label">연간 예상 순수익 (자가소비 절감 + 잉여 판매 − 유지관리비)</span>
+          <span class="badge" id="heroBadge">회수 8.4년</span>
+        </div>
+        <div class="hero-big" id="heroBig">546,438<small>원</small></div>
+        <p class="hero-line" id="heroLine"></p>
+        <div class="hero-totals">
+          <div class="hero-total"><div class="lbl">연간 절감액 (자가소비)</div><div class="val" id="heroSave">—</div></div>
+          <div class="hero-total"><div class="lbl">연간 판매수익 (잉여)</div><div class="val" id="heroExport">—</div></div>
+        </div>
+      </section>
+
+      <div class="kpis">
+        <div class="kpi"><div class="k">연간 발전량</div><div class="v" id="kGen">—</div></div>
+        <div class="kpi"><div class="k">월평균 순수익</div><div class="v" id="kMonthly">—</div></div>
+        <div class="kpi"><div class="k">총 설치비</div><div class="v" id="kInstall">—</div></div>
+        <div class="kpi"><div class="k">투자 회수 기간</div><div class="v" id="kPayback">—</div></div>
+        <div class="kpi"><div class="k">20년 누적 순이익</div><div class="v" id="kNet20">—</div></div>
+        <div class="kpi"><div class="k">20년 누적 발전량</div><div class="v" id="kGen20">—</div></div>
+      </div>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-h"><h2>연간 수익 <b>구성</b></h2><span class="mini">자가소비 절감 vs 잉여 판매</span></div>
+        <div class="mixbar" id="mixBar"><span class="m-save" id="mixSave"></span><span class="m-exp" id="mixExp"></span></div>
+        <div class="legend" id="mixLegend">
+          <span><i style="background:#fbbf24"></i>자가소비 절감 <b id="mixSaveTxt">—</b></span>
+          <span><i style="background:#2dd4bf"></i>잉여 판매 <b id="mixExpTxt">—</b></span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>계산 <b>기준</b></h2><span class="mini">연간 · 20년 가정</span></div>
+        <ul class="basis" id="basisTxt"></ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>알아 <b>두기</b></h2><span class="mini">참고용 안내</span></div>
+        <ul class="tips">
+          <li>지역별 일평균 발전시간(3.4~4.1h)은 <b>참고용 예시값</b>이에요. 실제 발전량은 패널 방향·경사·음영·계절에 따라 크게 달라집니다.</li>
+          <li>전기요금 단가 187원/kWh·잉여 판매 단가 120원/kWh도 <b>예시값</b>이에요. 실제 단가는 요금제와 계통 연계 방식에 따라 달라요.</li>
+          <li>잉여 전력 판매는 한전 계통 연계·상계거래 등 <b>가입한 제도</b>에 따라 정산 방식이 다릅니다.</li>
+          <li>연 수익은 매년 <b>성능 저하율</b>만큼 줄어든다고 가정했어요(기본 0.5%/년).</li>
+          <li>이 계산기는 참고용이며, 설치 전에는 업체 견적과 실제 발전 시뮬레이션을 확인하세요.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">모든 계산은 브라우저에서만 동작하고 입력은 이 기기의 <code>localStorage</code>에만 저장됩니다. 외부 요청 0개 · 설치·로그인 없음.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var STORE = 'sy:state:v1';
+  var HORIZON = 20;
+  /* 참고용 예시 일평균 발전시간 (kWh/kW/일 환산, 하루 발전시간 h) — 설치 환경에 따라 달라요 */
+  var REGIONS = [
+    { id: 'seoul', name: '서울', hours: 3.4 },
+    { id: 'chuncheon', name: '춘천', hours: 3.6 },
+    { id: 'daejeon', name: '대전', hours: 3.8 },
+    { id: 'gwangju', name: '광주', hours: 4.1 },
+    { id: 'busan', name: '부산', hours: 3.9 },
+    { id: 'jeju', name: '제주', hours: 3.7 }
+  ];
+  var DEF = { capKw: 3.0, sunHours: 3.4, unitCost: 150, selfPct: 60, elecRate: 187, exportRate: 120, maintMan: 5, degPct: 0.5 };
+  var LIMITS = {
+    capKw: [0.5, 100], sunHours: [1.0, 8.0], unitCost: [50, 500], selfPct: [0, 100],
+    elecRate: [50, 500], exportRate: [0, 500], maintMan: [0, 500], degPct: [0, 5]
+  };
+  var FIELDS = ['capKw', 'sunHours', 'unitCost', 'selfPct', 'elecRate', 'exportRate', 'maintMan', 'degPct'];
+  var INPUT_ID = { capKw: 'fCap', sunHours: 'fHours', unitCost: 'fUnit', selfPct: 'fSelf', elecRate: 'fElec', exportRate: 'fExport', maintMan: 'fMaint', degPct: 'fDeg' };
+  var DECIMAL = { capKw: true, sunHours: true, degPct: true };
+  var PRESETS = [
+    { id: 'home3', capKw: 3.0, sunHours: 3.4, unitCost: 150, selfPct: 60, elecRate: 187, exportRate: 120, maintMan: 5, degPct: 0.5 },
+    { id: 'home6', capKw: 6.0, sunHours: 3.4, unitCost: 140, selfPct: 55, elecRate: 187, exportRate: 120, maintMan: 8, degPct: 0.5 },
+    { id: 'shop30', capKw: 30.0, sunHours: 3.8, unitCost: 110, selfPct: 80, elecRate: 187, exportRate: 120, maintMan: 30, degPct: 0.5 }
+  ];
+  var ERR_MSG = {
+    capKw: '설치 용량은 0.5 ~ 100kW 사이에서 소수 첫째 자리까지 입력하세요.',
+    sunHours: '일평균 발전시간은 1.0 ~ 8.0시간 사이에서 소수 첫째 자리까지 입력하세요.',
+    unitCost: 'kW당 설치 단가는 50 ~ 500만원 사이의 정수로 입력하세요.',
+    selfPct: '자가소비 비율은 0 ~ 100 사이의 정수로 입력하세요.',
+    elecRate: '전기요금 단가는 50 ~ 500원 사이의 정수로 입력하세요.',
+    exportRate: '잉여 판매 단가는 0 ~ 500원 사이의 정수로 입력하세요.',
+    maintMan: '연 유지관리비는 0 ~ 500만원 사이의 정수로 입력하세요.',
+    degPct: '성능 저하율은 0 ~ 5% 사이에서 소수 첫째 자리까지 입력하세요.'
+  };
+
+  function R(x) { return Math.floor(x + 0.5); }
+  function fmtInt(n) { return String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function won(n) { return (n < 0 ? '-' : '') + fmtInt(n) + '원'; }
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function compute(s) {
+    var cap10 = R(s.capKw * 10), h10 = R(s.sunHours * 10), d10 = R(s.degPct * 10);
+    /* 연간 발전량(kWh) = 용량(kW) × 일평균 발전시간(h) × 365 — 정수 half-up */
+    var genKwh = Math.floor((cap10 * h10 * 365 + 50) / 100);
+    var selfKwh = Math.floor((genKwh * s.selfPct + 50) / 100);
+    var surplusKwh = genKwh - selfKwh;
+    var savings = selfKwh * s.elecRate;
+    var exportRev = surplusKwh * s.exportRate;
+    var grossAnnual = savings + exportRev;
+    var maintWon = s.maintMan * 10000;
+    var netAnnual = grossAnnual - maintWon;
+    var monthlyAvg = R(netAnnual / 12);
+    var installWon = cap10 * s.unitCost * 1000;
+    var k = 1 - d10 / 1000;
+    var ben = [], gens = [], cum = [];
+    var t = 0, gs = 0;
+    for (var y = 0; y < HORIZON; y++) {
+      var b = R(netAnnual * Math.pow(k, y));
+      var g = R(genKwh * Math.pow(k, y));
+      ben.push(b); gens.push(g);
+      t += b; gs += g;
+      cum.push(t);
+    }
+    var net20 = t - installWon;
+    var pay10 = null;
+    if (netAnnual > 0) {
+      for (var n = 1; n <= HORIZON; n++) {
+        if (cum[n - 1] >= installWon) {
+          var prev = n >= 2 ? cum[n - 2] : 0;
+          var frac = (installWon - prev) / ben[n - 1];
+          pay10 = R(((n - 1) + frac) * 10);
+          break;
+        }
+      }
+    }
+    var savePct = grossAnnual > 0 ? R(savings / grossAnnual * 1000) / 10 : 0;
+    var expPct = grossAnnual > 0 ? R(exportRev / grossAnnual * 1000) / 10 : 0;
+    return {
+      genKwh: genKwh, selfKwh: selfKwh, surplusKwh: surplusKwh,
+      savings: savings, exportRev: exportRev, grossAnnual: grossAnnual,
+      maintWon: maintWon, netAnnual: netAnnual, monthlyAvg: monthlyAvg,
+      installWon: installWon, ben: ben, gens: gens, cum: cum,
+      total20: t, net20: net20, gen20: gs, pay10: pay10,
+      savePct: savePct, expPct: expPct,
+      horizon: HORIZON
+    };
+  }
+
+  function paybackText(pay10) {
+    if (pay10 === null) return '20년 내 회수 어려움';
+    return '회수 ' + (Math.floor(pay10 / 10)) + '.' + (pay10 % 10) + '년';
+  }
+  function paybackShort(pay10) {
+    if (pay10 === null) return '20년 초과';
+    return (Math.floor(pay10 / 10)) + '.' + (pay10 % 10) + '년';
+  }
+  function regionOf(hours) {
+    for (var i = 0; i < REGIONS.length; i++) if (Math.abs(REGIONS[i].hours - hours) < 1e-9) return REGIONS[i];
+    return null;
+  }
+  function regionName(hours) {
+    var r = regionOf(hours);
+    return r ? r.name + ' ' + r.hours.toFixed(1) + 'h' : '직접입력 ' + Number(hours).toFixed(1) + 'h';
+  }
+
+  var st = copy(DEF);
+
+  function paint() {
+    var r = compute(st);
+
+    $('heroBadge').className = 'badge' + (r.pay10 === null ? ' warn' : '');
+    $('heroBadge').textContent = paybackText(r.pay10);
+    $('heroBig').innerHTML = (r.netAnnual < 0 ? '−' : '') + fmtInt(r.netAnnual) + '<small>원</small>';
+    $('heroLine').innerHTML = '<b>' + Number(st.capKw).toFixed(1) + 'kW</b> · ' + regionName(st.sunHours) + ' · 자가소비 <b>' + st.selfPct + '%</b> → 연 <b>' + fmtInt(r.genKwh) + 'kWh</b> 발전';
+    $('heroSave').textContent = won(r.savings);
+    $('heroExport').textContent = won(r.exportRev);
+
+    $('kGen').innerHTML = fmtInt(r.genKwh) + ' <small>kWh</small>';
+    $('kMonthly').textContent = won(r.monthlyAvg);
+    $('kInstall').textContent = won(r.installWon);
+    $('kPayback').textContent = paybackShort(r.pay10);
+    $('kNet20').textContent = won(r.net20);
+    $('kGen20').innerHTML = fmtInt(r.gen20) + ' <small>kWh</small>';
+
+    // 수익 구성 막대
+    var total = r.savings + r.exportRev;
+    var sw = total > 0 ? r.savings / total * 100 : 0;
+    var ew = total > 0 ? r.exportRev / total * 100 : 0;
+    $('mixSave').style.width = sw.toFixed(2) + '%';
+    $('mixExp').style.width = ew.toFixed(2) + '%';
+    $('mixSaveTxt').textContent = r.savePct.toFixed(1) + '% · ' + won(r.savings);
+    $('mixExpTxt').textContent = r.expPct.toFixed(1) + '% · ' + won(r.exportRev);
+
+    // 지역 버튼
+    var rb = document.querySelectorAll('#regionSeg button');
+    var cur = regionOf(st.sunHours);
+    for (var i = 0; i < rb.length; i++) rb[i].setAttribute('aria-pressed', String(!!cur && rb[i].getAttribute('data-region') === cur.id));
+
+    // 연도별 누적 표 (1·5·10·15·20년차)
+    var marks = [1, 5, 10, 15, 20];
+    var payYear = r.pay10 === null ? -1 : Math.min(HORIZON, Math.ceil(r.pay10 / 10));
+    if (payYear > 0 && marks.indexOf(payYear) < 0) marks.push(payYear);
+    marks.sort(function (a, b) { return a - b; });
+    var rows = [];
+    for (var m = 0; m < marks.length; m++) {
+      var yy = marks[m];
+      var c = r.cum[yy - 1], nn = c - r.installWon;
+      var isPay = (payYear === yy);
+      rows.push('<tr' + (isPay ? ' class="is-cur"' : '') + '><th>' + yy + '년차' + (isPay ? ' (회수)' : '') + '</th><td>' + won(r.ben[yy - 1]) + '</td><td>' + won(c) + '</td><td class="' + (nn >= 0 ? 'pos' : 'neg') + '">' + won(nn) + '</td></tr>');
+    }
+    $('msBody').innerHTML = rows.join('');
+    $('tblMini').textContent = '성능 저하 ' + Number(st.degPct).toFixed(1) + '%/년 반영 · 20년';
+
+    // 계산 기준
+    var basis = [];
+    basis.push('연간 발전량 = ' + Number(st.capKw).toFixed(1) + 'kW × ' + Number(st.sunHours).toFixed(1) + 'h × 365일 → <b>' + fmtInt(r.genKwh) + 'kWh</b>');
+    basis.push('자가소비 ' + st.selfPct + '% → <b>' + fmtInt(r.selfKwh) + 'kWh</b> · 잉여 <b>' + fmtInt(r.surplusKwh) + 'kWh</b>');
+    basis.push('연간 절감액 = ' + fmtInt(r.selfKwh) + 'kWh × ' + st.elecRate + '원 → <b>' + won(r.savings) + '</b> · 판매수익 = ' + fmtInt(r.surplusKwh) + 'kWh × ' + st.exportRate + '원 → <b>' + won(r.exportRev) + '</b>');
+    basis.push('연간 순수익 = 절감액 + 판매수익 − 유지관리비 ' + won(r.maintWon) + ' → <b>' + won(r.netAnnual) + '</b>');
+    basis.push('총 설치비 = ' + Number(st.capKw).toFixed(1) + 'kW × ' + st.unitCost + '만원 → <b>' + won(r.installWon) + '</b>');
+    basis.push(r.pay10 === null
+      ? '투자 회수: 20년 안에 설치비 ' + won(r.installWon) + '을 회수하지 못해요 → 20년 누적 순이익 <b>' + won(r.net20) + '</b>'
+      : '투자 회수 기간 ' + (Math.floor(r.pay10 / 10)) + '.' + (r.pay10 % 10) + '년 · 20년 누적 순이익 <b>' + won(r.net20) + '</b> (누적 발전량 ' + fmtInt(r.gen20) + 'kWh)');
+    $('basisTxt').innerHTML = basis.map(function (t) { return '<li>' + t + '</li>'; }).join('');
+  }
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== 'object') return;
+      for (var i = 0; i < FIELDS.length; i++) {
+        var k = FIELDS[i];
+        if (typeof s[k] === 'number' && Number.isFinite(s[k]) && s[k] >= LIMITS[k][0] && s[k] <= LIMITS[k][1]) {
+          if (DECIMAL[k]) st[k] = R(s[k] * 10) / 10;
+          else if (Math.abs(s[k] - R(s[k])) < 1e-9) st[k] = R(s[k]);
+        }
+      }
+    } catch (e) {}
+  }
+
+  function syncInputs() {
+    for (var i = 0; i < FIELDS.length; i++) {
+      var k = FIELDS[i];
+      $(INPUT_ID[k]).value = DECIMAL[k] ? String(R(st[k] * 10) / 10) : String(st[k]);
+    }
+  }
+
+  function showErr(msg) {
+    $('err').hidden = !msg;
+    $('err').textContent = msg || '';
+  }
+
+  function onField(k) {
+    var raw = $(INPUT_ID[k]).value.trim();
+    var v = Number(raw);
+    var lim = LIMITS[k];
+    var ok = raw !== '' && Number.isFinite(v) && v >= lim[0] && v <= lim[1];
+    if (ok && DECIMAL[k]) ok = Math.abs(v * 10 - R(v * 10)) < 1e-6;
+    if (ok && !DECIMAL[k]) ok = Math.abs(v - R(v)) < 1e-9;
+    if (!ok) { showErr(ERR_MSG[k]); return false; }
+    st[k] = DECIMAL[k] ? R(v * 10) / 10 : R(v);
+    save(); showErr(''); paint();
+    return true;
+  }
+
+  function setRegion(id) {
+    for (var i = 0; i < REGIONS.length; i++) {
+      if (REGIONS[i].id === id) {
+        st.sunHours = REGIONS[i].hours;
+        save(); syncInputs(); showErr(''); paint();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function applyPreset(id) {
+    for (var i = 0; i < PRESETS.length; i++) {
+      if (PRESETS[i].id === id) {
+        var p = copy(PRESETS[i]);
+        delete p.id;
+        st = p;
+        save(); syncInputs(); showErr(''); paint();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function reset() {
+    st = copy(DEF);
+    save(); syncInputs(); showErr('');
+    paint();
+    toast('기본값으로 되돌렸어요');
+  }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+
+  function summaryText() {
+    var r = compute(st);
+    var lines = ['태양광 발전 수익 계산'];
+    lines.push('· 설치 ' + Number(st.capKw).toFixed(1) + 'kW · ' + regionName(st.sunHours) + ' · 자가소비 ' + st.selfPct + '%');
+    lines.push('· 연간 발전량 ' + fmtInt(r.genKwh) + 'kWh (자가소비 ' + fmtInt(r.selfKwh) + 'kWh · 잉여 ' + fmtInt(r.surplusKwh) + 'kWh)');
+    lines.push('· 연간 절감액 ' + won(r.savings) + ' + 판매수익 ' + won(r.exportRev) + ' − 유지관리비 ' + won(r.maintWon) + ' = 연간 순수익 ' + won(r.netAnnual));
+    lines.push('· 월평균 순수익 ' + won(r.monthlyAvg) + ' · 총 설치비 ' + won(r.installWon));
+    lines.push('· ' + paybackText(r.pay10) + ' · 20년 누적 순이익 ' + won(r.net20) + ' (누적 발전 ' + fmtInt(r.gen20) + 'kWh)');
+    return lines.join('\n');
+  }
+
+  function copySummary() {
+    var text = summaryText();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      toast('요약을 복사했어요');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('요약을 복사했어요'); }, fallback);
+    } else fallback();
+  }
+
+  for (var fi = 0; fi < FIELDS.length; fi++) {
+    (function (k) { $(INPUT_ID[k]).addEventListener('input', function () { onField(k); }); })(FIELDS[fi]);
+  }
+  $('regionSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-region]');
+    if (!b) return;
+    setRegion(b.getAttribute('data-region'));
+    b.blur();
+  });
+  $('presetSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-preset]');
+    if (!b) return;
+    applyPreset(b.getAttribute('data-preset'));
+    b.blur();
+  });
+  $('copyBtn').addEventListener('click', copySummary);
+  $('resetBtn').addEventListener('click', reset);
+
+  load(); syncInputs(); paint();
+
+  /* 테스트용 API */
+  window.SY = {
+    compute: function (s) { return compute(s || st); },
+    state: function () { return copy(st); },
+    defaults: function () { return copy(DEF); },
+    limits: function () { return copy(LIMITS); },
+    regions: function () { return copy(REGIONS); },
+    presets: function () { return copy(PRESETS); },
+    setField: function (k, v) { $(INPUT_ID[k]).value = String(v); return { ok: onField(k), state: copy(st) }; },
+    setRegion: setRegion,
+    applyPreset: applyPreset,
+    reset: reset,
+    copySummary: copySummary,
+    summaryText: summaryText,
+    paybackText: paybackText
+  };
+})();
+</script>
+</body>
+</html>

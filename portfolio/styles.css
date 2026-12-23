@@ -909,11 +909,21 @@ html[data-layout="grid"] .card-foot{display:none}
   display:none;max-width:120px;overflow:hidden;text-overflow:ellipsis;
   vertical-align:bottom;font-weight:700;color:var(--dim-2);
 }
-/* 2026-12-22 개선: 이동할 앱 이름 옆에 날짜(MM.DD) 표시 — 이름과 같은 폭 조건에서 보인다 */
-.m-nav-btn .nav-dt{display:none;font-size:10px;font-weight:800;color:var(--dim-2);font-variant-numeric:tabular-nums;letter-spacing:.01em;opacity:.9}
+/* 2026-12-22 개선: 이동할 앱 이름 옆에 날짜(MM.DD) 표시
+   2026-12-23 개선: 좁은 화면에서도 아이콘 옆에 날짜를 보여 준다(이름만 숨김) */
+.m-nav-btn .nav-dt{display:inline-block;font-size:10px;font-weight:800;color:var(--dim-2);font-variant-numeric:tabular-nums;letter-spacing:.01em;opacity:.9}
+@media(max-width:719px){
+  .m-nav{padding-right:48px;gap:4px}
+  .m-nav-btn{padding:6px 9px;gap:3px}
+  .m-nav-btn .nav-dt{font-size:9.5px}
+}
+@media(max-width:359px){
+  .m-nav{padding-right:44px}
+  .m-nav-btn .nav-lb{display:none}
+  .m-nav-btn{padding:6px 8px}
+}
 @media(min-width:720px){
   .m-nav-btn .nav-nm{display:inline-block}
-  .m-nav-btn .nav-dt{display:inline-block}
   .m-nav-btn:hover .nav-nm{color:var(--dim)}
 }
 .m-nav-pos{font-size:11px;font-weight:800;color:var(--dim-2);font-variant-numeric:tabular-nums;letter-spacing:.03em}

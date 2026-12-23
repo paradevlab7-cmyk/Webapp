@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0813">
+<title>마스터마인드 — 색 코드 추리 두뇌 게임</title>
+<meta name="description" content="숨겨진 4칸 색 코드를 10번 안에 맞히는 두뇌 게임. ● 자리까지 맞음, ○ 색만 맞고 자리는 다름 피드백으로 코드를 추리합니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#0b0813;--panel:#151024;--line:rgba(255,255,255,.10);
+    --txt:#f6f0ff;--dim:#c7b9e0;--dim2:#9787b5;
+    --em:#f472b6;--vio:#a78bfa;--teal:#2dd4bf;--amber:#fbbf24;--rose:#fb7185;--sky:#38bdf8;
+    --accent:#f472b6;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 6% -12%,rgba(244,114,182,.18),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(167,139,250,.14),transparent 58%),
+      linear-gradient(180deg,#0b0813,#07050d);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#ffe9f7;font-size:12.5px;font-weight:800;border:1px solid rgba(244,114,182,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(244,114,182,.20),rgba(167,139,250,.14))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#2a0a1c;background:rgba(244,114,182,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#fbcfe8}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:920px){.layout{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(21,16,36,.98),rgba(10,8,18,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--em);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.04);color:var(--dim);
+    font:inherit;font-size:12px;font-weight:800;padding:7px 10px;border-radius:10px;cursor:pointer;letter-spacing:-.2px;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+  .seg button:hover{color:var(--txt);border-color:rgba(255,255,255,.28)}
+  .seg button[aria-pressed="true"]{background:linear-gradient(120deg,rgba(244,114,182,.95),rgba(167,139,250,.9));border-color:transparent;color:#2a0a1c}
+  .err{margin:10px 0 0;font-size:12px;font-weight:800;color:#fecdd3;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.35);border-radius:10px;padding:8px 10px;word-break:keep-all}
+  .btnrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:900;border-radius:12px;padding:11px 8px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);letter-spacing:-.2px;transition:background .15s,border-color .15s}
+  .btn:hover{border-color:rgba(255,255,255,.30)}
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn.primary{border-color:transparent;background:linear-gradient(120deg,rgba(244,114,182,.95),rgba(167,139,250,.9));color:#2a0a1c}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(244,114,182,.22),transparent 70%),linear-gradient(180deg,#221432,#100a1c);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#2a0a1c;background:var(--accent)}
+  .badge.done{background:#34d399;color:#03241a}
+  .badge.fail{background:#fb7185;color:#2a0009}
+  .hero-big{font-size:clamp(34px,8.6vw,46px);font-weight:900;letter-spacing:-1.6px;line-height:1.15;color:#fff;font-variant-numeric:tabular-nums}
+  .hero-big small{font-size:.45em;font-weight:800;letter-spacing:0;margin-left:3px;color:var(--dim)}
+  .hero-line{font-size:12.5px;color:#eadcf7;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.6}
+  .hero-line b{color:#fbcfe8}
+
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15.5px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .sb{margin-top:12px;border-radius:14px;padding:11px 13px;font-size:13px;font-weight:800;line-height:1.55;word-break:keep-all;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+  .sb.win{background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4);color:#bbf7d8}
+  .sb.lose{background:rgba(251,113,133,.13);border:1px solid rgba(251,113,133,.4);color:#fecdd3}
+  .sb b{font-weight:900}
+
+  .history{display:grid;gap:6px}
+  .hrow{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:6px 8px;min-width:0}
+  .hrow.latest{border-color:rgba(244,114,182,.4);background:rgba(244,114,182,.08)}
+  .hno{flex:0 0 auto;width:22px;text-align:center;font-size:11.5px;font-weight:900;color:var(--dim2);font-variant-numeric:tabular-nums}
+  .hpegs{display:inline-flex;gap:4px;flex:0 0 auto}
+  .hfb{display:inline-flex;gap:8px;margin-left:auto;font-size:12px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .hfb .fb-ex{color:#fda4af}
+  .hfb .fb-pa{color:#93c5fd}
+  .hfb .zero{opacity:.42}
+  .peg{display:inline-block;width:20px;height:20px;border-radius:50%;border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+  .peg.lg{width:30px;height:30px}
+  .pegs{display:inline-flex;gap:4px;vertical-align:middle}
+  .empty{font-size:12.5px;color:var(--dim2);font-weight:700;padding:10px 4px;word-break:keep-all}
+
+  .curwrap{margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,.09)}
+  .curlabel{font-size:11.5px;font-weight:800;color:var(--dim2);margin-bottom:6px;letter-spacing:.04em}
+  .currow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .slot{appearance:none;-webkit-appearance:none;width:46px;height:46px;border-radius:13px;border:1px dashed rgba(255,255,255,.28);background:rgba(255,255,255,.03);cursor:pointer;display:grid;place-items:center;padding:0;transition:border-color .15s,background .15s}
+  .slot:focus-visible{outline:2px solid var(--em);outline-offset:2px}
+  .slot.filled{border-style:solid;border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.06)}
+  .slot .peg{width:28px;height:28px}
+
+  .palette{margin-top:12px}
+  .pal{appearance:none;-webkit-appearance:none;display:inline-flex;flex-direction:column;align-items:center;gap:3px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.04);border-radius:12px;padding:6px 7px 5px;cursor:pointer;min-width:42px}
+  .pal:hover{border-color:rgba(255,255,255,.32)}
+  .pal:focus-visible{outline:2px solid var(--em);outline-offset:2px}
+  .pal .pal-n{font-size:10.5px;font-weight:900;color:var(--dim2);line-height:1}
+  .pal .peg{width:24px;height:24px}
+
+  .basis{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:12.5px;color:#e4d8f3;word-break:keep-all}
+  .basis li{position:relative;padding-left:16px;line-height:1.6}
+  .basis li:before{content:"";position:absolute;left:2px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--em);opacity:.85}
+  .basis b{color:#fbcfe8}
+  .tips{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:12.5px;color:#e4d8f3;word-break:keep-all;line-height:1.6}
+  .tips li{padding-left:20px;position:relative}
+  .tips li:before{content:"✓";position:absolute;left:2px;top:0;color:var(--em);font-weight:900}
+  .kbd{display:inline-block;font-size:10.5px;font-weight:900;border:1px solid rgba(255,255,255,.22);border-radius:5px;padding:0 5px;background:rgba(255,255,255,.07);margin:0 1px}
+  .foot{margin-top:16px;font-size:11.5px;color:var(--dim2);line-height:1.7;word-break:keep-all}
+  .linkbtn{appearance:none;-webkit-appearance:none;border:0;background:none;color:var(--dim2);font:inherit;font-size:11.5px;font-weight:800;text-decoration:underline;cursor:pointer;padding:4px 2px}
+  .linkbtn:hover{color:var(--txt)}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;max-width:calc(100vw - 32px);
+    background:rgba(246,240,255,.96);color:#150e26;font-size:13px;font-weight:800;border-radius:12px;padding:10px 16px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 16px 34px -16px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">마스터마인드</span>
+  <h1>마스터마인드</h1>
+  <p class="sub">숨겨진 <b>색 코드</b>를 정해진 횟수 안에 추리하는 두뇌 게임입니다. 색을 골라 칸을 채우고 확인을 누르면 <b>● 자리까지 맞음</b>, <b>○ 색은 맞지만 자리가 다름</b>으로 알려 줘요. 색은 중복될 수 있어요.</p>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>① <b>난이도</b></h2><span class="mini" id="modeMini">보통 · 4칸 · 6색 · 10회</span></div>
+        <div class="seg" id="modeSeg">
+          <button type="button" data-mode="normal" aria-pressed="true">보통 4칸·6색</button>
+          <button type="button" data-mode="hard" aria-pressed="false">어려움 5칸·7색</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>② <b>추측</b> · 기록</h2><span class="mini" id="triesMini">1 / 10 시도</span></div>
+        <div class="empty" id="emptyNote">아직 추측이 없어요. 아래 색을 눌러 첫 추측을 만들어 보세요.</div>
+        <div class="history" id="history"></div>
+
+        <div class="curwrap">
+          <div class="curlabel">현재 추측 <span id="curCount">(0 / 4)</span></div>
+          <div class="currow" id="curRow"></div>
+        </div>
+
+        <div class="seg palette" id="palette"></div>
+
+        <div class="btnrow">
+          <button class="btn primary" id="submitBtn" type="button" disabled>확인 (Enter)</button>
+          <button class="btn" id="undoBtn" type="button">한 칸 지우기</button>
+        </div>
+        <div class="btnrow">
+          <button class="btn" id="againBtn" type="button">이 판 다시</button>
+          <button class="btn" id="newBtn" type="button">새 판</button>
+        </div>
+        <div class="err" id="msg" role="alert" hidden></div>
+        <div style="margin-top:8px;text-align:right"><button class="linkbtn" id="resetStats" type="button">전적 지우기</button></div>
+      </section>
+    </div>
+
+    <div>
+      <section id="hero">
+        <div class="hero-top">
+          <span class="hero-label">남은 기회</span>
+          <span class="badge" id="heroBadge">보통 · 4칸 · 6색</span>
+        </div>
+        <div class="hero-big" id="heroBig">10<small>회</small></div>
+        <p class="hero-line" id="heroLine">색을 골라 칸을 채우고 확인을 누르세요.</p>
+        <div class="sb" id="statusBanner" role="status" hidden></div>
+      </section>
+
+      <div class="kpis">
+        <div class="kpi"><div class="k">판 수</div><div class="v" id="kPlayed">0</div></div>
+        <div class="kpi"><div class="k">승리</div><div class="v" id="kWon">0</div></div>
+        <div class="kpi"><div class="k">승률</div><div class="v" id="kRate">—</div></div>
+        <div class="kpi"><div class="k">이 모드 최소 시도</div><div class="v" id="kBest">—</div></div>
+        <div class="kpi"><div class="k">현재 시도</div><div class="v" id="kRound">1번째</div></div>
+        <div class="kpi"><div class="k">판 번호</div><div class="v" id="kSeed">—</div></div>
+      </div>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-h"><h2>놀이 <b>방법</b></h2><span class="mini">피드백 읽기</span></div>
+        <ul class="tips" id="howto">
+          <li><b>●</b> 은 색과 자리가 <b>모두</b> 맞은 칸, <b>○</b> 는 색은 맞지만 자리가 다른 칸이에요.</li>
+          <li>예: 정답이 빨강·빨강·파랑·초록일 때 빨강·빨강·빨강·빨강 → ● 2 ○ 0 (남은 빨강 2개는 자리가 달라도 이미 정답 쪽 빨강이 다 쓰였어요).</li>
+          <li>색은 중복될 수 있고, 숨은 코드는 매 판 새로 만들어져요.</li>
+          <li>키보드: 숫자 <span class="kbd">1</span>~<span class="kbd">7</span> 색 고르기 · <span class="kbd">Backspace</span> 지우기 · <span class="kbd">Enter</span> 확인</li>
+          <li>채운 칸을 누르면 그 칸을 비울 수 있어요.</li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>정답 <b>공개</b></h2><span class="mini" id="secretMini">끝나면 보여요</span></div>
+        <div id="secretRow" class="currow"><span class="empty" id="secretHidden">판이 끝나면 숨은 색 코드를 보여 줘요.</span></div>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">모든 기록은 브라우저에서만 동작하고 이 기기의 <code>localStorage</code>에만 저장됩니다. 외부 요청 0개 · 설치·로그인 없음.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var STORE = 'mm:game:v1';
+  /* 색 0~6: 보통은 앞 6색, 어려움은 7색 모두 사용 */
+  var COLORS = [
+    { id: 'r', name: '빨강', hex: '#f87171' },
+    { id: 'o', name: '주황', hex: '#fb923c' },
+    { id: 'y', name: '노랑', hex: '#facc15' },
+    { id: 'g', name: '초록', hex: '#34d399' },
+    { id: 'b', name: '파랑', hex: '#38bdf8' },
+    { id: 'p', name: '보라', hex: '#a78bfa' },
+    { id: 'w', name: '하양', hex: '#f1f5f9' }
+  ];
+  var MODES = {
+    normal: { id: 'normal', label: '보통', slots: 4, colors: 6, tries: 10 },
+    hard: { id: 'hard', label: '어려움', slots: 5, colors: 7, tries: 12 }
+  };
+
+  function R(x) { return Math.floor(x + 0.5); }
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  function nowSeed() {
+    var d = new Date();
+    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  }
+  function randomSeed() { return 100000000 + Math.floor(Math.random() * 900000000); }
+
+  /* mulberry32 — 씨앗으로 항상 같은 숨은 코드를 만든다 */
+  function makeRng(seed) {
+    var t = seed >>> 0;
+    return function () {
+      t = (t + 0x6D2B79F5) >>> 0;
+      var r = Math.imul(t ^ (t >>> 15), 1 | t);
+      r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function genSecret(seed, slots, nColors) {
+    var rnd = makeRng(seed), out = [];
+    for (var i = 0; i < slots; i++) out.push(Math.floor(rnd() * nColors));
+    return out;
+  }
+
+  /* 피드백: ● 자리까지 맞음 / ○ 색은 맞지만 자리가 다름 */
+  function score(secret, guess) {
+    var n = secret.length, exact = 0, cs = {}, cg = {};
+    for (var i = 0; i < n; i++) {
+      if (secret[i] === guess[i]) exact++;
+      else {
+        cs[secret[i]] = (cs[secret[i]] || 0) + 1;
+        cg[guess[i]] = (cg[guess[i]] || 0) + 1;
+      }
+    }
+    var partial = 0;
+    for (var c in cg) if (Object.prototype.hasOwnProperty.call(cg, c)) partial += Math.min(cg[c], cs[c] || 0);
+    return { exact: exact, partial: partial };
+  }
+
+  var st = null;
+
+  function newGame(mode, seed) {
+    var m = MODES[mode] || MODES.normal;
+    if (!st || !st.stats) st = { stats: { played: 0, won: 0, best: { normal: null, hard: null } } };
+    st.mode = m.id;
+    st.seed = seed;
+    st.secret = genSecret(seed, m.slots, m.colors);
+    st.guesses = [];
+    st.cur = [];
+    for (var i = 0; i < m.slots; i++) st.cur.push(null);
+    st.status = 'playing';
+    save();
+    render();
+    return copy(st);
+  }
+
+  function modeOf() { return MODES[st.mode] || MODES.normal; }
+  function remaining() { return modeOf().tries - st.guesses.length; }
+  function filledCount() { var n = 0; for (var i = 0; i < st.cur.length; i++) if (st.cur[i] !== null) n++; return n; }
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return false;
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== 'object' || !MODES[s.mode] || !Array.isArray(s.secret)) return false;
+      var m = MODES[s.mode];
+      if (s.secret.length !== m.slots) return false;
+      for (var i = 0; i < s.secret.length; i++) if (!(s.secret[i] >= 0 && s.secret[i] < m.colors)) return false;
+      if (['playing', 'won', 'lost'].indexOf(s.status) < 0) return false;
+      if (!Array.isArray(s.guesses)) return false;
+      var stat = { played: 0, won: 0, best: { normal: null, hard: null } };
+      if (s.stats && typeof s.stats === 'object') {
+        stat.played = Math.max(0, R(Number(s.stats.played) || 0));
+        stat.won = Math.max(0, R(Number(s.stats.won) || 0));
+        ['normal', 'hard'].forEach(function (k) {
+          var b = s.stats.best ? s.stats.best[k] : null;
+          if (typeof b === 'number' && b > 0) stat.best[k] = R(b);
+        });
+      }
+      var guesses = [];
+      for (var j = 0; j < s.guesses.length && j < m.tries; j++) {
+        var g = s.guesses[j];
+        if (!g || !Array.isArray(g.pegs) || g.pegs.length !== m.slots) return false;
+        var sc = score(s.secret, g.pegs);
+        guesses.push({ pegs: g.pegs.slice(), exact: sc.exact, partial: sc.partial });
+      }
+      var cur = [];
+      if (Array.isArray(s.cur) && s.cur.length === m.slots) cur = s.cur.map(function (v) { return (v === null || v === undefined) ? null : (v >= 0 && v < m.colors ? v : null); });
+      else for (var z = 0; z < m.slots; z++) cur.push(null);
+      st = {
+        mode: m.id, seed: s.seed, secret: s.secret.slice(), guesses: guesses, cur: cur,
+        status: ['playing', 'won', 'lost'].indexOf(s.status) >= 0 ? s.status : 'playing', stats: stat
+      };
+      /* 상태와 기록이 어긋나면 정리 */
+      if (st.status === 'playing' && (st.guesses.length >= m.tries || (st.guesses.length && st.guesses[st.guesses.length - 1].exact === m.slots))) {
+        st.status = st.guesses[st.guesses.length - 1].exact === m.slots ? 'won' : 'lost';
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+  function showMsg(msg) {
+    $('msg').hidden = !msg;
+    $('msg').textContent = msg || '';
+  }
+
+  function pegHtml(c, cls) {
+    var col = COLORS[c];
+    return '<span class="peg' + (cls ? ' ' + cls : '') + '" style="background:' + col.hex + '" aria-label="' + col.name + '"></span>';
+  }
+  function pegsHtml(arr) {
+    var s = '';
+    for (var i = 0; i < arr.length; i++) s += pegHtml(arr[i]);
+    return s;
+  }
+
+  function pick(i) {
+    if (st.status !== 'playing') return false;
+    var m = modeOf();
+    if (!(i >= 0 && i < m.colors)) return false;
+    for (var k = 0; k < st.cur.length; k++) {
+      if (st.cur[k] === null) { st.cur[k] = i; save(); render(); return true; }
+    }
+    toast('칸이 다 찼어요. 확인을 누르거나 한 칸 지우기');
+    return false;
+  }
+  function clearSlot(j) {
+    if (st.status !== 'playing') return false;
+    if (j < 0 || j >= st.cur.length || st.cur[j] === null) return false;
+    st.cur[j] = null; save(); render(); return true;
+  }
+  function undo() {
+    if (st.status !== 'playing') return false;
+    for (var k = st.cur.length - 1; k >= 0; k--) {
+      if (st.cur[k] !== null) { st.cur[k] = null; save(); render(); return true; }
+    }
+    return false;
+  }
+
+  function submit() {
+    if (st.status !== 'playing') return false;
+    var m = modeOf();
+    if (filledCount() < m.slots) { showMsg('칸을 모두 채워 주세요.'); toast('칸을 모두 채워 주세요'); return false; }
+    showMsg('');
+    var sc = score(st.secret, st.cur.slice());
+    st.guesses.push({ pegs: st.cur.slice(), exact: sc.exact, partial: sc.partial });
+    for (var i = 0; i < st.cur.length; i++) st.cur[i] = null;
+    if (sc.exact === m.slots) {
+      st.status = 'won';
+      st.stats.played++;
+      st.stats.won++;
+      if (st.stats.best[st.mode] === null || st.guesses.length < st.stats.best[st.mode]) st.stats.best[st.mode] = st.guesses.length;
+    } else if (st.guesses.length >= m.tries) {
+      st.status = 'lost';
+      st.stats.played++;
+    }
+    save(); render();
+    if (st.status === 'won') toast('정답! ' + st.guesses.length + '번 만에 맞혔어요');
+    else if (st.status === 'lost') toast('기회를 다 썼어요');
+    return true;
+  }
+
+  function resetStats() {
+    if (!resetStats._arm) {
+      resetStats._arm = true;
+      toast('전적을 지우려면 한 번 더 누르세요');
+      clearTimeout(resetStats._t);
+      resetStats._t = setTimeout(function () { resetStats._arm = false; }, 2600);
+      return false;
+    }
+    resetStats._arm = false;
+    st.stats = { played: 0, won: 0, best: { normal: null, hard: null } };
+    save(); render();
+    toast('전적을 지웠어요');
+    return true;
+  }
+
+  function render() {
+    var m = modeOf();
+    var left = remaining();
+
+    // 난이도 버튼
+    var mb = document.querySelectorAll('#modeSeg button');
+    for (var i = 0; i < mb.length; i++) mb[i].setAttribute('aria-pressed', String(mb[i].getAttribute('data-mode') === st.mode));
+    $('modeMini').textContent = m.label + ' · ' + m.slots + '칸 · ' + m.colors + '색 · ' + m.tries + '회';
+    $('triesMini').textContent = Math.min(st.guesses.length + 1, m.tries) + ' / ' + m.tries + ' 시도';
+
+    // 기록
+    var h = [];
+    for (var j = 0; j < st.guesses.length; j++) {
+      var g = st.guesses[j];
+      h.push('<div class="hrow' + (j === st.guesses.length - 1 ? ' latest' : '') + '" data-n="' + (j + 1) + '">' +
+        '<span class="hno">' + (j + 1) + '</span>' +
+        '<span class="hpegs">' + pegsHtml(g.pegs) + '</span>' +
+        '<span class="hfb" title="자리까지 맞음 ' + g.exact + ', 색만 맞음 ' + g.partial + '">' +
+          '<span class="fb-ex' + (g.exact === 0 ? ' zero' : '') + '">● ' + g.exact + '</span>' +
+          '<span class="fb-pa' + (g.partial === 0 ? ' zero' : '') + '">○ ' + g.partial + '</span>' +
+        '</span></div>');
+    }
+    $('history').innerHTML = h.join('');
+    $('emptyNote').hidden = st.guesses.length > 0;
+
+    // 현재 추측 칸
+    var cur = [];
+    for (var k = 0; k < m.slots; k++) {
+      var v = st.cur[k];
+      cur.push('<button type="button" class="slot' + (v !== null ? ' filled' : '') + '" data-idx="' + k + '" aria-label="' +
+        (k + 1) + '번째 칸: ' + (v !== null ? COLORS[v].name : '비어 있음') + '">' + (v !== null ? pegHtml(v) : '') + '</button>');
+    }
+    $('curRow').innerHTML = cur.join('');
+    $('curCount').textContent = '(' + filledCount() + ' / ' + m.slots + ')';
+    $('submitBtn').disabled = !(st.status === 'playing' && filledCount() === m.slots);
+
+    // 색 팔레트
+    var pal = [];
+    for (var c = 0; c < COLORS.length; c++) {
+      pal.push('<button type="button" class="pal" data-i="' + c + '"' + (c >= m.colors ? ' hidden' : '') +
+        ' aria-label="' + (c + 1) + ' ' + COLORS[c].name + '"><span class="peg" style="background:' + COLORS[c].hex + '"></span><span class="pal-n">' + (c + 1) + '</span></button>');
+    }
+    $('palette').innerHTML = pal.join('');
+
+    // 히어로
+    $('heroBadge').className = 'badge' + (st.status === 'won' ? ' done' : (st.status === 'lost' ? ' fail' : ''));
+    $('heroBadge').textContent = st.status === 'won' ? '정답!' : (st.status === 'lost' ? '실패' : m.label + ' · ' + m.slots + '칸 · ' + m.colors + '색');
+    $('heroBig').innerHTML = left + '<small>회</small>';
+    if (st.status === 'playing') {
+      $('heroLine').textContent = st.guesses.length === 0
+        ? '색을 골라 칸을 채우고 확인을 누르세요.'
+        : (st.guesses.length + 1) + '번째 시도 · 남은 ' + left + '회 · 이미 ' + st.guesses.length + '번 시도했어요.';
+    } else if (st.status === 'won') {
+      $('heroLine').textContent = '정답을 맞혔어요! 새 판에 도전해 보세요.';
+    } else {
+      $('heroLine').textContent = '기회를 다 썼어요. 이 판 다시 또는 새 판으로 도전해 보세요.';
+    }
+
+    // 결과 배너
+    var sb = $('statusBanner');
+    if (st.status === 'playing') {
+      sb.hidden = true;
+      sb.innerHTML = '';
+    } else {
+      sb.hidden = false;
+      sb.className = 'sb ' + (st.status === 'won' ? 'win' : 'lose');
+      sb.innerHTML = (st.status === 'won'
+        ? '<b>🎉 정답!</b> ' + st.guesses.length + '번 만에 맞혔어요. 정답 <span class="pegs">' + pegsHtml(st.secret) + '</span>'
+        : '<b>😢 기회를 다 썼어요.</b> 정답은 <span class="pegs">' + pegsHtml(st.secret) + '</span>');
+    }
+
+    // 정답 공개 칸
+    var sr = $('secretRow');
+    if (st.status === 'playing') {
+      sr.innerHTML = '<span class="empty" id="secretHidden">판이 끝나면 숨은 색 코드를 보여 줘요.</span>';
+      $('secretMini').textContent = '끝나면 보여요';
+    } else {
+      sr.innerHTML = '<span class="pegs">' + pegsHtml(st.secret).replace(/class="peg"/g, 'class="peg lg"') + '</span>';
+      $('secretMini').textContent = '정답 ' + st.secret.map(function (x) { return COLORS[x].name; }).join('·');
+    }
+
+    // 통계
+    $('kPlayed').textContent = st.stats.played + '판';
+    $('kWon').textContent = st.stats.won + '판';
+    $('kRate').textContent = st.stats.played > 0 ? R(st.stats.won / st.stats.played * 100) + '%' : '—';
+    var best = st.stats.best[st.mode];
+    $('kBest').textContent = best === null || best === undefined ? '—' : best + '회';
+    $('kRound').textContent = st.status === 'playing' ? (st.guesses.length + 1) + '번째' : st.guesses.length + '번';
+    $('kSeed').textContent = '#' + st.seed;
+  }
+
+  // 이벤트
+  $('modeSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-mode]');
+    if (!b) return;
+    var mode = b.getAttribute('data-mode');
+    if (mode !== st.mode) newGame(mode, randomSeed());
+    b.blur();
+  });
+  $('palette').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-i]');
+    if (!b) return;
+    pick(Number(b.getAttribute('data-i')));
+    b.blur();
+  });
+  $('curRow').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-idx]');
+    if (!b) return;
+    clearSlot(Number(b.getAttribute('data-idx')));
+    b.blur();
+  });
+  $('submitBtn').addEventListener('click', function () { submit(); this.blur(); });
+  $('undoBtn').addEventListener('click', function () { undo(); this.blur(); });
+  $('againBtn').addEventListener('click', function () { newGame(st.mode, st.seed); toast('같은 판을 다시 시작했어요'); this.blur(); });
+  $('newBtn').addEventListener('click', function () { newGame(st.mode, randomSeed()); this.blur(); });
+  $('resetStats').addEventListener('click', function () { resetStats(); this.blur(); });
+
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key >= '1' && e.key <= '7') {
+      var i = Number(e.key) - 1;
+      if (i < modeOf().colors) { e.preventDefault(); pick(i); }
+    } else if (e.key === 'Backspace') {
+      e.preventDefault(); undo();
+    } else if (e.key === 'Enter') {
+      var btn = document.activeElement;
+      if (btn && btn.tagName === 'BUTTON' && btn.id !== 'submitBtn') return; // 다른 버튼 고유 동작 유지
+      e.preventDefault(); submit();
+    }
+  });
+
+  if (!load()) newGame('normal', nowSeed());
+  else render();
+
+  /* 테스트용 API */
+  window.MM = {
+    score: function (secret, guess) { return score(secret, guess); },
+    secretFor: function (seed, slots, nColors) { return genSecret(seed, slots, nColors); },
+    modes: function () { return copy(MODES); },
+    colors: function () { return copy(COLORS); },
+    state: function () { return copy(st); },
+    stats: function () { return copy(st.stats); },
+    start: function (mode, seed) { return newGame(mode, seed); },
+    pick: pick,
+    clearSlot: clearSlot,
+    undo: undo,
+    submit: submit,
+    slotOf: function (j) { return st.cur[j]; },
+    resetStats: resetStats,
+    newRandom: function () { return newGame(st.mode, randomSeed()); }
+  };
+})();
+</script>
+</body>
+</html>

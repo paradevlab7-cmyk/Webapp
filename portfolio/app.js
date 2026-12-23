@@ -987,7 +987,8 @@
       if (!o) return '';
       return String(o.name).length > 12 ? String(o.name).slice(0, 12) + '…' : String(o.name);
     };
-    /* 2026-12-22 개선: 이동할 앱의 날짜(MM.DD)를 이름 옆에 함께 보여 준다 */
+    /* 2026-12-22 개선: 이동할 앱의 날짜(MM.DD)를 이름 옆에 함께 보여 준다
+       2026-12-23 개선: 날짜(.nav-dt)는 좁은 화면에서도 아이콘 옆에 표시(이름만 숨김) */
     var navDate = function (o) {
       if (!o || !o.date) return '';
       var d = String(o.date).split('-');
