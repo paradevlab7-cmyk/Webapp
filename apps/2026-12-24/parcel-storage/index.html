@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>택배 보관 기간 계산기 — 도착일·보관 일수로 마지막 수령일과 반송 예정일</title>
+<meta name="description" content="택배가 도착한 날과 보관 일수를 넣으면 마지막 수령일·반송 처리 예정일과 D-day를 계산하고, 여러 택배를 급한 순서로 정리해 주는 보관 만료 계산기. 자동 저장.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --sky:#38bdf8;--teal:#2dd4bf;--amber:#fbbf24;--rose:#fb7185;--green:#34d399;
+    --accent:#38bdf8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(56,189,248,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(45,212,191,.12),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(45,212,191,.12))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#04212f;background:rgba(56,189,248,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#bae6fd}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(6,16,24,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--sky);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .field{margin-bottom:13px;min-width:0}
+  .field:last-child{margin-bottom:0}
+  .field > label,.field .flabel{display:block;font-size:12.5px;font-weight:800;color:#dceefa;margin-bottom:6px;letter-spacing:-.1px}
+  .field .hint{font-size:11.5px;color:var(--dim2);font-weight:700;margin-top:5px;word-break:keep-all;line-height:1.55}
+  .field .hint b{color:#bae6fd}
+  input[type=date],input[type=text],input[type=number]{
+    width:100%;min-width:0;font:inherit;font-size:14.5px;font-weight:800;color:var(--txt);
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:10px 12px;outline:none;
+    color-scheme:dark}
+  input:focus{border-color:var(--sky);box-shadow:0 0 0 3px rgba(56,189,248,.16)}
+  .two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}
+  .err{margin:10px 0 0;font-size:12px;font-weight:800;color:#fecdd3;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.35);border-radius:10px;padding:8px 10px;word-break:keep-all}
+  .btnrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:13px}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:900;border-radius:12px;padding:11px 8px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);letter-spacing:-.2px;transition:background .15s,border-color .15s}
+  .btn:hover{border-color:rgba(255,255,255,.30)}
+  .btn:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+  .btn.primary{border-color:transparent;background:linear-gradient(120deg,rgba(56,189,248,.95),rgba(45,212,191,.9));color:#04212f}
+  .btn.small{padding:10px 10px}
+
+  .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  @media(min-width:420px){.seg{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .seg button{appearance:none;-webkit-appearance:none;font:inherit;font-size:12px;font-weight:900;border-radius:11px;padding:9px 4px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.04);color:var(--dim);letter-spacing:-.3px;line-height:1.3}
+  .seg button small{display:block;font-size:10px;font-weight:700;color:var(--dim2)}
+  .seg button[aria-pressed="true"]{border-color:var(--sky);background:rgba(56,189,248,.18);color:#e0f6ff}
+  .seg button[aria-pressed="true"] small{color:#bae6fd}
+  .seg button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(56,189,248,.22),transparent 70%),linear-gradient(180deg,#0e2b3d,#07161f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#04212f;background:var(--accent)}
+  .badge.warn{background:var(--amber);color:#2a1a00}
+  .badge.over{background:var(--rose);color:#3a0712}
+  .hero-big{font-size:clamp(34px,9vw,48px);font-weight:900;letter-spacing:-1.8px;line-height:1.12;color:#fff;font-variant-numeric:tabular-nums}
+  .hero-line{font-size:12.5px;color:#dceefa;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.6}
+  .hero-line b{color:#bae6fd}
+  .hero-totals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
+  .hero-total .lbl{font-size:11.5px;font-weight:800;color:var(--dim)}
+  .hero-total .val{font-size:clamp(15px,4vw,19px);font-weight:900;letter-spacing:-.5px;color:#bae6fd;font-variant-numeric:tabular-nums}
+  .hero-note{margin:9px 0 0;font-size:11.5px;color:var(--dim2);font-weight:700;word-break:keep-all;line-height:1.55}
+
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15.5px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .plist{display:grid;gap:9px}
+  .pitem{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025);padding:10px 11px;min-width:0}
+  .pitem.over{border-color:rgba(251,113,133,.45);background:rgba(251,113,133,.07)}
+  .pitem.today{border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.07)}
+  .pitem.soon{border-color:rgba(56,189,248,.4)}
+  .pbody{flex:1 1 auto;min-width:0}
+  .pname{font-size:13.5px;font-weight:900;color:var(--txt);letter-spacing:-.2px;word-break:keep-all;line-height:1.4}
+  .pmeta{font-size:11.5px;font-weight:700;color:var(--dim);word-break:keep-all;line-height:1.55;margin-top:2px;font-variant-numeric:tabular-nums}
+  .pmeta b{color:#bae6fd}
+  .pdd{flex:0 0 auto;font-size:11.5px;font-weight:900;border-radius:999px;padding:4px 9px;font-variant-numeric:tabular-nums;white-space:nowrap;background:rgba(52,211,153,.16);color:#a7f3d0;border:1px solid rgba(52,211,153,.35)}
+  .pdd.today{background:rgba(251,191,36,.2);color:#fde68a;border-color:rgba(251,191,36,.45)}
+  .pdd.soon{background:rgba(56,189,248,.18);color:#bae6fd;border-color:rgba(56,189,248,.4)}
+  .pdd.over{background:rgba(251,113,133,.2);color:#fecdd3;border-color:rgba(251,113,133,.45)}
+  .pdel{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:28px;height:28px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:var(--dim2);font:inherit;font-size:12px;cursor:pointer;padding:0}
+  .pdel:hover{color:#fecdd3;border-color:rgba(251,113,133,.45)}
+  .pdel:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+  .empty{font-size:12.5px;color:var(--dim2);font-weight:700;text-align:center;padding:16px 8px;border:1px dashed rgba(255,255,255,.14);border-radius:13px;word-break:keep-all;line-height:1.6}
+
+  .tips{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:12.5px;color:#cfe4f1;word-break:keep-all;line-height:1.6}
+  .tips li{padding-left:20px;position:relative}
+  .tips li:before{content:"✓";position:absolute;left:2px;top:0;color:var(--sky);font-weight:900}
+  .tips b{color:#bae6fd}
+  .foot{margin-top:16px;font-size:11.5px;color:var(--dim2);line-height:1.7;word-break:keep-all}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;max-width:calc(100vw - 32px);
+    background:rgba(242,248,252,.96);color:#06131c;font-size:13px;font-weight:800;border-radius:12px;padding:10px 16px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 16px 34px -16px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">택배 보관 기간 계산기</span>
+  <h1>택배 보관 기간 계산기</h1>
+  <p class="sub"><b>도착한 날</b>과 <b>보관 일수</b>를 넣으면 <b>마지막 수령일</b>과 <b>반송 처리 예정일</b>, 남은 D-day를 계산합니다. 받은 택배를 목록에 저장하면 급한 순서대로 정리돼요.</p>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>① <b>택배 도착 정보</b></h2><span class="mini">도착일을 1일째로 계산</span></div>
+        <div class="field">
+          <label for="fName">택배 이름 (선택)</label>
+          <input id="fName" type="text" maxlength="24" placeholder="예: 운동화, 책 2권" autocomplete="off">
+        </div>
+        <div class="field">
+          <div class="flabel">보관 일수 빠른 선택 <span style="font-weight:700;color:var(--dim2)">· 참고용 예시값</span></div>
+          <div class="seg" id="presetSeg" role="group" aria-label="보관 일수 빠른 선택"></div>
+          <div class="hint">택배사·지점마다 보관 일수가 달라요. 문자에 적힌 일수를 <b>직접 입력</b>하는 게 가장 정확합니다.</div>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="fArrival">택배 도착일</label>
+            <input id="fArrival" type="date" min="2020-01-01" max="2035-12-31">
+          </div>
+          <div class="field">
+            <label for="fDays">보관 일수 (1~30)</label>
+            <input id="fDays" type="number" min="1" max="30" step="1" inputmode="numeric">
+          </div>
+        </div>
+        <div class="err" id="formErr" role="alert" hidden></div>
+        <div class="btnrow">
+          <button class="btn primary" id="addBtn" type="button">목록에 저장하기</button>
+          <button class="btn" id="resetBtn" type="button">입력 초기화</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>② <b>저장한 택배</b></h2><span class="mini" id="listMini">0개</span></div>
+        <div class="plist" id="plist"></div>
+        <div class="empty" id="emptyNote">저장한 택배가 없어요. 도착 정보를 넣고 <b>목록에 저장하기</b>를 눌러 보세요.</div>
+        <div class="btnrow">
+          <button class="btn small" id="exBtn" type="button">예시 3개 채우기</button>
+          <button class="btn small" id="clearAllBtn" type="button">목록 비우기</button>
+        </div>
+        <div class="btnrow" style="margin-top:8px;grid-template-columns:minmax(0,1fr)">
+          <button class="btn small" id="copyBtn" type="button">요약 복사</button>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section id="hero">
+        <div class="hero-top">
+          <span class="hero-label">지금 입력한 택배</span>
+          <span class="badge" id="heroBadge">도착 2026-12-24 (목) · 3일 보관</span>
+        </div>
+        <div class="hero-big" id="heroBig">D-2</div>
+        <p class="hero-line" id="heroLine"></p>
+        <div class="hero-totals">
+          <div class="hero-total"><div class="lbl">마지막 수령일</div><div class="val" id="heroLast">—</div></div>
+          <div class="hero-total"><div class="lbl">반송 처리 예정일</div><div class="val" id="heroReturn">—</div></div>
+        </div>
+        <p class="hero-note" id="heroNote"></p>
+      </section>
+
+      <div class="kpis">
+        <div class="kpi"><div class="k">도착일</div><div class="v" id="kArrival">—</div></div>
+        <div class="kpi"><div class="k">보관 일수</div><div class="v" id="kDays">—</div></div>
+        <div class="kpi"><div class="k">남은 일수</div><div class="v" id="kLeft">—</div></div>
+        <div class="kpi"><div class="k">저장한 택배</div><div class="v" id="kItems">—</div></div>
+        <div class="kpi"><div class="k">오늘까지 찾기</div><div class="v" id="kToday">—</div></div>
+        <div class="kpi"><div class="k">기한 지남</div><div class="v" id="kOver">—</div></div>
+      </div>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-h"><h2>보관 기간 <b>안내</b></h2><span class="mini">참고용</span></div>
+        <ul class="tips">
+          <li>이 앱은 <b>도착일을 1일째</b>로 세어, <b>보관 일수째 되는 날</b>을 마지막 수령일로 계산해요. 예: 3일 보관이면 도착일·다음 날·그다음 날이 마지막 수령일입니다.</li>
+          <li><b>반송 처리 예정일</b>은 마지막 수령일 다음 날로 표시해요. 보통 그날부터 반송·폐기 수속이 시작될 수 있어요.</li>
+          <li>빠른 선택의 일수(<b>편의점 3일·일반 5일·우체국 7일</b>)는 <b>참고용 예시값</b>이에요. 실제 보관 기간은 택배사·지점·물건 크기에 따라 다르니 받은 안내 문자를 확인하세요.</li>
+          <li>일요일·공휴일에는 보관 기간이 다르게 적용되거나 픽업이 안 될 수 있어요.</li>
+          <li>목록과 입력값은 이 기기의 브라우저에만 저장돼요.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">모든 계산은 브라우저에서만 동작하고 기록은 이 기기의 <code>localStorage</code>에만 저장됩니다. 외부 요청 0개 · 설치·로그인 없음.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var STORE = 'ps:state:v1';
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  var MIN_DATE = '2020-01-01', MAX_DATE = '2035-12-31';
+  var MAX_ITEMS = 20;
+
+  /* 빠른 선택 — 보관 일수는 택배사 정책에 따라 다르므로 참고용 예시값 */
+  var PRESETS = [
+    { id: 'cvs', label: '편의점 택배', days: 3 },
+    { id: 'gen', label: '택배사 일반', days: 5 },
+    { id: 'post', label: '우체국 택배', days: 7 },
+    { id: 'custom', label: '직접 입력', days: null }
+  ];
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function parseDate(s) {
+    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    var p = s.split('-'), y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+    var t = Date.UTC(y, m - 1, d);
+    var dt = new Date(t);
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+    return t;
+  }
+  function fmtDate(t) {
+    var dt = new Date(t);
+    return dt.getUTCFullYear() + '-' + pad2(dt.getUTCMonth() + 1) + '-' + pad2(dt.getUTCDate());
+  }
+  function addDays(s, off) { return fmtDate(parseDate(s) + off * 86400000); }
+  function weekday(s) { return WD[new Date(parseDate(s)).getUTCDay()]; }
+  function fmtDateKo(s) { return s + ' (' + weekday(s) + ')'; }
+  function shortDate(s) { var p = s.split('-'); return p[1] + '.' + p[2]; }
+  function shortKo(s) { return shortDate(s) + '(' + weekday(s) + ')'; }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function diffDays(a, b) { return Math.round((parseDate(a) - parseDate(b)) / 86400000); }
+
+  function presetOf(id) {
+    for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) return PRESETS[i];
+    return PRESETS[0];
+  }
+  function labelOfPreset(id) { return presetOf(id).label; }
+
+  /* 보관 기간 계산
+     마지막 수령일 = 도착일 + (보관 일수 − 1)  (도착일을 1일째로 셈)
+     반송 처리 예정일 = 도착일 + 보관 일수 */
+  function compute(arrival, days, today) {
+    if (parseDate(arrival) === null || !(days >= 1)) return null;
+    var lastDay = addDays(arrival, days - 1);
+    var returnDay = addDays(arrival, days);
+    var dday = diffDays(lastDay, today);
+    var state = dday < 0 ? 'over' : (dday === 0 ? 'today' : (dday === 1 ? 'soon' : 'ok'));
+    var label = dday > 0 ? 'D-' + dday : (dday === 0 ? 'D-DAY' : 'D+' + (-dday));
+    return { arrival: arrival, days: days, lastDay: lastDay, returnDay: returnDay,
+      dday: dday, label: label, state: state };
+  }
+
+  var st = null;
+
+  function freshForm() {
+    return { name: '', preset: 'cvs', arrival: todayStr(), days: 3 };
+  }
+  function freshState() {
+    var f = freshForm();
+    return { name: f.name, preset: f.preset, arrival: f.arrival, days: f.days, items: [] };
+  }
+
+  function itemCalc(it, today) {
+    var c = compute(it.arrival, it.days, today);
+    c.id = it.id; c.name = it.name; c.courier = it.courier;
+    return c;
+  }
+  function sortedItems() {
+    var today = todayStr();
+    var list = st.items.map(function (it) { return itemCalc(it, today); });
+    list.sort(function (a, b) {
+      if (a.lastDay !== b.lastDay) return a.lastDay < b.lastDay ? -1 : 1;
+      if (a.arrival !== b.arrival) return a.arrival < b.arrival ? -1 : 1;
+      return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+    });
+    return list;
+  }
+
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) {} }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return false;
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== 'object') return false;
+      var arrival = parseDate(s.arrival) !== null && s.arrival >= MIN_DATE && s.arrival <= MAX_DATE ? s.arrival : todayStr();
+      var days = (typeof s.days === 'number' && s.days === Math.floor(s.days) && s.days >= 1 && s.days <= 30) ? s.days : 3;
+      var preset = 'custom';
+      for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === s.preset) preset = s.preset;
+      var name = typeof s.name === 'string' ? s.name.slice(0, 24) : '';
+      var items = [];
+      if (Array.isArray(s.items)) {
+        for (var j = 0; j < s.items.length && items.length < MAX_ITEMS; j++) {
+          var it = s.items[j];
+          if (!it || typeof it !== 'object') continue;
+          if (parseDate(it.arrival) === null || it.arrival < MIN_DATE || it.arrival > MAX_DATE) continue;
+          if (typeof it.days !== 'number' || it.days !== Math.floor(it.days) || it.days < 1 || it.days > 30) continue;
+          items.push({
+            id: String(it.id || ('i' + (j + 1))),
+            name: String(it.name || '택배').slice(0, 24),
+            courier: String(it.courier || '직접 입력').slice(0, 12),
+            arrival: it.arrival,
+            days: it.days
+          });
+        }
+      }
+      st = { name: name, preset: preset, arrival: arrival, days: days, items: items };
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+  function showMsg(id, msg) { $(id).hidden = !msg; $(id).textContent = msg || ''; }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function setField(k, v) {
+    if (k === 'arrival') {
+      if (parseDate(v) === null) { showMsg('formErr', '도착일을 올바른 날짜(YYYY-MM-DD)로 입력하세요.'); return { ok: false }; }
+      if (v < MIN_DATE || v > MAX_DATE) { showMsg('formErr', '도착일은 2020-01-01 ~ 2035-12-31 사이로 입력하세요.'); return { ok: false }; }
+      st.arrival = v; showMsg('formErr', ''); save(); render(); return { ok: true };
+    }
+    if (k === 'days') {
+      var n = Number(v);
+      if (!isFinite(n) || n !== Math.floor(n)) { showMsg('formErr', '보관 일수는 1~30 사이 정수로 입력하세요.'); return { ok: false }; }
+      if (n < 1 || n > 30) { showMsg('formErr', '보관 일수는 1~30 사이 정수로 입력하세요.'); return { ok: false }; }
+      st.days = n;
+      // 직접 고른 일수가 프리셋과 다르면 '직접 입력'으로
+      var matched = null;
+      for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].days === n) matched = PRESETS[i].id;
+      st.preset = matched || 'custom';
+      showMsg('formErr', ''); save(); render(); return { ok: true };
+    }
+    if (k === 'name') {
+      var s = String(v == null ? '' : v);
+      if (s.length > 24) { showMsg('formErr', '택배 이름은 24자 이내로 입력하세요.'); return { ok: false }; }
+      st.name = s; showMsg('formErr', ''); save(); render(); return { ok: true };
+    }
+    return { ok: false };
+  }
+
+  function setPreset(id) {
+    var p = null;
+    for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) p = PRESETS[i];
+    if (!p) return false;
+    st.preset = p.id;
+    if (p.days != null) st.days = p.days;
+    showMsg('formErr', '');
+    save(); render();
+    return true;
+  }
+
+  function nextId() {
+    var n = 1, used = {};
+    st.items.forEach(function (it) { used[it.id] = true; });
+    while (used['i' + n]) n++;
+    return 'i' + n;
+  }
+
+  function add() {
+    var arrival = st.arrival, days = st.days;
+    if (parseDate(arrival) === null) { showMsg('formErr', '도착일을 올바른 날짜(YYYY-MM-DD)로 입력하세요.'); return { ok: false }; }
+    if (arrival < MIN_DATE || arrival > MAX_DATE) { showMsg('formErr', '도착일은 2020-01-01 ~ 2035-12-31 사이로 입력하세요.'); return { ok: false }; }
+    if (typeof days !== 'number' || days !== Math.floor(days) || days < 1 || days > 30) { showMsg('formErr', '보관 일수는 1~30 사이 정수로 입력하세요.'); return { ok: false }; }
+    if (st.name.length > 24) { showMsg('formErr', '택배 이름은 24자 이내로 입력하세요.'); return { ok: false }; }
+    if (st.items.length >= MAX_ITEMS) { showMsg('formErr', '저장한 택배는 ' + MAX_ITEMS + '개까지 담을 수 있어요.'); return { ok: false }; }
+    var name = st.name.trim() || '택배';
+    st.items.push({
+      id: nextId(),
+      name: name,
+      courier: labelOfPreset(st.preset),
+      arrival: arrival,
+      days: days
+    });
+    showMsg('formErr', '');
+    save(); render();
+    return { ok: true, name: name };
+  }
+
+  function remove(id) {
+    for (var i = 0; i < st.items.length; i++) {
+      if (st.items[i].id === id) {
+        st.items.splice(i, 1);
+        save(); render();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function clearAll() {
+    if (!clearAll._arm) {
+      clearAll._arm = true;
+      toast('목록을 비우려면 한 번 더 누르세요');
+      clearTimeout(clearAll._t);
+      clearAll._t = setTimeout(function () { clearAll._arm = false; }, 2600);
+      return false;
+    }
+    clearAll._arm = false;
+    st.items = [];
+    save(); render();
+    toast('목록을 비웠어요');
+    return true;
+  }
+
+  function reset() {
+    var f = freshForm();
+    st.name = f.name; st.preset = f.preset; st.arrival = f.arrival; st.days = f.days;
+    showMsg('formErr', '');
+    save(); render();
+    return true;
+  }
+
+  function fillExamples() {
+    var t = todayStr();
+    st.items = [
+      { id: 'i1', name: '운동화', courier: '편의점 택배', arrival: addDays(t, -1), days: 3 },
+      { id: 'i2', name: '책 2권', courier: '우체국 택배', arrival: t, days: 7 },
+      { id: 'i3', name: '주방용품', courier: '편의점 택배', arrival: addDays(t, -3), days: 3 }
+    ];
+    showMsg('formErr', '');
+    save(); render();
+    return true;
+  }
+
+  function stats() {
+    var today = todayStr();
+    var list = sortedItems();
+    var todayCnt = 0, overCnt = 0, soonCnt = 0;
+    list.forEach(function (c) {
+      if (c.state === 'today') todayCnt++;
+      else if (c.state === 'over') overCnt++;
+      else if (c.state === 'soon') soonCnt++;
+    });
+    return {
+      total: list.length,
+      todayCnt: todayCnt,
+      overCnt: overCnt,
+      soonCnt: soonCnt,
+      nearest: list.length ? list[0] : null,
+      sorted: list
+    };
+  }
+
+  function summaryText() {
+    var c = compute(st.arrival, st.days, todayStr());
+    var s = stats();
+    var lines = ['택배 보관 기간 계산'];
+    if (c) {
+      lines.push('· 입력: 도착 ' + fmtDateKo(st.arrival) + ' · ' + st.days + '일 보관');
+      lines.push('· 마지막 수령일 ' + fmtDateKo(c.lastDay) + ' 24시까지 (' + c.label + ')');
+      lines.push('· 반송 처리 예정일 ' + fmtDateKo(c.returnDay));
+    }
+    if (s.sorted.length) {
+      lines.push('· 저장한 택배 ' + s.total + '개 (급한 순):');
+      s.sorted.forEach(function (it) {
+        lines.push('  - ' + it.name + ' [' + it.courier + '] 도착 ' + shortKo(it.arrival) +
+          ' → ' + shortKo(it.lastDay) + ' 24시까지 (' + it.label + ')');
+      });
+    } else {
+      lines.push('· 저장한 택배 없음');
+    }
+    return lines.join('\n');
+  }
+
+  function copySummary() {
+    var text = summaryText();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      toast('요약을 복사했어요');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('요약을 복사했어요'); }, fallback);
+    } else fallback();
+  }
+
+  function ddayClass(state) {
+    return state === 'over' ? 'over' : (state === 'today' ? 'today' : (state === 'soon' ? 'soon' : ''));
+  }
+
+  function render() {
+    var today = todayStr();
+    var c = compute(st.arrival, st.days, today);
+    var s = stats();
+
+    // 폼 입력 동기화
+    if ($('fName').value !== st.name) $('fName').value = st.name;
+    if ($('fArrival').value !== st.arrival) $('fArrival').value = st.arrival;
+    if (String($('fDays').value) !== String(st.days)) $('fDays').value = st.days;
+    Array.prototype.forEach.call($('presetSeg').querySelectorAll('button'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-preset') === st.preset ? 'true' : 'false');
+    });
+
+    // 히어로 (지금 입력한 택배)
+    if (c) {
+      $('heroBadge').textContent = '도착 ' + fmtDateKo(st.arrival) + ' · ' + st.days + '일 보관';
+      $('heroBadge').className = 'badge' + (c.state === 'over' ? ' over' : (c.state === 'today' || c.state === 'soon' ? ' warn' : ''));
+      $('heroBig').textContent = c.label;
+      $('heroLine').innerHTML = '마지막 수령일 <b>' + fmtDateKo(c.lastDay) + ' 24시</b>까지 · 반송 처리 예정 <b>' + fmtDateKo(c.returnDay) + '</b>';
+      $('heroLast').textContent = shortKo(c.lastDay);
+      $('heroReturn').textContent = shortKo(c.returnDay);
+      $('heroNote').textContent = c.state === 'over'
+        ? '마지막 수령일이 ' + (-c.dday) + '일 지났어요. 이미 반송 수속이 시작됐을 수 있으니 택배사에 확인해 보세요.'
+        : (c.state === 'today' ? '오늘이 마지막 수령일이에요. 오늘 안에 꼭 찾아가세요.'
+          : (c.state === 'soon' ? '내일이 마지막 수령일이에요. 오늘 찾아가면 여유 있어요.'
+            : '도착일을 1일째로 세어 ' + st.days + '일째 되는 날이 마지막 수령일이에요. 오늘 ' + fmtDateKo(today) + ' 기준'));
+      $('kArrival').textContent = shortKo(st.arrival);
+      $('kDays').textContent = st.days + '일';
+      $('kLeft').textContent = c.label;
+    } else {
+      $('heroBig').textContent = '—';
+      $('heroLine').textContent = '도착일과 보관 일수를 올바르게 입력하면 계산돼요.';
+      $('heroLast').textContent = '—';
+      $('heroReturn').textContent = '—';
+      $('heroNote').textContent = '';
+      $('kArrival').textContent = '—';
+      $('kDays').textContent = '—';
+      $('kLeft').textContent = '—';
+    }
+
+    $('kItems').textContent = s.total + '개';
+    $('kToday').textContent = s.todayCnt + '개';
+    $('kOver').textContent = s.overCnt + '개';
+    $('listMini').textContent = s.total + '개';
+
+    // 저장한 택배 목록 (급한 순)
+    var html = [];
+    s.sorted.forEach(function (it) {
+      html.push('<article class="pitem ' + ddayClass(it.state) + '" data-id="' + esc(it.id) + '">' +
+        '<div class="pbody"><div class="pname">' + esc(it.name) + '</div>' +
+        '<div class="pmeta">' + esc(it.courier) + ' · 도착 ' + shortKo(it.arrival) + ' → <b>' + shortKo(it.lastDay) + ' 24시</b>까지 · 반송 ' + shortKo(it.returnDay) + '</div></div>' +
+        '<span class="pdd ' + ddayClass(it.state) + '">' + it.label + '</span>' +
+        '<button type="button" class="pdel" data-del="' + esc(it.id) + '" aria-label="' + esc(it.name) + ' 삭제">✕</button>' +
+        '</article>');
+    });
+    $('plist').innerHTML = html.join('');
+    $('emptyNote').hidden = s.total > 0;
+  }
+
+  function buildPresets() {
+    var html = [];
+    PRESETS.forEach(function (p) {
+      html.push('<button type="button" data-preset="' + p.id + '" aria-pressed="' + (p.id === st.preset ? 'true' : 'false') + '">' +
+        esc(p.label) + '<small>' + (p.days == null ? '1~30 입력' : p.days + '일') + '</small></button>');
+    });
+    $('presetSeg').innerHTML = html.join('');
+  }
+
+  // 이벤트
+  $('presetSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-preset]');
+    if (!b) return;
+    setPreset(b.getAttribute('data-preset'));
+    toast(b.getAttribute('data-preset') === 'custom' ? '보관 일수를 직접 입력하세요' : labelOfPreset(b.getAttribute('data-preset')) + ' ' + st.days + '일로 설정했어요');
+    b.blur();
+  });
+  $('fName').addEventListener('input', function () { setField('name', this.value); });
+  $('fArrival').addEventListener('change', function () { setField('arrival', this.value); });
+  $('fDays').addEventListener('change', function () { setField('days', this.value); });
+  $('addBtn').addEventListener('click', function () {
+    var r = add();
+    if (r.ok) toast('"' + r.name + '" 보관 일정을 저장했어요');
+    this.blur();
+  });
+  $('resetBtn').addEventListener('click', function () { reset(); toast('입력을 기본값으로 되돌렸어요'); this.blur(); });
+  $('exBtn').addEventListener('click', function () { fillExamples(); toast('예시 3개를 채웠어요'); this.blur(); });
+  $('clearAllBtn').addEventListener('click', function () { clearAll(); this.blur(); });
+  $('copyBtn').addEventListener('click', copySummary);
+  $('plist').addEventListener('click', function (e) {
+    var del = e.target.closest('button.pdel[data-del]');
+    if (!del) return;
+    if (remove(del.getAttribute('data-del'))) toast('목록에서 지웠어요');
+    del.blur();
+  });
+
+  if (!load()) st = freshState();
+  buildPresets();
+  render(); save();
+
+  /* 테스트용 API */
+  window.PS = {
+    state: function () { return JSON.parse(JSON.stringify(st)); },
+    presets: function () { return JSON.parse(JSON.stringify(PRESETS)); },
+    compute: compute,
+    stats: stats,
+    sortedItems: sortedItems,
+    setField: setField,
+    setPreset: setPreset,
+    add: add,
+    remove: remove,
+    clearAll: clearAll,
+    reset: reset,
+    fillExamples: fillExamples,
+    summaryText: summaryText,
+    addDays: addDays,
+    weekday: weekday,
+    today: todayStr,
+    labelOfPreset: labelOfPreset
+  };
+})();
+</script>
+</body>
+</html>

@@ -48,6 +48,7 @@
     distBar: $('#distBar'),
     distLeg: $('#distLeg'),
     distTotal: $('#distTotal'),
+    distCur: $('#distCur'),
     statUpdated: $('#statUpdated'),
     statUpdatedSub: $('#statUpdatedSub'),
     heroCount: $('#heroCount'),
@@ -427,6 +428,7 @@
       var pctv = (Math.round(n / total * 1000) / 10).toFixed(1);
       return '<span class="dist-seg" data-cat="' + esc(c.id) + '" role="button" tabindex="0"' +
         ' aria-pressed="' + (state.cat === c.id ? 'true' : 'false') + '"' +
+        ' aria-current="' + (state.cat === c.id ? 'true' : 'false') + '"' +
         ' aria-label="' + esc(c.label) + ' ' + n + '개, ' + pctv + '퍼센트 — 눌러서 이 분류만 보기"' +
         ' style="flex-grow:' + n + ';background:' + color +
         '" title="' + esc(c.label) + ' ' + n + '개 (' + pctv + '%)"></span>';
@@ -437,15 +439,19 @@
       var pctv = (Math.round(n / total * 1000) / 10).toFixed(1);
       return '<button type="button" class="dist-key" data-cat="' + esc(c.id) + '"' +
         ' aria-pressed="' + (state.cat === c.id ? 'true' : 'false') + '"' +
+        ' aria-current="' + (state.cat === c.id ? 'true' : 'false') + '"' +
         ' title="' + esc(c.label) + ' — 눌러서 이 분류만 보기">' +
         '<i style="background:' + color + '"></i>' + esc(c.label) +
-        ' <em>' + n + '</em><small>' + pctv + '%</small></button>';
+        ' <em>' + n + '</em><small>' + pctv + '%</small>' +
+        '<span class="cur-tag" aria-hidden="true" hidden>현재</span></button>';
     }).join('');
     syncDistActive();
   }
 
   /* 2026-12-16 개선: 분포 막대·범례를 눌러 분류 필터로 바로 들어간다.
-     (막대는 칸이 좁아 title 만으로는 무엇을 하는지 알기 어려웠다 — 같은 칸을 다시 누르면 해제) */
+     (막대는 칸이 좁아 title 만으로는 무엇을 하는지 알기 어려웠다 — 같은 칸을 다시 누르면 해제)
+     2026-12-24 개선: 지금 보고 있는 분류를 스크린리더에도 알린다 — 막대 칸·범례 버튼에 aria-current,
+     범례의 활성 버튼에 '현재' 배지, 분포 머리말에 '현재: 분류 N개' 표시. */
   function syncDistActive() {
     var active = state.cat && state.cat !== 'all' ? state.cat : null;
     [el.distBar, el.distLeg].forEach(function (box) {
@@ -453,10 +459,26 @@
       Array.prototype.forEach.call(box.querySelectorAll('[data-cat]'), function (node) {
         var on = active !== null && node.getAttribute('data-cat') === active;
         node.setAttribute('aria-pressed', on ? 'true' : 'false');
+        node.setAttribute('aria-current', on ? 'true' : 'false');
         node.classList.toggle('is-active', on);
         if (node.classList.contains('dist-seg')) node.classList.toggle('is-dim', active !== null && !on);
+        if (node.classList.contains('dist-key')) {
+          var tag = node.querySelector('.cur-tag');
+          if (tag) tag.hidden = !on;
+        }
       });
     });
+    if (el.distCur) {
+      if (active) {
+        var cnt = 0;
+        state.apps.forEach(function (a) { if (a.category === active) cnt += 1; });
+        el.distCur.textContent = '현재: ' + catOf(active).label + ' ' + cnt + '개';
+        el.distCur.hidden = false;
+      } else {
+        el.distCur.textContent = '';
+        el.distCur.hidden = true;
+      }
+    }
   }
 
   function pickDistCat(id) {

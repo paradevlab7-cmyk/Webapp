@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06140f">
+<title>한글↔영문 타자 변환기 — 잘못 친 자판을 바로 바꾸기</title>
+<meta name="description" content="영어 자판으로 친 한글(dkssud)과 한글 자판으로 친 영어(Rkskfk)를 두벌식 기준으로 서로 바꿔 주는 도구. 자동 방향 감지·복사·자동 저장.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06140f;--panel:#0d2019;--line:rgba(255,255,255,.10);
+    --txt:#f0fbf6;--dim:#b8d9cb;--dim2:#7aa594;
+    --green:#34d399;--amber:#fbbf24;--sky:#38bdf8;--rose:#fb7185;
+    --accent:#34d399;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(52,211,153,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(56,189,248,.10),transparent 58%),
+      linear-gradient(180deg,#06140f,#040c09);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#dffbee;font-size:12.5px;font-weight:800;border:1px solid rgba(52,211,153,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(52,211,153,.20),rgba(56,189,248,.12))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#04241a;background:rgba(52,211,153,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#a7f3d0}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(13,32,25,.98),rgba(5,15,11,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--green);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .seg button{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:900;border-radius:11px;padding:10px 4px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.04);color:var(--dim);letter-spacing:-.2px}
+  .seg button small{display:block;font-size:9.5px;font-weight:700;color:var(--dim2)}
+  .seg button[aria-pressed="true"]{border-color:var(--green);background:rgba(52,211,153,.18);color:#eafff6}
+  .seg button[aria-pressed="true"] small{color:#a7f3d0}
+  .seg button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .dirnote{margin:10px 0 0;font-size:12px;font-weight:700;color:var(--dim);word-break:keep-all;line-height:1.55}
+  .dirnote b{color:#a7f3d0}
+
+  textarea{width:100%;min-width:0;font:inherit;font-size:15px;font-weight:700;line-height:1.7;color:var(--txt);
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:13px;padding:11px 12px;outline:none;resize:vertical;color-scheme:dark}
+  textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(52,211,153,.16)}
+  #inText{min-height:150px}
+  #outText{min-height:150px;background:rgba(52,211,153,.07);border-color:rgba(52,211,153,.32);color:#eafff6}
+  .fieldrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+  .fieldrow label{font-size:12.5px;font-weight:800;color:#dbf3e8}
+  .cnt{font-size:11.5px;font-weight:800;color:var(--dim2);font-variant-numeric:tabular-nums}
+
+  .btnrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+  .btnrow.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:900;border-radius:12px;padding:11px 6px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);letter-spacing:-.2px;transition:background .15s,border-color .15s}
+  .btn:hover{border-color:rgba(255,255,255,.30)}
+  .btn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .btn.primary{border-color:transparent;background:linear-gradient(120deg,rgba(52,211,153,.95),rgba(56,189,248,.88));color:#04241a}
+  .btn.small{padding:10px 6px;font-size:12.5px}
+
+  #resultCard{background:radial-gradient(560px 260px at 50% -10%,rgba(52,211,153,.22),transparent 70%),linear-gradient(180deg,#0d2c22,#06160f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:16px 15px 15px;min-width:0}
+  .res-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#04241a;background:var(--accent)}
+  .badge.same{background:rgba(255,255,255,.14);color:var(--dim)}
+  .badge.ko{background:var(--amber);color:#2a1a00}
+  .badge.en{background:var(--sky);color:#04212f}
+
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .tips{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:12.5px;color:#cfe9dd;word-break:keep-all;line-height:1.6}
+  .tips li{padding-left:20px;position:relative}
+  .tips li:before{content:"✓";position:absolute;left:2px;top:0;color:var(--green);font-weight:900}
+  .tips b{color:#a7f3d0}
+  .tips code{background:rgba(255,255,255,.08);border-radius:5px;padding:1px 5px;font-size:11.5px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#d1fae5}
+  .exlist{display:grid;gap:6px;font-size:12.5px;font-weight:800;color:#dbf3e8;font-variant-numeric:tabular-nums}
+  .exrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+  .exrow code{background:rgba(255,255,255,.08);border-radius:5px;padding:1px 6px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:#d1fae5}
+  .exrow .ar{color:var(--dim2)}
+  .foot{margin-top:16px;font-size:11.5px;color:var(--dim2);line-height:1.7;word-break:keep-all}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;max-width:calc(100vw - 32px);
+    background:rgba(240,251,246,.96);color:#06140f;font-size:13px;font-weight:800;border-radius:12px;padding:10px 16px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 16px 34px -16px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">한글↔영문 타자 변환기</span>
+  <h1>한글↔영문 타자 변환기</h1>
+  <p class="sub">한/영 키를 안 누르고 친 글자를 <b>두벌식 자판 기준</b>으로 바로 바꿔 줍니다. <b>dkssud</b>처럼 영문으로 찍힌 한글은 → <b>안녕</b>, <b>안녕</b>처럼 한글로 찍힌 영문은 → <b>dkssud</b>.</p>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>① <b>변환 방향</b></h2><span class="mini" id="dirMini">자동</span></div>
+        <div class="seg" id="dirSeg" role="group" aria-label="변환 방향 선택">
+          <button type="button" data-dir="auto" aria-pressed="true">자동<small>알아서 감지</small></button>
+          <button type="button" data-dir="en2ko" aria-pressed="false">영→한<small>dkssud → 안녕</small></button>
+          <button type="button" data-dir="ko2en" aria-pressed="false">한→영<small>안녕 → dkssud</small></button>
+        </div>
+        <p class="dirnote" id="dirNote"></p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>② <b>바꿀 글자</b></h2><span class="mini" id="inCount">0자</span></div>
+        <div class="fieldrow">
+          <label for="inText">여기에 붙여넣거나 입력하세요</label>
+          <span class="cnt" id="inCount2">0 / 2000자</span>
+        </div>
+        <textarea id="inText" maxlength="2000" spellcheck="false" autocomplete="off" placeholder="예: dkssudgktpdy (또는 안녕하세요)"></textarea>
+        <div class="btnrow three">
+          <button class="btn small" id="exEnBtn" type="button">예시 영→한</button>
+          <button class="btn small" id="exKoBtn" type="button">예시 한→영</button>
+          <button class="btn small" id="clearBtn" type="button">지우기</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>자주 쓰는 <b>변환 예</b></h2><span class="mini">두벌식 기준</span></div>
+        <div class="exlist" id="exList"></div>
+      </section>
+    </div>
+
+    <div>
+      <section id="resultCard">
+        <div class="res-top">
+          <span class="hero-label">변환 결과</span>
+          <span class="badge" id="resBadge">영→한</span>
+        </div>
+        <textarea id="outText" readonly spellcheck="false" aria-label="변환 결과"></textarea>
+        <div class="btnrow">
+          <button class="btn primary" id="copyBtn" type="button">결과 복사</button>
+          <button class="btn" id="swapBtn" type="button">결과를 입력으로</button>
+        </div>
+      </section>
+
+      <div class="kpis">
+        <div class="kpi"><div class="k">입력 글자</div><div class="v" id="kIn">—</div></div>
+        <div class="kpi"><div class="k">결과 글자</div><div class="v" id="kOut">—</div></div>
+        <div class="kpi"><div class="k">적용 방향</div><div class="v" id="kDir">—</div></div>
+        <div class="kpi"><div class="k">바뀐 글자</div><div class="v" id="kChanged">—</div></div>
+      </div>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-h"><h2>알아 <b>두기</b></h2><span class="mini">참고용</span></div>
+        <ul class="tips">
+          <li>표준 <b>두벌식 키보드</b> 배열을 기준으로 합니다. 쌍자음·쌍모음은 <b>Shift</b>로 친 글자(<code>R</code> ㄲ, <code>T</code> ㅆ, <code>O</code> ㅒ, <code>P</code> ㅖ)까지 되돌려요.</li>
+          <li><b>자동</b>은 입력에 한글이 있으면 한→영, 영문만 있으면 영→한으로 바꿔요. 섞여 있으면 방향 버튼으로 직접 고르세요.</li>
+          <li>숫자·문장부호·띄어쓰기·이모지는 그대로 남아요. 세벌식이나 다른 자판 배열은 지원하지 않아요.</li>
+          <li>입력한 글자는 서버로 보내지 않고 이 기기의 브라우저에만 저장돼요.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">모든 변환은 브라우저에서만 동작하고 기록은 이 기기의 <code>localStorage</code>에만 저장됩니다. 외부 요청 0개 · 설치·로그인 없음.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var STORE = 'hl:state:v1';
+  var MAX_LEN = 2000;
+
+  /* 두벌식 자판: 키 → 자모 */
+  var KEY2JAMO = {
+    q: 'ㅂ', w: 'ㅈ', e: 'ㄷ', r: 'ㄱ', t: 'ㅅ', y: 'ㅛ', u: 'ㅕ', i: 'ㅑ', o: 'ㅐ', p: 'ㅔ',
+    a: 'ㅁ', s: 'ㄴ', d: 'ㅇ', f: 'ㄹ', g: 'ㅎ', h: 'ㅗ', j: 'ㅓ', k: 'ㅏ', l: 'ㅣ',
+    z: 'ㅋ', x: 'ㅌ', c: 'ㅊ', v: 'ㅍ', b: 'ㅠ', n: 'ㅜ', m: 'ㅡ',
+    Q: 'ㅃ', W: 'ㅉ', E: 'ㄸ', R: 'ㄲ', T: 'ㅆ', O: 'ㅒ', P: 'ㅖ'
+  };
+  var JAMO2KEY = {};
+  Object.keys(KEY2JAMO).forEach(function (k) { JAMO2KEY[KEY2JAMO[k]] = k; });
+
+  var CHO = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  var JUNG = ['ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅘ', 'ㅙ', 'ㅚ', 'ㅛ', 'ㅜ', 'ㅝ', 'ㅞ', 'ㅟ', 'ㅠ', 'ㅡ', 'ㅢ', 'ㅣ'];
+  var JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  var CHO_IDX = {}; CHO.forEach(function (j, i) { CHO_IDX[j] = i; });
+  var JUNG_IDX = {}; JUNG.forEach(function (j, i) { JUNG_IDX[j] = i; });
+  var JONG_IDX = {}; JONG.forEach(function (j, i) { JONG_IDX[j] = i; });
+  var JUNG_COMB = { 'ㅗㅏ': 'ㅘ', 'ㅗㅐ': 'ㅙ', 'ㅗㅣ': 'ㅚ', 'ㅜㅓ': 'ㅝ', 'ㅜㅔ': 'ㅞ', 'ㅜㅣ': 'ㅟ', 'ㅡㅣ': 'ㅢ' };
+  var JONG_COMB = { 'ㄱㅅ': 'ㄳ', 'ㄴㅈ': 'ㄵ', 'ㄴㅎ': 'ㄶ', 'ㄹㄱ': 'ㄺ', 'ㄹㅁ': 'ㄻ', 'ㄹㅂ': 'ㄼ', 'ㄹㅅ': 'ㄽ', 'ㄹㅌ': 'ㄾ', 'ㄹㅍ': 'ㄿ', 'ㄹㅎ': 'ㅀ', 'ㅂㅅ': 'ㅄ' };
+  var JONG_SPLIT = { 'ㄳ': 'ㄱㅅ', 'ㄵ': 'ㄴㅈ', 'ㄶ': 'ㄴㅎ', 'ㄺ': 'ㄹㄱ', 'ㄻ': 'ㄹㅁ', 'ㄼ': 'ㄹㅂ', 'ㄽ': 'ㄹㅅ', 'ㄾ': 'ㄹㅌ', 'ㄿ': 'ㄹㅍ', 'ㅀ': 'ㄹㅎ', 'ㅄ': 'ㅂㅅ' };
+  var VOWEL_SPLIT = { 'ㅘ': 'ㅗㅏ', 'ㅙ': 'ㅗㅐ', 'ㅚ': 'ㅗㅣ', 'ㅝ': 'ㅜㅓ', 'ㅞ': 'ㅜㅔ', 'ㅟ': 'ㅜㅣ', 'ㅢ': 'ㅡㅣ' };
+
+  var CHO_SET = {}, JUNG_SET = {}, JONG_SET = {};
+  CHO.forEach(function (j) { CHO_SET[j] = true; });
+  JUNG.forEach(function (j) { JUNG_SET[j] = true; });
+  JONG.forEach(function (j) { if (j) JONG_SET[j] = true; });
+
+  function hasOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
+  function composeSyllable(cho, jung, jong) {
+    var code = 0xAC00 + (CHO_IDX[cho] * 21 + JUNG_IDX[jung]) * 28 + JONG_IDX[jong || ''];
+    return String.fromCharCode(code);
+  }
+
+  /* 영문 키 입력 → 한글 (두벌식 오토마타) */
+  function toHangul(text) {
+    var out = '';
+    var cur = { cho: null, jung: null, jong: '' };
+    function flush() {
+      if (cur.cho !== null && cur.jung !== null) {
+        out += composeSyllable(cur.cho, cur.jung, cur.jong);
+      } else if (cur.cho !== null) {
+        out += cur.cho + (cur.jong || '');
+      } else if (cur.jung !== null) {
+        out += cur.jung;
+      }
+      cur = { cho: null, jung: null, jong: '' };
+    }
+    for (var idx = 0; idx < text.length; idx++) {
+      var ch = text.charAt(idx);
+      if (!hasOwn(KEY2JAMO, ch)) { flush(); out += ch; continue; }
+      var j = KEY2JAMO[ch];
+      if (cur.cho === null && cur.jung === null) {
+        if (CHO_SET[j]) cur.cho = j;
+        else if (JUNG_SET[j]) cur.jung = j;
+        else { flush(); out += j; }
+      } else if (cur.cho !== null && cur.jung === null) {
+        if (JUNG_SET[j]) {
+          cur.jung = j;
+        } else if (JONG_SET[j]) {
+          cur.jong = j;
+        } else { // ㄸ ㅃ ㅉ 는 종성이 될 수 없다 → 새 음절
+          flush(); cur.cho = j;
+        }
+      } else if (cur.cho === null && cur.jung !== null) {
+        // 모음으로 시작한 상태 (받침 없는 단독 모음) — 자음이 오면 새 음절
+        if (JUNG_SET[j] && hasOwn(JUNG_COMB, cur.jung + j)) {
+          cur.jung = JUNG_COMB[cur.jung + j];
+        } else if (CHO_SET[j]) {
+          flush(); cur.cho = j;
+        } else {
+          flush(); out += j;
+        }
+      } else { // cho + jung
+        if (JUNG_SET[j]) {
+          if (cur.jong === '') {
+            if (hasOwn(JUNG_COMB, cur.jung + j)) cur.jung = JUNG_COMB[cur.jung + j];
+            else { flush(); cur.jung = j; }
+          } else {
+            var jg = cur.jong;
+            if (hasOwn(JONG_SPLIT, jg)) {
+              var parts = JONG_SPLIT[jg];
+              cur.jong = parts.charAt(0);
+              flush();
+              cur.cho = parts.charAt(1);
+              cur.jung = j;
+            } else {
+              cur.jong = '';
+              flush();
+              cur.cho = jg;
+              cur.jung = j;
+            }
+          }
+        } else { // 자음
+          if (cur.jong === '') {
+            if (JONG_SET[j]) cur.jong = j;
+            else { flush(); cur.cho = j; }
+          } else {
+            if (hasOwn(JONG_COMB, cur.jong + j)) cur.jong = JONG_COMB[cur.jong + j];
+            else { flush(); cur.cho = j; }
+          }
+        }
+      }
+    }
+    flush();
+    return out;
+  }
+
+  /* 한글 → 영문 키 (음절 분해) */
+  function jamoToKey(j) {
+    if (hasOwn(JAMO2KEY, j)) return JAMO2KEY[j];
+    if (hasOwn(VOWEL_SPLIT, j)) return jamoToKey(VOWEL_SPLIT[j].charAt(0)) + jamoToKey(VOWEL_SPLIT[j].charAt(1));
+    if (hasOwn(JONG_SPLIT, j)) return jamoToKey(JONG_SPLIT[j].charAt(0)) + jamoToKey(JONG_SPLIT[j].charAt(1));
+    return j;
+  }
+  function toEnglish(text) {
+    var out = '';
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charAt(i);
+      var code = ch.charCodeAt(0);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        var s = code - 0xAC00;
+        var cho = CHO[Math.floor(s / (21 * 28))];
+        var jung = JUNG[Math.floor((s % (21 * 28)) / 28)];
+        var jong = JONG[s % 28];
+        out += jamoToKey(cho) + jamoToKey(jung) + (jong ? jamoToKey(jong) : '');
+      } else if (code >= 0x3131 && code <= 0x318E) {
+        out += jamoToKey(ch);
+      } else {
+        out += ch;
+      }
+    }
+    return out;
+  }
+
+  function hasHangul(text) {
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      if ((c >= 0xAC00 && c <= 0xD7A3) || (c >= 0x3131 && c <= 0x318E)) return true;
+    }
+    return false;
+  }
+  function countChars(text) { return text.length; }
+
+  /* 방향: 'auto' | 'en2ko' | 'ko2en' */
+  function detect(text) { return hasHangul(text) ? 'ko2en' : 'en2ko'; }
+  function convert(text, dir) {
+    var d = dir === 'auto' || !dir ? detect(text) : dir;
+    var out = d === 'ko2en' ? toEnglish(text) : toHangul(text);
+    return { dir: d, out: out };
+  }
+
+  var st = { dir: 'auto', text: '' };
+
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) {} }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return false;
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== 'object') return false;
+      st.dir = (s.dir === 'auto' || s.dir === 'en2ko' || s.dir === 'ko2en') ? s.dir : 'auto';
+      st.text = typeof s.text === 'string' ? s.text.slice(0, MAX_LEN) : '';
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function dirLabel(d) { return d === 'ko2en' ? '한→영' : '영→한'; }
+
+  function setDir(dir) {
+    if (dir !== 'auto' && dir !== 'en2ko' && dir !== 'ko2en') return false;
+    st.dir = dir; save(); render();
+    return true;
+  }
+  function setText(text) {
+    st.text = String(text == null ? '' : text).slice(0, MAX_LEN);
+    save(); render();
+    return true;
+  }
+  function fillExample(kind) {
+    if (kind === 'ko') { st.text = '안녕하세요'; st.dir = 'ko2en'; }
+    else { st.text = 'dkssudgktpdy'; st.dir = 'en2ko'; }
+    save(); render();
+    return true;
+  }
+  function clearAll() { st.text = ''; save(); render(); return true; }
+  function swapResult() {
+    var r = convert(st.text, st.dir);
+    st.text = r.out;
+    st.dir = r.dir === 'ko2en' ? 'en2ko' : 'ko2en';
+    save(); render();
+    return true;
+  }
+  function copyResult() {
+    var text = convert(st.text, st.dir).out;
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      toast('결과를 복사했어요');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('결과를 복사했어요'); }, fallback);
+    } else fallback();
+  }
+  function changedCount(a, b) {
+    var n = 0, len = Math.max(a.length, b.length);
+    for (var i = 0; i < len; i++) if (a.charAt(i) !== b.charAt(i)) n++;
+    return n;
+  }
+
+  var EXAMPLES = [
+    ['dkssud', '안녕'], ['dkssudgktpdy', '안녕하세요'], ['gksrmf', '한글'], ['rkskek', '가나다'],
+    ['rkqt', '값'], ['ekfr', '닭'], ['rhkdlf', '과일'], ['zz', 'ㅋㅋ']
+  ];
+
+  function render() {
+    var r = convert(st.text, st.dir);
+    var d = r.dir;
+    if ($('inText').value !== st.text) $('inText').value = st.text;
+    $('outText').value = r.out;
+
+    Array.prototype.forEach.call($('dirSeg').querySelectorAll('button'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-dir') === st.dir ? 'true' : 'false');
+    });
+    $('dirMini').textContent = st.dir === 'auto' ? '자동' : dirLabel(st.dir);
+    $('dirNote').innerHTML = st.dir === 'auto'
+      ? '지금은 <b>' + dirLabel(d) + '</b>으로 바꾸고 있어요. (한글이 있으면 한→영, 영문만 있으면 영→한)'
+      : '<b>' + dirLabel(d) + '</b> 방향으로 고정했어요.';
+
+    $('resBadge').textContent = st.text ? dirLabel(d) : '대기';
+    $('resBadge').className = 'badge' + (st.text ? (d === 'ko2en' ? ' ko' : ' en') : ' same');
+
+    $('inCount').textContent = countChars(st.text) + '자';
+    $('inCount2').textContent = countChars(st.text) + ' / ' + MAX_LEN + '자';
+    $('kIn').textContent = countChars(st.text) + '자';
+    $('kOut').textContent = countChars(r.out) + '자';
+    $('kDir').textContent = st.text ? dirLabel(d) : '—';
+    $('kChanged').textContent = st.text ? changedCount(st.text, r.out) + '자' : '—';
+  }
+
+  function buildExamples() {
+    $('exList').innerHTML = EXAMPLES.map(function (p) {
+      return '<div class="exrow"><code>' + esc(p[0]) + '</code><span class="ar">→</span><span>' + esc(p[1]) + '</span></div>';
+    }).join('');
+  }
+
+  // 이벤트
+  $('dirSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-dir]');
+    if (!b) return;
+    setDir(b.getAttribute('data-dir'));
+    toast(b.getAttribute('data-dir') === 'auto' ? '방향을 자동으로 바꿨어요' : dirLabel(b.getAttribute('data-dir')) + ' 방향으로 고정했어요');
+    b.blur();
+  });
+  $('inText').addEventListener('input', function () { setText(this.value); });
+  $('exEnBtn').addEventListener('click', function () { fillExample('en'); toast('영→한 예시를 넣었어요'); this.blur(); });
+  $('exKoBtn').addEventListener('click', function () { fillExample('ko'); toast('한→영 예시를 넣었어요'); this.blur(); });
+  $('clearBtn').addEventListener('click', function () { clearAll(); toast('입력을 지웠어요'); this.blur(); });
+  $('copyBtn').addEventListener('click', copyResult);
+  $('swapBtn').addEventListener('click', function () {
+    swapResult();
+    toast('결과를 입력으로 옮겼어요');
+    this.blur();
+  });
+
+  if (!load()) st = { dir: 'auto', text: '' };
+  buildExamples();
+  render(); save();
+
+  /* 테스트용 API */
+  window.HL = {
+    state: function () { return { dir: st.dir, text: st.text }; },
+    toHangul: toHangul,
+    toEnglish: toEnglish,
+    detect: detect,
+    convert: convert,
+    setDir: setDir,
+    setText: setText,
+    fillExample: fillExample,
+    clearAll: clearAll,
+    swap: swapResult,
+    examples: function () { return EXAMPLES.map(function (p) { return p.slice(); }); }
+  };
+})();
+</script>
+</body>
+</html>

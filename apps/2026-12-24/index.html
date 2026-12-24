@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>2026-12-24 웹앱 3종 — 택배 보관 기간 계산기 · 24 만들기 · 한글↔영문 타자 변환기</title>
+<meta name="description" content="택배 도착일과 보관 일수로 마지막 수령일·반송 예정일을 계산하는 보관 만료 계산기, 숫자 4개로 사칙연산해 24를 만드는 두뇌 퍼즐, 두벌식 자판 기준 한글↔영문 타자 변환기 — 설치 없이 바로 쓰는 웹앱 3종.">
+<style>
+  [hidden]{display:none!important}
+  :root{--bg:#06131c;--line:rgba(255,255,255,.10);--txt:#f2f8fc;--dim:#b9d1e0;
+    --b:#38bdf8;--v:#a78bfa;--g:#34d399}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1000px 500px at 8% -10%,rgba(56,189,248,.15),transparent 60%),
+      radial-gradient(900px 480px at 100% 0%,rgba(167,139,250,.14),transparent 58%),
+      radial-gradient(800px 460px at 50% 110%,rgba(52,211,153,.12),transparent 60%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased;line-height:1.6}
+  .wrap{max-width:1000px;margin:0 auto;padding:34px 18px 66px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .pf{text-decoration:none;font-size:12.5px;font-weight:800;color:#e0f6ff;
+    background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(52,211,153,.16));
+    border:1px solid rgba(56,189,248,.38);border-radius:999px;padding:6px 13px}
+  h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:14px;margin:0 0 26px;word-break:keep-all}
+  .cards{display:grid;gap:14px}
+  @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
+  a.card{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,#0d1e2b,#081420);
+    border:1px solid var(--line);border-radius:18px;padding:19px;
+    transition:transform .15s,border-color .15s,box-shadow .2s}
+  a.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.22);box-shadow:0 20px 40px -26px #000}
+  .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+  .card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.3px}
+  .tagline{color:var(--dim);font-size:13px;margin:0 0 12px;min-height:2.6em;word-break:keep-all}
+  .feat{list-style:none;padding:0;margin:0 0 14px;font-size:12.5px;color:#d6e7f2;display:grid;gap:5px;word-break:keep-all}
+  .feat li:before{content:"✓";color:var(--b);margin-right:6px;font-weight:700}
+  .card.v .feat li:before{color:var(--v)}
+  .card.g .feat li:before{color:var(--g)}
+  .go{font-size:13px;font-weight:800;color:#bae6fd}
+  .card.v .go{color:#ddd3ff}
+  .card.g .go{color:#a7f3d0}
+  .note{margin-top:24px;font-size:12.5px;color:#6f8b9c;text-align:center;line-height:1.8;word-break:keep-all}
+  .note code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <a class="pf" href="../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <h1>오늘 만든 웹앱 3종</h1>
+  <p class="sub">2026-12-24 · 설치·로그인 없이 브라우저에서 바로 동작합니다. 모든 기록은 내 기기에 저장됩니다.</p>
+  <div class="cards">
+    <a class="card b" href="./parcel-storage/index.html">
+      <div class="ico" style="background:rgba(56,189,248,.16)">📦</div>
+      <h2>택배 보관 기간 계산기</h2>
+      <p class="tagline">도착일·보관 일수로 마지막 수령일과 반송 예정일 계산</p>
+      <ul class="feat">
+        <li>마지막 수령일·반송 처리 예정일과 남은 D-day 계산</li>
+        <li>받은 택배를 목록에 저장해 급한 순서로 정리</li>
+        <li>보관 일수 빠른 선택·기한 지남 경고·요약 복사</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card v" href="./make24/index.html">
+      <div class="ico" style="background:rgba(167,139,250,.16)">🎯</div>
+      <h2>24 만들기</h2>
+      <p class="tagline">숫자 4장을 사칙연산해 24를 만드는 두뇌 퍼즐</p>
+      <ul class="feat">
+        <li>쉬움·보통·어려움 난이도와 오늘의 문제</li>
+        <li>카드→연산자→카드로 합치기·분수도 정확히 계산</li>
+        <li>되돌리기·힌트·키보드 조작·전적 저장</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card g" href="./hangul-layout/index.html">
+      <div class="ico" style="background:rgba(52,211,153,.16)">⌨️</div>
+      <h2>한글↔영문 타자 변환기</h2>
+      <p class="tagline">한/영 키 없이 친 글자를 두벌식 기준으로 바꾸기</p>
+      <ul class="feat">
+        <li>dkssud → 안녕, 안녕 → dkssud 양방향 변환</li>
+        <li>자동 방향 감지·쌍자음·겹받침까지 정확하게</li>
+        <li>결과 복사·결과를 입력으로·자동 저장</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+  </div>
+  <p class="note">3종 모두 순수 HTML·CSS·JS 한 파일로 만들었습니다. 외부 라이브러리·폰트·CDN 요청 <code>0</code>개.<br>
+  기록은 브라우저 <code>localStorage</code>에만 남고 서버로 전송되지 않습니다.</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#100a1f">
+<title>24 만들기 — 숫자 4개로 사칙연산해 24를 만드는 두뇌 퍼즐</title>
+<meta name="description" content="1~9 숫자 카드 4장을 각각 한 번씩 사칙연산으로 합쳐 24를 만드는 두뇌 퍼즐. 쉬움·보통·어려움 난이도, 오늘의 문제, 힌트·되돌리기·키보드 조작, 자동 저장.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#100a1f;--panel:#1b1332;--line:rgba(255,255,255,.10);
+    --txt:#f6f2ff;--dim:#c9bde6;--dim2:#9585bd;
+    --violet:#a78bfa;--amber:#fbbf24;--green:#34d399;--rose:#fb7185;--sky:#38bdf8;
+    --accent:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(167,139,250,.22),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(56,189,248,.12),transparent 58%),
+      linear-gradient(180deg,#100a1f,#080512);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#efe9ff;font-size:12.5px;font-weight:800;border:1px solid rgba(167,139,250,.45);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(167,139,250,.22),rgba(56,189,248,.12))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#1b1035;background:rgba(167,139,250,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#ddd3ff}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(27,19,50,.98),rgba(12,8,24,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--violet);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .pool{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;min-width:0}
+  .pcard{appearance:none;-webkit-appearance:none;font:inherit;min-width:0;border-radius:16px;padding:12px 4px 10px;cursor:pointer;
+    border:1.5px solid rgba(255,255,255,.16);background:linear-gradient(180deg,#2c2050,#1a1233);color:#fff;text-align:center;
+    transition:transform .12s,border-color .15s,box-shadow .15s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:92px}
+  .pcard:hover{border-color:rgba(255,255,255,.36)}
+  .pcard:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+  .pcard .num{font-size:clamp(24px,7vw,34px);font-weight:900;letter-spacing:-1px;line-height:1.1;font-variant-numeric:tabular-nums;color:#fde68a}
+  .pcard .expr{font-size:9.5px;font-weight:700;color:var(--dim2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.4}
+  .pcard.sel{border-color:var(--amber);box-shadow:0 0 0 3px rgba(251,191,36,.22);transform:translateY(-2px);background:linear-gradient(180deg,#3a2a12,#241a09)}
+  .pcard.target{border-color:var(--sky);box-shadow:0 0 0 3px rgba(56,189,248,.2)}
+  .pcard.done-glow{border-color:var(--green);box-shadow:0 0 0 3px rgba(52,211,153,.22);background:linear-gradient(180deg,#123528,#0a221a)}
+  .pcard.done-glow .num{color:#a7f3d0}
+  .pool.one{grid-template-columns:minmax(0,1fr);max-width:190px;margin:0 auto}
+
+  .ops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+  .op{appearance:none;-webkit-appearance:none;font:inherit;font-size:22px;font-weight:900;border-radius:13px;padding:10px 0;cursor:pointer;
+    border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);line-height:1.1;transition:background .15s,border-color .15s}
+  .op small{display:block;font-size:9.5px;font-weight:800;color:var(--dim2);letter-spacing:0}
+  .op:hover{border-color:rgba(255,255,255,.32)}
+  .op:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+  .op[aria-pressed="true"]{border-color:var(--violet);background:rgba(167,139,250,.24);color:#fff}
+  .op[aria-pressed="true"] small{color:#ddd3ff}
+
+  .msg{margin:11px 0 0;font-size:12.5px;font-weight:800;color:#ddd3ff;background:rgba(167,139,250,.10);border:1px solid rgba(167,139,250,.28);border-radius:11px;padding:8px 11px;word-break:keep-all;line-height:1.55;min-height:38px}
+  .msg.win{color:#a7f3d0;background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.4)}
+  .msg.warn{color:#fde68a;background:rgba(251,191,36,.10);border-color:rgba(251,191,36,.35)}
+
+  .btnrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:900;border-radius:12px;padding:11px 6px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);letter-spacing:-.2px;transition:background .15s,border-color .15s}
+  .btn:hover{border-color:rgba(255,255,255,.30)}
+  .btn:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.primary{border-color:transparent;background:linear-gradient(120deg,rgba(167,139,250,.95),rgba(56,189,248,.9));color:#140b2c}
+  .btn.small{padding:10px 6px;font-size:12.5px}
+  .btnrow.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+  .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .seg button{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:900;border-radius:11px;padding:9px 4px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.04);color:var(--dim);letter-spacing:-.2px}
+  .seg button[aria-pressed="true"]{border-color:var(--violet);background:rgba(167,139,250,.20);color:#f3eeff}
+  .seg button:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+  .hintbox{margin-top:10px;font-size:12.5px;font-weight:800;color:#fde68a;background:rgba(251,191,36,.10);border:1px solid rgba(251,191,36,.35);border-radius:11px;padding:8px 11px;word-break:break-all;line-height:1.6}
+  .hintbox b{color:#fff}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(167,139,250,.26),transparent 70%),linear-gradient(180deg,#261a4a,#130c28);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#1b1035;background:var(--accent)}
+  .badge.win{background:var(--green);color:#04231a}
+  .hero-big{font-size:clamp(34px,9vw,48px);font-weight:900;letter-spacing:-1.8px;line-height:1.12;color:#fff;font-variant-numeric:tabular-nums}
+  .hero-line{font-size:12.5px;color:#e6ddff;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.6}
+  .hero-line b{color:#fde68a}
+  .hero-expr{margin:9px 0 0;padding-top:9px;border-top:1px solid rgba(255,255,255,.09);font-size:12px;font-weight:800;color:#a7f3d0;word-break:break-all;line-height:1.6;font-variant-numeric:tabular-nums}
+
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15.5px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .log{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:12.5px;font-weight:800;color:#e6ddff;font-variant-numeric:tabular-nums}
+  .log li{display:flex;gap:8px;align-items:baseline;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:6px 10px;word-break:keep-all}
+  .log li .n{color:var(--dim2);font-size:11px;flex:0 0 auto}
+  .empty-log{font-size:12.5px;color:var(--dim2);font-weight:700;text-align:center;padding:12px 8px;border:1px dashed rgba(255,255,255,.14);border-radius:12px}
+
+  .tips{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:12.5px;color:#d9cef2;word-break:keep-all;line-height:1.6}
+  .tips li{padding-left:20px;position:relative}
+  .tips li:before{content:"✓";position:absolute;left:2px;top:0;color:var(--violet);font-weight:900}
+  .tips b{color:#ddd3ff}
+  .foot{margin-top:16px;font-size:11.5px;color:var(--dim2);line-height:1.7;word-break:keep-all}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;max-width:calc(100vw - 32px);
+    background:rgba(246,242,255,.96);color:#150d2d;font-size:13px;font-weight:800;border-radius:12px;padding:10px 16px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 16px 34px -16px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">24 만들기 퍼즐</span>
+  <h1>24 만들기</h1>
+  <p class="sub">숫자 카드 <b>4장</b>을 각각 한 번씩만 써서 <b>+, −, ×, ÷</b>로 이어 결과가 <b>24</b>가 되게 만드세요. 카드 두 장을 고르고 연산자를 누르면 하나로 합쳐집니다.</p>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>① <b>숫자 카드</b></h2><span class="mini" id="poolMini">4장</span></div>
+        <div class="pool" id="pool"></div>
+        <div class="ops" id="ops" role="group" aria-label="연산자 선택">
+          <button class="op" type="button" data-op="+" aria-pressed="false">+<small>더하기</small></button>
+          <button class="op" type="button" data-op="-" aria-pressed="false">−<small>빼기</small></button>
+          <button class="op" type="button" data-op="*" aria-pressed="false">×<small>곱하기</small></button>
+          <button class="op" type="button" data-op="/" aria-pressed="false">÷<small>나누기</small></button>
+        </div>
+        <p class="msg" id="msg" role="status" aria-live="polite"></p>
+        <div class="btnrow">
+          <button class="btn" id="undoBtn" type="button">↶ 되돌리기</button>
+          <button class="btn" id="restartBtn" type="button">다시 시작</button>
+          <button class="btn" id="hintBtn" type="button">힌트 보기</button>
+        </div>
+        <div class="hintbox" id="hintBox" hidden></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>② <b>합친 기록</b></h2><span class="mini" id="logMini">0번</span></div>
+        <ol class="log" id="log"></ol>
+        <div class="empty-log" id="emptyLog">아직 합친 카드가 없어요. 카드 2장 → 연산자 순서로 누르면 기록이 쌓여요.</div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>③ <b>새 문제</b></h2><span class="mini">난이도 고르기</span></div>
+        <div class="seg" id="diffSeg" role="group" aria-label="난이도 선택"></div>
+        <p class="msg" style="margin-top:10px;background:rgba(255,255,255,.03);border-color:var(--line);color:var(--dim);font-weight:700" id="diffNote"></p>
+        <div class="btnrow two">
+          <button class="btn primary" id="newBtn" type="button">새 문제 내기</button>
+          <button class="btn" id="dailyBtn" type="button">오늘의 문제</button>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section id="hero">
+        <div class="hero-top">
+          <span class="hero-label" id="heroLabel">오늘의 문제</span>
+          <span class="badge" id="heroBadge">보통</span>
+        </div>
+        <div class="hero-big" id="heroBig">4장</div>
+        <p class="hero-line" id="heroLine"></p>
+        <p class="hero-expr" id="heroExpr" hidden></p>
+      </section>
+
+      <div class="kpis">
+        <div class="kpi"><div class="k">난이도</div><div class="v" id="kDiff">—</div></div>
+        <div class="kpi"><div class="k">남은 카드</div><div class="v" id="kLeft">—</div></div>
+        <div class="kpi"><div class="k">합친 횟수</div><div class="v" id="kMoves">—</div></div>
+        <div class="kpi"><div class="k">푼 문제</div><div class="v" id="kSolved">—</div></div>
+        <div class="kpi"><div class="k">연속</div><div class="v" id="kStreak">—</div></div>
+        <div class="kpi"><div class="k">최고 연속</div><div class="v" id="kBest">—</div></div>
+      </div>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-h"><h2>노는 <b>방법</b></h2><span class="mini">도움말</span></div>
+        <ul class="tips">
+          <li><b>카드 → 연산자 → 카드</b> 순서로 누르면 두 카드가 하나로 합쳐져요. 결과 카드는 다시 다른 카드와 합칠 수 있어요.</li>
+          <li>숫자 카드는 <b>각각 한 번씩만</b> 써야 하고, 마지막 카드 하나가 <b>24</b>가 되면 성공이에요. 중간에 분수나 음수가 나와도 괜찮아요.</li>
+          <li><b>되돌리기</b>(Backspace)로 마지막 합치기를 취소할 수 있고, 막혔으면 <b>힌트 보기</b>로 정답 식 하나를 볼 수 있어요.</li>
+          <li>난이도는 <b>쉬움</b>(정수만으로 풀리고 여러 방법) · <b>보통</b>(정수로 풀리지만 방법이 적음) · <b>어려움</b>(중간에 분수가 나와야 풀림)으로 나뉘어요.</li>
+          <li>키보드: <b>1~4</b> 카드 선택 · <b>+ − × ÷</b> 연산자 · <b>Backspace</b> 되돌리기.</li>
+          <li>진행 상황과 기록은 이 기기의 브라우저에만 저장돼요.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">모든 계산은 브라우저에서만 동작하고 기록은 이 기기의 <code>localStorage</code>에만 저장됩니다. 외부 요청 0개 · 설치·로그인 없음.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var STORE = 'mk24:state:v1';
+  var SSTAT = 'mk24:stats:v1';
+  var SYM = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+  var DIFFS = [
+    { id: 'easy', label: '쉬움', note: '정수만으로 풀리고 방법이 여러 가지예요.' },
+    { id: 'normal', label: '보통', note: '정수로 풀리지만 방법이 적어요.' },
+    { id: 'hard', label: '어려움', note: '중간에 분수가 나와야 풀려요.' }
+  ];
+  var EASY_MIN_SOL = 6;
+
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function todaySeed() {
+    var d = new Date();
+    return Number('' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()));
+  }
+  function randomSeed() { return (Date.now() % 90000000) + 10000000; }
+  function diffOf(id) {
+    for (var i = 0; i < DIFFS.length; i++) if (DIFFS[i].id === id) return DIFFS[i];
+    return DIFFS[1];
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  /* ---------- 정확한 분수 연산 ---------- */
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+  function frac(n, d) { if (d < 0) { n = -n; d = -d; } var g = gcd(n, d); return [n / g, d / g]; }
+  function exact(a, b, op) {
+    if (op === '+') return frac(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
+    if (op === '-') return frac(a[0] * b[1] - b[0] * a[1], a[1] * b[1]);
+    if (op === '*') return frac(a[0] * b[0], a[1] * b[1]);
+    if (op === '/') return frac(a[0] * b[1], a[1] * b[0]);
+    return null;
+  }
+  function is24(v) { return v[0] === 24 * v[1]; }
+  function disp(v) { var n = Array.isArray(v) ? v[0] : v.n; var d = Array.isArray(v) ? v[1] : v.d; return d === 1 ? String(n) : n + '/' + d; }
+
+  /* ---------- 해 찾기: 모든 식 / 정수 해 / 풀이 순서 ---------- */
+  function solveList(items, out) {
+    if (items.length === 1) { if (is24(items[0].v)) out.push(items[0].e); return; }
+    var n = items.length, i, j, k;
+    for (i = 0; i < n; i++) {
+      for (j = i + 1; j < n; j++) {
+        var a = items[i], b = items[j], rest = [];
+        for (k = 0; k < n; k++) if (k !== i && k !== j) rest.push(items[k]);
+        var cands = [
+          { v: exact(a.v, b.v, '+'), e: '(' + a.e + '+' + b.e + ')' },
+          { v: exact(a.v, b.v, '*'), e: '(' + a.e + '×' + b.e + ')' },
+          { v: exact(a.v, b.v, '-'), e: '(' + a.e + SYM['-'] + b.e + ')' },
+          { v: exact(b.v, a.v, '-'), e: '(' + b.e + SYM['-'] + a.e + ')' }
+        ];
+        if (b.v[0] !== 0) cands.push({ v: exact(a.v, b.v, '/'), e: '(' + a.e + '÷' + b.e + ')' });
+        if (a.v[0] !== 0) cands.push({ v: exact(b.v, a.v, '/'), e: '(' + b.e + '÷' + a.e + ')' });
+        for (var c = 0; c < cands.length; c++) solveList(rest.concat([cands[c]]), out);
+      }
+    }
+  }
+  function solutions(nums) {
+    var out = [], items = [];
+    for (var i = 0; i < nums.length; i++) items.push({ v: [nums[i], 1], e: String(nums[i]) });
+    solveList(items, out);
+    var seen = {}, uniq = [];
+    for (var k = 0; k < out.length; k++) if (!seen[out[k]]) { seen[out[k]] = 1; uniq.push(out[k]); }
+    uniq.sort();
+    return uniq;
+  }
+  function hasInt(list) {
+    if (list.length === 1) return list[0] === 24;
+    var n = list.length, i, j, k;
+    for (i = 0; i < n; i++) {
+      for (j = i + 1; j < n; j++) {
+        var a = list[i], b = list[j], rest = [];
+        for (k = 0; k < n; k++) if (k !== i && k !== j) rest.push(list[k]);
+        var cands = [a + b, a * b, a - b, b - a];
+        if (b !== 0 && a % b === 0) cands.push(a / b);
+        if (a !== 0 && b % a === 0) cands.push(b / a);
+        var used = {};
+        for (var c = 0; c < cands.length; c++) {
+          if (used[cands[c]]) continue;
+          used[cands[c]] = 1;
+          if (hasInt(rest.concat([cands[c]]))) return true;
+        }
+      }
+    }
+    return false;
+  }
+  function classify(nums) {
+    if (hasInt(nums.slice())) return solutions(nums).length >= EASY_MIN_SOL ? 'easy' : 'normal';
+    return solutions(nums).length ? 'hard' : 'none';
+  }
+  function findSteps(list) {
+    if (list.length === 1) return is24(list[0]) ? [] : null;
+    var n = list.length, i, j, k;
+    for (i = 0; i < n; i++) {
+      for (j = i + 1; j < n; j++) {
+        var a = list[i], b = list[j], rest = [];
+        for (k = 0; k < n; k++) if (k !== i && k !== j) rest.push(list[k]);
+        var cands = [
+          [exact(a, b, '+'), i, j, '+'],
+          [exact(a, b, '*'), i, j, '*'],
+          [exact(a, b, '-'), i, j, '-'],
+          [exact(b, a, '-'), j, i, '-']
+        ];
+        if (b[0] !== 0) cands.push([exact(a, b, '/'), i, j, '/']);
+        if (a[0] !== 0) cands.push([exact(b, a, '/'), j, i, '/']);
+        for (var c = 0; c < cands.length; c++) {
+          var r = findSteps(rest.concat([cands[c][0]]));
+          if (r) return [[cands[c][1], cands[c][2], cands[c][3]]].concat(r);
+        }
+      }
+    }
+    return null;
+  }
+  function solveSteps(nums) {
+    var list = [];
+    for (var i = 0; i < nums.length; i++) list.push([nums[i], 1]);
+    return findSteps(list);
+  }
+
+  /* ---------- 씨앗 → 문제 ---------- */
+  function makeRng(seed) {
+    var t = seed >>> 0;
+    return function () {
+      t = (t + 0x6D2B79F5) >>> 0;
+      var r = Math.imul(t ^ (t >>> 15), 1 | t);
+      r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function secretFor(seed, diff) {
+    var rnd = makeRng(seed);
+    for (var att = 0; att < 4000; att++) {
+      var nums = [], i, k, tmp;
+      for (i = 0; i < 4; i++) nums.push(1 + Math.floor(rnd() * 9));
+      for (i = 3; i > 0; i--) { k = Math.floor(rnd() * (i + 1)); tmp = nums[i]; nums[i] = nums[k]; nums[k] = tmp; }
+      if (classify(nums) === diff) return nums;
+    }
+    return diff === 'hard' ? [6, 3, 4, 1] : (diff === 'easy' ? [5, 4, 6, 6] : [1, 5, 9, 7]);
+  }
+
+  /* ---------- 상태 ---------- */
+  var st = null;
+  var stats = { solved: 0, streak: 0, best: 0, byDiff: { easy: 0, normal: 0, hard: 0 } };
+
+  function initialPool(nums) {
+    var out = [];
+    for (var i = 0; i < nums.length; i++) out.push({ n: nums[i], d: 1, expr: String(nums[i]) });
+    return out;
+  }
+  function puzzleState(diff, seed, nums, daily) {
+    return { diff: diff, seed: seed, daily: !!daily, nums: nums, pool: initialPool(nums),
+      sel: null, op: null, hist: [], log: [], moves: 0, status: 'playing',
+      hintUsed: 0, hintText: '', counted: false };
+  }
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) {}
+    try { localStorage.setItem(SSTAT, JSON.stringify(stats)); } catch (e) {}
+  }
+  function validNums(a) {
+    if (!Array.isArray(a) || a.length !== 4) return false;
+    for (var i = 0; i < 4; i++) if (typeof a[i] !== 'number' || a[i] !== Math.floor(a[i]) || a[i] < 1 || a[i] > 9) return false;
+    return true;
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && validNums(s.nums) && (s.diff === 'easy' || s.diff === 'normal' || s.diff === 'hard')) {
+          var pool = [];
+          if (Array.isArray(s.pool)) {
+            for (var i = 0; i < s.pool.length; i++) {
+              var c = s.pool[i];
+              if (!c || typeof c.n !== 'number' || typeof c.d !== 'number' || c.d < 1 || typeof c.expr !== 'string') { pool = null; break; }
+              pool.push({ n: c.n, d: c.d, expr: c.expr });
+            }
+          }
+          if (pool && pool.length >= 1 && pool.length <= 4) {
+            st = {
+              diff: s.diff, seed: Number(s.seed) || todaySeed(), daily: !!s.daily, nums: s.nums.slice(),
+              pool: pool, sel: null, op: null, hist: [], log: Array.isArray(s.log) ? s.log.slice(-10) : [],
+              moves: typeof s.moves === 'number' ? s.moves : 0,
+              status: s.status === 'won' ? 'won' : 'playing',
+              hintUsed: typeof s.hintUsed === 'number' ? s.hintUsed : 0,
+              hintText: typeof s.hintText === 'string' ? s.hintText : '',
+              counted: !!s.counted
+            };
+            if (st.status === 'won' && st.pool.length !== 1) st.status = 'playing';
+            if (st.status === 'playing' && st.pool.length === 1 && is24([st.pool[0].n, st.pool[0].d])) {
+              st.status = 'won';
+            }
+            if (st.status === 'playing' && st.pool.length === 1) {
+              st = puzzleState(st.diff, st.seed, st.nums, st.daily);
+            }
+          } else st = null;
+        }
+      }
+      var rawS = localStorage.getItem(SSTAT);
+      if (rawS) {
+        var t = JSON.parse(rawS);
+        if (t && typeof t === 'object') {
+          stats.solved = typeof t.solved === 'number' && t.solved >= 0 ? Math.floor(t.solved) : 0;
+          stats.streak = typeof t.streak === 'number' && t.streak >= 0 ? Math.floor(t.streak) : 0;
+          stats.best = typeof t.best === 'number' && t.best >= 0 ? Math.floor(t.best) : 0;
+          var bd = (t.byDiff && typeof t.byDiff === 'object') ? t.byDiff : {};
+          ['easy', 'normal', 'hard'].forEach(function (k) {
+            stats.byDiff[k] = typeof bd[k] === 'number' && bd[k] >= 0 ? Math.floor(bd[k]) : 0;
+          });
+        }
+      }
+      return !!st;
+    } catch (e) { st = null; return false; }
+  }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+
+  /* ---------- 게임 동작 ---------- */
+  function startPuzzle(diff, seed, daily) {
+    diff = diff || 'normal';
+    if (seed == null) seed = randomSeed();
+    st = puzzleState(diff, seed, secretFor(seed, diff), !!daily);
+    save(); render();
+    return copy(st);
+  }
+  function todayPuzzle() { return startPuzzle('normal', todaySeed(), true); }
+
+  function pickCard(idx) {
+    if (!st) return false;
+    if (st.status !== 'playing') { toast('이미 완성했어요 — 새 문제를 내 보세요'); return false; }
+    if (idx < 0 || idx >= st.pool.length) return false;
+    if (st.sel === null) { st.sel = idx; save(); render(); return true; }
+    if (st.sel === idx) { st.sel = null; save(); render(); return true; }
+    if (st.op === null) { st.sel = idx; save(); render(); return true; }
+    return combine(st.sel, idx, st.op).ok;
+  }
+  function setOp(op) {
+    if (!st) return false;
+    if (st.status !== 'playing') { toast('이미 완성했어요 — 새 문제를 내 보세요'); return false; }
+    if (!SYM[op]) return false;
+    if (st.sel === null) { toast('먼저 숫자 카드를 고르세요'); return false; }
+    st.op = (st.op === op) ? null : op;
+    save(); render();
+    return true;
+  }
+  function combine(i, j, op) {
+    if (!st) return { ok: false, reason: 'nostate' };
+    if (st.status !== 'playing') return { ok: false, reason: 'done' };
+    if (!SYM[op]) return { ok: false, reason: 'op' };
+    var len = st.pool.length;
+    if (i === j || i < 0 || j < 0 || i >= len || j >= len) return { ok: false, reason: 'range' };
+    var a = st.pool[i], b = st.pool[j];
+    if (op === '/' && b.n === 0) { toast('0으로는 나눌 수 없어요'); return { ok: false, reason: 'div0' }; }
+    var v = exact([a.n, a.d], [b.n, b.d], op);
+    st.hist.push({ pool: copy(st.pool), status: st.status, logLen: st.log.length });
+    if (st.hist.length > 20) st.hist.shift();
+    var rest = [], k;
+    for (k = 0; k < len; k++) if (k !== i && k !== j) rest.push(st.pool[k]);
+    var expr = '(' + a.expr + SYM[op] + b.expr + ')';
+    rest.push({ n: v[0], d: v[1], expr: expr });
+    st.log.push(disp(a) + ' ' + SYM[op] + ' ' + disp(b) + ' = ' + disp({ n: v[0], d: v[1] }));
+    st.pool = rest;
+    st.moves++;
+    st.sel = null; st.op = null;
+    if (st.pool.length === 1 && is24([st.pool[0].n, st.pool[0].d])) {
+      st.status = 'won';
+      if (!st.counted) {
+        st.counted = true;
+        stats.solved++;
+        stats.streak++;
+        if (stats.streak > stats.best) stats.best = stats.streak;
+        stats.byDiff[st.diff] = (stats.byDiff[st.diff] || 0) + 1;
+        toast('🎉 24 완성!');
+      }
+    }
+    save(); render();
+    return { ok: true, status: st.status, pool: copy(st.pool) };
+  }
+  function undo() {
+    if (!st || !st.hist.length) return false;
+    var h = st.hist.pop();
+    st.pool = h.pool; st.sel = null; st.op = null; st.status = h.status;
+    st.log = st.log.slice(0, h.logLen);
+    st.moves = Math.max(0, st.moves - 1);
+    save(); render();
+    return true;
+  }
+  function restart() {
+    if (!st) return false;
+    st.pool = initialPool(st.nums);
+    st.sel = null; st.op = null; st.hist = []; st.log = [];
+    st.moves = 0; st.status = 'playing';
+    st.hintUsed = 0; st.hintText = '';
+    save(); render();
+    return true;
+  }
+  function hint() {
+    if (!st) return '';
+    if (st.status === 'won') { toast('이미 완성했어요'); return ''; }
+    var sols = solutions(st.nums);
+    if (!sols.length) return '';
+    st.hintUsed++;
+    st.hintText = sols[0];
+    save(); render();
+    return st.hintText;
+  }
+  function clearStats() {
+    if (!clearStats._arm) {
+      clearStats._arm = true;
+      toast('기록을 지우려면 한 번 더 누르세요');
+      clearTimeout(clearStats._t);
+      clearStats._t = setTimeout(function () { clearStats._arm = false; }, 2600);
+      return false;
+    }
+    clearStats._arm = false;
+    stats = { solved: 0, streak: 0, best: 0, byDiff: { easy: 0, normal: 0, hard: 0 } };
+    save(); render();
+    toast('기록을 지웠어요');
+    return true;
+  }
+
+  function msgText() {
+    if (!st) return '';
+    if (st.status === 'won') return '🎉 완성! ' + st.moves + '번 만에 24를 만들었어요. 새 문제에 도전해 보세요.';
+    if (st.pool.length === 1) return '24가 아니에요 — 되돌리기로 다시 시도해 보세요.';
+    if (st.sel === null) return '숫자 카드를 고르고 연산자를 누른 뒤, 합칠 두 번째 카드를 고르세요.';
+    var d = disp(st.pool[st.sel]);
+    if (st.op === null) return d + ' 카드를 골랐어요. 연산자(+, −, ×, ÷)를 누르세요.';
+    return d + ' ' + SYM[st.op] + ' ? — 합칠 두 번째 카드를 고르세요.';
+  }
+
+  function render() {
+    var i;
+    // 카드
+    var html = [];
+    var sel = st.sel;
+    for (i = 0; i < st.pool.length; i++) {
+      var c = st.pool[i];
+      var cls = 'pcard' + (sel === i ? ' sel' : '') + (sel !== null && st.op !== null && sel !== i ? ' target' : '') +
+        (st.status === 'won' ? ' done-glow' : '');
+      var short = c.expr.length > 12 ? c.expr.slice(0, 11) + '…' : c.expr;
+      html.push('<button type="button" class="' + cls + '" data-idx="' + i + '" aria-pressed="' + (sel === i ? 'true' : 'false') +
+        '" aria-label="' + esc(disp({ n: c.n, d: c.d }) + (c.expr !== String(c.n) ? ', ' + c.expr : '')) + '">' +
+        '<span class="num">' + esc(disp({ n: c.n, d: c.d })) + '</span>' +
+        (c.expr !== String(c.n) ? '<span class="expr">' + esc(short) + '</span>' : '') + '</button>');
+    }
+    $('pool').innerHTML = html.join('');
+    $('pool').className = 'pool' + (st.pool.length === 1 ? ' one' : '');
+    $('poolMini').textContent = st.pool.length + '장';
+
+    // 연산자
+    Array.prototype.forEach.call($('ops').querySelectorAll('.op'), function (b) {
+      b.setAttribute('aria-pressed', st.op === b.getAttribute('data-op') ? 'true' : 'false');
+      b.disabled = st.status !== 'playing';
+    });
+
+    // 메시지
+    var m = $('msg');
+    m.textContent = msgText();
+    m.className = 'msg' + (st.status === 'won' ? ' win' : (st.pool.length === 1 ? ' warn' : ''));
+
+    // 힌트
+    $('hintBox').hidden = !st.hintText;
+    if (st.hintText) $('hintBox').innerHTML = '힌트: <b>' + esc(st.hintText) + ' = 24</b>';
+
+    // 기록
+    var lg = [];
+    for (i = 0; i < st.log.length; i++) lg.push('<li><span class="n">' + (i + 1) + '</span><span>' + esc(st.log[i]) + '</span></li>');
+    $('log').innerHTML = lg.join('');
+    $('emptyLog').hidden = st.log.length > 0;
+    $('logMini').textContent = st.moves + '번';
+
+    // 난이도
+    var df = diffOf(st.diff);
+    Array.prototype.forEach.call($('diffSeg').querySelectorAll('button'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-diff') === st.diff ? 'true' : 'false');
+    });
+    $('diffNote').textContent = df.label + ' — ' + df.note;
+
+    // 히어로
+    $('heroLabel').textContent = (st.daily ? '오늘의 문제' : '새 문제') + ' · #' + st.seed;
+    $('heroBadge').textContent = df.label;
+    $('heroBadge').className = 'badge' + (st.status === 'won' ? ' win' : '');
+    if (st.status === 'won') {
+      $('heroBig').textContent = '완성!';
+      $('heroLine').innerHTML = '🎉 <b>' + st.moves + '번</b> 만에 24를 만들었어요 · 난이도 <b>' + df.label + '</b>';
+      $('heroExpr').hidden = false;
+      $('heroExpr').textContent = '만든 식: ' + st.pool[0].expr + ' = 24';
+    } else {
+      $('heroBig').textContent = st.pool.length + '장';
+      $('heroLine').innerHTML = st.pool.length === 1
+        ? '마지막 카드가 <b>24</b>가 아니에요. 되돌리기로 다시 시도해 보세요.'
+        : '목표 <b>24</b> · 지금 카드 <b>' + st.pool.length + '장</b> · ' + st.moves + '번 합쳤어요';
+      $('heroExpr').hidden = true;
+      $('heroExpr').textContent = '';
+    }
+
+    // KPI
+    $('kDiff').textContent = df.label;
+    $('kLeft').textContent = st.pool.length + '장';
+    $('kMoves').textContent = st.moves + '번';
+    $('kSolved').textContent = stats.solved + '개';
+    $('kStreak').textContent = stats.streak + '연승';
+    $('kBest').textContent = stats.best + '연승';
+  }
+
+  function buildDiffs() {
+    var html = [];
+    DIFFS.forEach(function (d) {
+      html.push('<button type="button" data-diff="' + d.id + '" aria-pressed="false">' + esc(d.label) + '</button>');
+    });
+    $('diffSeg').innerHTML = html.join('');
+  }
+
+  // 이벤트
+  $('pool').addEventListener('click', function (e) {
+    var b = e.target.closest('button.pcard[data-idx]');
+    if (!b) return;
+    pickCard(Number(b.getAttribute('data-idx')));
+    b.blur();
+  });
+  $('ops').addEventListener('click', function (e) {
+    var b = e.target.closest('button.op[data-op]');
+    if (!b) return;
+    setOp(b.getAttribute('data-op'));
+    b.blur();
+  });
+  $('undoBtn').addEventListener('click', function () { if (!undo()) toast('되돌릴 기록이 없어요'); this.blur(); });
+  $('restartBtn').addEventListener('click', function () { restart(); toast('이 문제를 처음부터 다시 시작해요'); this.blur(); });
+  $('hintBtn').addEventListener('click', function () {
+    var h = hint();
+    if (h) toast('정답 식 하나를 보여 줬어요');
+    this.blur();
+  });
+  $('newBtn').addEventListener('click', function () { startPuzzle(st.diff, null, false); toast('새 문제를 냈어요'); this.blur(); });
+  $('dailyBtn').addEventListener('click', function () { todayPuzzle(); toast('오늘의 문제로 돌아왔어요'); this.blur(); });
+  $('diffSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-diff]');
+    if (!b) return;
+    var id = b.getAttribute('data-diff');
+    startPuzzle(id, null, false);
+    toast(diffOf(id).label + ' 난이도 새 문제를 냈어요');
+    b.blur();
+  });
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (st.status !== 'playing') return;
+    var k = e.key;
+    if (k >= '1' && k <= '4') { e.preventDefault(); pickCard(Number(k) - 1); return; }
+    if (k === '+') { e.preventDefault(); setOp('+'); return; }
+    if (k === '-') { e.preventDefault(); setOp('-'); return; }
+    if (k === '*' || k === 'x' || k === 'X' || k === '×') { e.preventDefault(); setOp('*'); return; }
+    if (k === '/' || k === '÷') { e.preventDefault(); setOp('/'); return; }
+    if (k === 'Backspace') { e.preventDefault(); undo(); return; }
+  });
+
+  buildDiffs();
+  if (!load()) st = puzzleState('normal', todaySeed(), secretFor(todaySeed(), 'normal'), true);
+  render(); save();
+
+  /* 테스트용 API */
+  window.MK = {
+    state: function () { return copy(st); },
+    stats: function () { return copy(stats); },
+    diffs: function () { return copy(DIFFS); },
+    exact: function (a, b, op) { return exact([a[0], a[1]], [b[0], b[1]], op); },
+    is24: function (v) { return is24([v[0], v[1]]); },
+    solutions: solutions,
+    hasInt: function (nums) { return hasInt(nums.slice()); },
+    classify: classify,
+    solveSteps: solveSteps,
+    secretFor: secretFor,
+    todaySeed: todaySeed,
+    start: startPuzzle,
+    today: todayPuzzle,
+    pick: pickCard,
+    setOp: setOp,
+    combine: combine,
+    undo: undo,
+    restart: restart,
+    hint: hint,
+    clearStats: clearStats,
+    disp: disp
+  };
+})();
+</script>
+</body>
+</html>
