@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>약속 출발 시간 계산기 — 약속 시각에서 거꾸로 계산하는 출발·준비 시각</title>
+<meta name="description" content="약속 시각과 이동 시간·준비 시간·여유 시간을 넣으면 집에서 나설 시각과 준비 시작 시각을 거꾸로 계산합니다. 자정을 넘기는 약속도 날짜까지 정확하게, 여러 약속을 저장해 급한 순서로 정리.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --sky:#38bdf8;--teal:#2dd4bf;--amber:#fbbf24;--rose:#fb7185;--green:#34d399;
+    --accent:#2dd4bf;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(45,212,191,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(56,189,248,.12),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(45,212,191,.12))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#04212f;background:rgba(45,212,191,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#99f6e4}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(6,16,24,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--teal);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .field{margin-bottom:13px;min-width:0}
+  .field:last-child{margin-bottom:0}
+  .field > label,.field .flabel{display:block;font-size:12.5px;font-weight:800;color:#dceefa;margin-bottom:6px;letter-spacing:-.1px}
+  .field .hint{font-size:11.5px;color:var(--dim2);font-weight:700;margin-top:5px;word-break:keep-all;line-height:1.55}
+  .field .hint b{color:#99f6e4}
+  input[type=date],input[type=time],input[type=text],input[type=number]{
+    width:100%;min-width:0;font:inherit;font-size:14.5px;font-weight:800;color:var(--txt);
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:10px 12px;outline:none;
+    color-scheme:dark;font-variant-numeric:tabular-nums}
+  input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(45,212,191,.16)}
+  .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .two > .field,.three > .field{margin-bottom:0}
+  .rowgap{margin-top:13px}
+  .err{margin:10px 0 0;font-size:12px;font-weight:800;color:#fecdd3;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.35);border-radius:10px;padding:8px 10px;word-break:keep-all}
+  .btnrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:13px}
+  .btnrow.one{grid-template-columns:minmax(0,1fr)}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:900;border-radius:12px;padding:11px 8px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);letter-spacing:-.2px;transition:background .15s,border-color .15s}
+  .btn:hover{border-color:rgba(255,255,255,.30)}
+  .btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .btn.primary{border-color:transparent;background:linear-gradient(120deg,rgba(45,212,191,.95),rgba(56,189,248,.9));color:#04212f}
+  .btn.small{padding:10px 10px}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(45,212,191,.22),transparent 70%),linear-gradient(180deg,#0e2b3d,#07161f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#04212f;background:var(--accent)}
+  .badge.soon{background:#fbbf24;color:#2a1a00}
+  .badge.past{background:#fb7185;color:#3a0712}
+  .hero-big{font-size:clamp(38px,10vw,56px);font-weight:900;letter-spacing:-2px;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums}
+  .hero-date{font-size:13px;font-weight:800;color:#dceefa;margin-top:4px;word-break:keep-all}
+  .hero-date b{color:#99f6e4}
+  .hero-line{font-size:12.5px;color:#dceefa;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.6}
+  .hero-line b{color:#99f6e4;word-break:break-all;overflow-wrap:anywhere}
+  .hero-totals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
+  .hero-total .lbl{font-size:11.5px;font-weight:800;color:var(--dim)}
+  .hero-total .val{font-size:clamp(15px,4vw,19px);font-weight:900;letter-spacing:-.5px;color:#99f6e4;font-variant-numeric:tabular-nums;word-break:keep-all}
+  .hero-note{margin:9px 0 0;font-size:11.5px;color:var(--dim2);font-weight:700;word-break:keep-all;line-height:1.55}
+  .hero-note.live{color:#a7f3d0}
+
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15.5px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .plist{display:grid;gap:9px}
+  .pitem{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025);padding:10px 11px;min-width:0}
+  .pitem.next{border-color:rgba(45,212,191,.45)}
+  .pitem.past{opacity:.72}
+  .pitem.past .pname{color:var(--dim)}
+  .pbody{flex:1 1 auto;min-width:0}
+  .pname{font-size:13.5px;font-weight:900;color:var(--txt);letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere;line-height:1.4}
+  .pmeta{font-size:11.5px;font-weight:700;color:var(--dim);word-break:keep-all;line-height:1.55;margin-top:2px;font-variant-numeric:tabular-nums}
+  .pmeta b{color:#99f6e4}
+  .pdd{flex:0 0 auto;font-size:11.5px;font-weight:900;border-radius:999px;padding:4px 9px;font-variant-numeric:tabular-nums;white-space:nowrap;background:rgba(45,212,191,.16);color:#99f6e4;border:1px solid rgba(45,212,191,.35)}
+  .pdd.soon{background:rgba(251,191,36,.2);color:#fde68a;border-color:rgba(251,191,36,.45)}
+  .pdd.past{background:rgba(255,255,255,.06);color:var(--dim2);border-color:rgba(255,255,255,.14)}
+  .pdel{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:28px;height:28px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:var(--dim2);font:inherit;font-size:12px;cursor:pointer;padding:0}
+  .pdel:hover{color:#fecdd3;border-color:rgba(251,113,133,.45)}
+  .pdel:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .empty{font-size:12.5px;color:var(--dim2);font-weight:700;text-align:center;padding:16px 8px;border:1px dashed rgba(255,255,255,.14);border-radius:13px;word-break:keep-all;line-height:1.6}
+
+  .tips{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:12.5px;color:#cfe4f1;word-break:keep-all;line-height:1.6}
+  .tips li{padding-left:20px;position:relative}
+  .tips li:before{content:"✓";position:absolute;left:2px;top:0;color:var(--teal);font-weight:900}
+  .tips b{color:#99f6e4}
+  .foot{margin-top:16px;font-size:11.5px;color:var(--dim2);line-height:1.7;word-break:keep-all}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;max-width:calc(100vw - 32px);
+    background:rgba(242,248,252,.96);color:#06131c;font-size:13px;font-weight:800;border-radius:12px;padding:10px 16px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 16px 34px -16px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">약속 출발 시간 계산기</span>
+  <h1>약속 출발 시간 계산기</h1>
+  <p class="sub"><b>약속 시각</b>과 <b>이동 시간</b>만 넣으면 <b>집에서 나설 시각</b>과 <b>준비 시작 시각</b>을 거꾸로 계산해요. 자정을 넘기는 약속도 날짜까지 정확하게, 여러 약속을 저장하면 급한 순서대로 정리됩니다.</p>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>① <b>약속 정보</b></h2><span class="mini" id="nowMini">지금 기준으로 계산</span></div>
+        <div class="field">
+          <label for="fName">약속 이름 (선택)</label>
+          <input id="fName" type="text" maxlength="24" placeholder="예: 친구 저녁 약속, 치과" autocomplete="off">
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="fDate">약속 날짜</label>
+            <input id="fDate" type="date" min="2020-01-01" max="2035-12-31">
+          </div>
+          <div class="field">
+            <label for="fTime">약속 시각</label>
+            <input id="fTime" type="time" step="60">
+          </div>
+        </div>
+        <div class="rowgap three">
+          <div class="field">
+            <label for="fTravel">이동 시간 (분)</label>
+            <input id="fTravel" type="number" min="0" max="600" step="1" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="fPrep">준비 시간 (분)</label>
+            <input id="fPrep" type="number" min="0" max="600" step="1" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="fBuffer">여유 시간 (분)</label>
+            <input id="fBuffer" type="number" min="0" max="120" step="1" inputmode="numeric">
+          </div>
+        </div>
+        <div class="hint" style="margin-top:8px;font-size:11.5px;color:var(--dim2);font-weight:700;line-height:1.55;word-break:keep-all">나설 시각 = 약속 시각 − <b style="color:#99f6e4">이동 시간</b> − <b style="color:#99f6e4">여유 시간</b> · 준비 시작 = 나설 시각 − <b style="color:#99f6e4">준비 시간</b>. 여유 시간에는 주차·환승·줄 서기를 대비한 시간을 넣어 보세요.</div>
+        <div class="err" id="formErr" role="alert" hidden></div>
+        <div class="btnrow">
+          <button class="btn primary" id="addBtn" type="button">약속 저장하기</button>
+          <button class="btn" id="resetBtn" type="button">입력 초기화</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>② <b>저장한 약속</b></h2><span class="mini" id="listMini">0개</span></div>
+        <div class="plist" id="plist"></div>
+        <div class="empty" id="emptyNote">저장한 약속이 없어요. 약속 정보를 넣고 <b>약속 저장하기</b>를 눌러 보세요.</div>
+        <div class="btnrow">
+          <button class="btn small" id="exBtn" type="button">예시 3개 채우기</button>
+          <button class="btn small" id="clearAllBtn" type="button">목록 비우기</button>
+        </div>
+        <div class="btnrow one" style="margin-top:8px">
+          <button class="btn small" id="copyBtn" type="button">요약 복사</button>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section id="hero">
+        <div class="hero-top">
+          <span class="hero-label">집에서 나설 시각</span>
+          <span class="badge" id="heroBadge">오늘</span>
+        </div>
+        <div class="hero-big" id="heroBig">—</div>
+        <div class="hero-date" id="heroDate"></div>
+        <p class="hero-line" id="heroLine"></p>
+        <div class="hero-totals">
+          <div class="hero-total"><div class="lbl">준비 시작</div><div class="val" id="heroPrep">—</div></div>
+          <div class="hero-total"><div class="lbl">약속 시각</div><div class="val" id="heroAppt">—</div></div>
+        </div>
+        <p class="hero-note" id="heroNote"></p>
+      </section>
+
+      <div class="kpis">
+        <div class="kpi"><div class="k">약속 날짜</div><div class="v" id="kDate">—</div></div>
+        <div class="kpi"><div class="k">이동 시간</div><div class="v" id="kTravel">—</div></div>
+        <div class="kpi"><div class="k">준비 시간</div><div class="v" id="kPrep">—</div></div>
+        <div class="kpi"><div class="k">여유 시간</div><div class="v" id="kBuffer">—</div></div>
+        <div class="kpi"><div class="k">출발까지</div><div class="v" id="kLeft">—</div></div>
+        <div class="kpi"><div class="k">저장한 약속</div><div class="v" id="kItems">—</div></div>
+      </div>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-h"><h2>시간 역산 <b>안내</b></h2><span class="mini">참고용</span></div>
+        <ul class="tips">
+          <li><b>나설 시각</b>은 약속 시각에서 이동 시간과 여유 시간을 뺀 시각이에요. <b>준비 시작 시각</b>은 거기서 준비 시간을 한 번 더 뺀 시각입니다.</li>
+          <li>자정을 넘기는 약속이면 <b>나설 시각·준비 시작 시각이 전날 밤</b>으로 표시돼요(날짜까지 함께 계산).</li>
+          <li>이동 시간은 <b>한쪽 길 기준</b>이에요. 지하철 배차·환승 도보·주차 시간이 길면 여유 시간을 늘려 보세요.</li>
+          <li>여유 시간 <b>0분</b>이면 딱 제시간에 도착하는 시각으로 계산돼요. 늦지 않으려면 5~15분을 넣는 게 좋아요.</li>
+          <li>저장한 약속은 약속 시각이 가까운 순서대로 정렬되고, 입력값은 이 기기의 브라우저에만 저장돼요.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">모든 계산은 브라우저에서만 동작하고 기록은 이 기기의 <code>localStorage</code>에만 저장됩니다. 외부 요청 0개 · 설치·로그인 없음.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var STORE = 'lt:state:v1';
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  var MIN_DATE = '2020-01-01', MAX_DATE = '2035-12-31';
+  var MAX_ITEMS = 20;
+  var FIELDS = ['name', 'date', 'time', 'travel', 'prep', 'buffer'];
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function parseDate(s) {
+    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    var p = s.split('-'), y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+    var t = Date.UTC(y, m - 1, d);
+    var dt = new Date(t);
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+    return t;
+  }
+  function fmtDate(t) {
+    var dt = new Date(t);
+    return dt.getUTCFullYear() + '-' + pad2(dt.getUTCMonth() + 1) + '-' + pad2(dt.getUTCDate());
+  }
+  function weekday(s) { return WD[new Date(parseDate(s)).getUTCDay()]; }
+  function fmtDateKo(s) { return s + ' (' + weekday(s) + ')'; }
+  function shortDate(s) { var p = s.split('-'); return p[1] + '.' + p[2]; }
+  function shortKo(s) { return shortDate(s) + '(' + weekday(s) + ')'; }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function nowTimeStr() {
+    var d = new Date();
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function diffDays(a, b) { return Math.round((parseDate(a) - parseDate(b)) / 86400000); }
+  function parseTime(s) {
+    if (typeof s !== 'string' || !/^\d{1,2}:\d{2}$/.test(s)) return null;
+    var p = s.split(':'), h = Number(p[0]), m = Number(p[1]);
+    if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+    return h * 60 + m;
+  }
+  /** 날짜(YYYY-MM-DD)·시각(HH:MM) → 분 단위 절대값(일수×1440 + 분). 시간대·서머타임 영향 없는 단순 달력 계산 */
+  function toMin(dateStr, timeStr) {
+    var d = parseDate(dateStr), t = parseTime(timeStr);
+    if (d === null || t === null) return null;
+    return Math.round(d / 86400000) * 1440 + t;
+  }
+  function fromMin(total) {
+    var day = Math.floor(total / 1440);
+    var mins = total - day * 1440;
+    return { date: fmtDate(day * 86400000), time: pad2(Math.floor(mins / 60)) + ':' + pad2(mins % 60) };
+  }
+
+  /** 약속 → 출발·준비 시각 (되돌리기 계산) */
+  function calcPlan(p) {
+    var appt = toMin(p.date, p.time);
+    if (appt === null) return null;
+    var travel = Math.max(0, Math.round(Number(p.travel) || 0));
+    var prep = Math.max(0, Math.round(Number(p.prep) || 0));
+    var buffer = Math.max(0, Math.round(Number(p.buffer) || 0));
+    var depart = appt - travel - buffer;
+    var prepStart = depart - prep;
+    var dDT = fromMin(depart), pDT = fromMin(prepStart), aDT = fromMin(appt);
+    return {
+      appt: appt, depart: depart, prepStart: prepStart,
+      travel: travel, prep: prep, buffer: buffer,
+      departDT: dDT, prepDT: pDT, apptDT: aDT,
+      prevDay: dDT.date !== p.date
+    };
+  }
+
+  /** 지금(date·time) 기준 상태: before(출발 전) / out(출발 지남·약속 전) / past(약속 지남) / now(약속 시각) */
+  function status(plan, nowDate, nowTime) {
+    var nowMin = toMin(nowDate, nowTime);
+    if (nowMin === null) return { kind: 'unknown', diff: 0 };
+    if (nowMin < plan.depart) return { kind: 'before', diff: plan.depart - nowMin };
+    if (nowMin < plan.appt) return { kind: 'out', diff: plan.appt - nowMin };
+    if (nowMin === plan.appt) return { kind: 'now', diff: 0 };
+    return { kind: 'past', diff: nowMin - plan.appt };
+  }
+  function durKo(mins) {
+    mins = Math.max(0, Math.round(mins));
+    var h = Math.floor(mins / 60), m = mins % 60;
+    if (h > 0 && m > 0) return h + '시간 ' + m + '분';
+    if (h > 0) return h + '시간';
+    return m + '분';
+  }
+  function relLabel(dateStr, today) {
+    var d = diffDays(dateStr, today);
+    if (d === 0) return '오늘';
+    if (d === 1) return '내일';
+    if (d === -1) return '어제';
+    if (d > 1) return 'D-' + d;
+    return 'D+' + (-d);
+  }
+
+  var DEF = { name: '', date: '', time: '19:00', travel: '30', prep: '20', buffer: '10' };
+  var state = { name: '', date: '', time: '19:00', travel: '30', prep: '20', buffer: '10' };
+  var list = [];
+  function defaultState() {
+    var t = todayStr();
+    return { name: '', date: t, time: '19:00', travel: '30', prep: '20', buffer: '10' };
+  }
+
+  var el = {
+    name: $('fName'), date: $('fDate'), time: $('fTime'), travel: $('fTravel'), prep: $('fPrep'), buffer: $('fBuffer'),
+    formErr: $('formErr'), plist: $('plist'), emptyNote: $('emptyNote'), listMini: $('listMini'),
+    hero: $('hero'), heroBadge: $('heroBadge'), heroBig: $('heroBig'), heroDate: $('heroDate'), heroLine: $('heroLine'),
+    heroPrep: $('heroPrep'), heroAppt: $('heroAppt'), heroNote: $('heroNote'),
+    kDate: $('kDate'), kTravel: $('kTravel'), kPrep: $('kPrep'), kBuffer: $('kBuffer'), kLeft: $('kLeft'), kItems: $('kItems'),
+    nowMini: $('nowMini'), toast: $('toast')
+  };
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify({ fields: state, list: list })); } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (d && d.fields) FIELDS.forEach(function (k) { if (typeof d.fields[k] === 'string') state[k] = d.fields[k]; });
+      if (d && Array.isArray(d.list)) {
+        list = d.list.filter(function (it) {
+          return it && typeof it.date === 'string' && parseDate(it.date) !== null && parseTime(it.time) !== null;
+        }).slice(0, MAX_ITEMS).map(function (it) {
+          return {
+            id: String(it.id || ('x' + Math.random().toString(36).slice(2, 9))), name: String(it.name || '약속').slice(0, 24),
+            date: it.date, time: it.time, travel: Number(it.travel) || 0, prep: Number(it.prep) || 0, buffer: Number(it.buffer) || 0
+          };
+        });
+      }
+    } catch (e) {}
+  }
+  function syncInputs() { FIELDS.forEach(function (k) { el[k].value = state[k]; }); }
+
+  var toastTimer = null;
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 1900);
+  }
+
+  /* 입력 읽기·검증 */
+  function readForm() {
+    var errs = [];
+    var name = String(state.name || '').trim().slice(0, 24);
+    var date = state.date, time = state.time;
+    if (parseDate(date) === null) errs.push('약속 날짜를 선택해 주세요.');
+    else if (date < MIN_DATE || date > MAX_DATE) errs.push('날짜는 2020~2035년 사이로 선택해 주세요.');
+    if (parseTime(time) === null) errs.push('약속 시각을 입력해 주세요.');
+    var nums = {};
+    [['travel', '이동 시간', 0, 600], ['prep', '준비 시간', 0, 600], ['buffer', '여유 시간', 0, 120]].forEach(function (spec) {
+      var raw = String(state[spec[0]] == null ? '' : state[spec[0]]).trim();
+      if (raw === '' || !/^\d+$/.test(raw)) { errs.push(spec[1] + '을(를) 0 이상의 정수(분)로 입력해 주세요.'); nums[spec[0]] = null; return; }
+      var n = Number(raw);
+      if (n < spec[2] || n > spec[3]) { errs.push(spec[1] + '은(는) ' + spec[2] + '~' + spec[3] + '분 사이로 입력해 주세요.'); nums[spec[0]] = null; return; }
+      nums[spec[0]] = n;
+    });
+    if (errs.length) return { errs: errs, plan: null };
+    return { errs: [], plan: { name: name || '약속', date: date, time: time, travel: nums.travel, prep: nums.prep, buffer: nums.buffer } };
+  }
+
+  /* 렌더 */
+  function renderHero() {
+    var r = readForm();
+    if (r.plan === null) {
+      el.formErr.textContent = r.errs[0];
+      el.formErr.hidden = false;
+      el.heroBadge.textContent = '확인 필요'; el.heroBadge.className = 'badge';
+      el.heroBig.textContent = '—'; el.heroDate.textContent = ''; el.heroLine.textContent = '입력값을 확인해 주세요.';
+      el.heroPrep.textContent = '—'; el.heroAppt.textContent = '—';
+      el.heroNote.textContent = ''; el.heroNote.className = 'hero-note';
+      ['kDate', 'kTravel', 'kPrep', 'kBuffer', 'kLeft'].forEach(function (k) { el[k].textContent = '—'; });
+      el.kItems.textContent = list.length + '개';
+      return;
+    }
+    el.formErr.hidden = true;
+    var p = r.plan;
+    var plan = calcPlan(p);
+    var today = todayStr();
+    var rel = relLabel(plan.departDT.date, today);
+    var st = status(plan, today, nowTimeStr());
+    el.heroBig.textContent = plan.departDT.time;
+    el.heroDate.innerHTML = fmtDateKo(plan.departDT.date) + ' · <b>' + rel + '</b>' +
+      (plan.prevDay ? ' · 약속 전날 밤에 나서요' : '');
+    el.heroBadge.textContent = (plan.departDT.date === today) ? '오늘' : rel;
+    el.heroBadge.className = 'badge' + (rel === '오늘' ? '' : (rel === '내일' ? ' soon' : ''));
+    var line = (p.name && p.name !== '약속' ? '<b>' + esc(p.name) + '</b> · ' : '') +
+      '약속 ' + shortKo(plan.apptDT.date) + ' ' + plan.apptDT.time + ' − 이동 ' + durKo(plan.travel) +
+      (plan.buffer ? ' − 여유 ' + durKo(plan.buffer) : '');
+    el.heroLine.innerHTML = line;
+    el.heroPrep.textContent = (plan.prepDT.date !== p.date ? shortKo(plan.prepDT.date) + ' ' : '') + plan.prepDT.time;
+    el.heroAppt.textContent = (plan.apptDT.date !== today ? shortKo(plan.apptDT.date) + ' ' : '') + plan.apptDT.time;
+    if (st.kind === 'before') {
+      el.heroNote.textContent = '지금 기준으로 출발까지 ' + durKo(st.diff) + ' 남았어요. 준비 시작까지 ' + durKo(Math.max(0, toMin(plan.prepDT.date, plan.prepDT.time) - toMin(today, nowTimeStr()))) + '.';
+      el.heroNote.className = 'hero-note live';
+    } else if (st.kind === 'out') {
+      el.heroNote.textContent = '출발 시각이 지났어요. 약속 시각까지 ' + durKo(st.diff) + ' 남았어요.';
+      el.heroNote.className = 'hero-note';
+    } else if (st.kind === 'now') {
+      el.heroNote.textContent = '지금이 약속 시각이에요.';
+      el.heroNote.className = 'hero-note';
+    } else {
+      el.heroNote.textContent = '약속 시각이 ' + durKo(st.diff) + ' 지났어요.';
+      el.heroNote.className = 'hero-note';
+    }
+    el.kDate.textContent = shortKo(p.date) + ' ' + p.time;
+    el.kTravel.textContent = p.travel + '분';
+    el.kPrep.textContent = p.prep + '분';
+    el.kBuffer.textContent = p.buffer + '분';
+    el.kLeft.textContent = st.kind === 'before' ? durKo(st.diff) : (st.kind === 'out' ? '출발 지남' : (st.kind === 'now' ? '약속 시각' : '지났음'));
+    el.kItems.textContent = list.length + '개';
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function sortedList() {
+    var today = todayStr(), nowT = nowTimeStr();
+    var nowMin = toMin(today, nowT);
+    return list.slice().sort(function (a, b) {
+      var amin = toMin(a.date, a.time), bmin = toMin(b.date, b.time);
+      var ap = amin < nowMin, bp = bmin < nowMin;
+      if (ap !== bp) return ap ? 1 : -1;            // 예정 먼저, 지난 약속은 뒤로
+      if (!ap) return amin - bmin;                   // 예정: 가까운 순
+      return bmin - amin;                            // 지난: 최근 순
+    });
+  }
+
+  function renderList() {
+    var arr = sortedList();
+    el.listMini.textContent = list.length + '개';
+    el.emptyNote.hidden = list.length > 0;
+    if (!list.length) { el.plist.innerHTML = ''; return; }
+    var today = todayStr(), nowT = nowTimeStr();
+    var nextId = null;
+    for (var i = 0; i < arr.length; i++) {
+      var ap = toMin(arr[i].date, arr[i].time);
+      if (ap >= toMin(today, nowT)) { nextId = arr[i].id; break; }
+    }
+    el.plist.innerHTML = arr.map(function (it) {
+      var plan = calcPlan(it);
+      var isPast = plan.appt < toMin(today, nowT);
+      var rel = relLabel(plan.apptDT.date, today);
+      var dd = isPast ? (rel === '오늘' ? '끝남' : rel) : rel;
+      var cls = isPast ? ' past' : (it.id === nextId ? ' next' : '');
+      var ddCls = isPast ? ' past' : (rel === '오늘' ? ' soon' : '');
+      if (!isPast && rel === '오늘' && plan.departDT.date === today) ddCls = ' soon';
+      return '<div class="pitem' + cls + '" data-id="' + esc(it.id) + '">' +
+        '<div class="pbody">' +
+        '<div class="pname">' + esc(it.name) + '</div>' +
+        '<div class="pmeta">약속 ' + shortKo(plan.apptDT.date) + ' ' + plan.apptDT.time +
+        ' · <b>출발 ' + (plan.departDT.date !== it.date ? shortKo(plan.departDT.date) + ' ' : '') + plan.departDT.time + '</b>' +
+        ' · 준비 ' + (plan.prepDT.date !== it.date ? shortKo(plan.prepDT.date) + ' ' : '') + plan.prepDT.time + '</div>' +
+        '<div class="pmeta">이동 ' + it.travel + '분 · 준비 ' + it.prep + '분 · 여유 ' + it.buffer + '분</div>' +
+        '</div>' +
+        '<span class="pdd' + ddCls + '">' + dd + '</span>' +
+        '<button class="pdel" type="button" data-del="' + esc(it.id) + '" aria-label="' + esc(it.name) + ' 삭제">✕</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  function render() {
+    el.nowMini.textContent = '지금 ' + shortKo(todayStr()) + ' ' + nowTimeStr();
+    renderHero();
+    renderList();
+  }
+
+  /* 동작 */
+  function setField(k, v) {
+    if (!(k in state)) return;
+    state[k] = String(v == null ? '' : v);
+    if (el[k]) el[k].value = state[k];
+    save(); render();
+  }
+  function add() {
+    var r = readForm();
+    if (r.plan === null) { el.formErr.textContent = r.errs[0]; el.formErr.hidden = false; toast('입력값을 확인해 주세요'); return false; }
+    if (list.length >= MAX_ITEMS) { toast('약속은 최대 ' + MAX_ITEMS + '개까지 저장할 수 있어요'); return false; }
+    var it = {
+      id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: r.plan.name, date: r.plan.date, time: r.plan.time,
+      travel: r.plan.travel, prep: r.plan.prep, buffer: r.plan.buffer
+    };
+    list.push(it); save(); render();
+    toast('“' + it.name + '” 약속을 저장했어요');
+    return true;
+  }
+  function remove(id) {
+    var before = list.length;
+    list = list.filter(function (it) { return it.id !== id; });
+    if (list.length !== before) { save(); render(); toast('약속을 삭제했어요'); return true; }
+    return false;
+  }
+  var clearArmed = false, clearArmTimer = null;
+  function clearAll() {
+    if (!list.length) { toast('지울 약속이 없어요'); return false; }
+    if (!clearArmed) {
+      clearArmed = true;
+      toast('한 번 더 누르면 약속 ' + list.length + '개를 모두 지워요');
+      clearTimeout(clearArmTimer);
+      clearArmTimer = setTimeout(function () { clearArmed = false; }, 3000);
+      return false;
+    }
+    clearArmed = false;
+    list = []; save(); render(); toast('약속 목록을 비웠어요');
+    return true;
+  }
+  function exampleItems() {
+    var t = todayStr();
+    function addDays(s, n) { return fmtDate(parseDate(s) + n * 86400000); }
+    return [
+      { name: '친구 저녁 약속', date: t, time: '19:00', travel: 40, prep: 30, buffer: 10 },
+      { name: '치과 예약', date: addDays(t, 1), time: '10:30', travel: 25, prep: 15, buffer: 10 },
+      { name: '영화 보기', date: addDays(t, 3), time: '20:00', travel: 35, prep: 20, buffer: 15 }
+    ];
+  }
+  function fillExamples() {
+    var ex = exampleItems();
+    var added = 0;
+    ex.forEach(function (it) {
+      if (list.length >= MAX_ITEMS) return;
+      var exists = list.some(function (x) { return x.name === it.name && x.date === it.date && x.time === it.time; });
+      if (exists) return;
+      list.push({ id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + added, name: it.name, date: it.date, time: it.time, travel: it.travel, prep: it.prep, buffer: it.buffer });
+      added += 1;
+    });
+    save(); render();
+    toast(added ? '예시 약속 ' + added + '개를 채웠어요' : '이미 예시 약속이 들어 있어요');
+    return added;
+  }
+  function resetInputs() {
+    state = defaultState();
+    syncInputs(); save(); render();
+    toast('입력값을 초기화했어요');
+  }
+  function copySummary() {
+    var r = readForm();
+    if (r.plan === null) { toast('입력값을 먼저 확인해 주세요'); return false; }
+    var plan = calcPlan(r.plan);
+    var text = '[' + r.plan.name + '] 약속 ' + fmtDateKo(plan.apptDT.date) + ' ' + plan.apptDT.time + '\n' +
+      '집에서 나설 시각: ' + fmtDateKo(plan.departDT.date) + ' ' + plan.departDT.time + '\n' +
+      '준비 시작: ' + fmtDateKo(plan.prepDT.date) + ' ' + plan.prepDT.time + '\n' +
+      '(이동 ' + r.plan.travel + '분 · 준비 ' + r.plan.prep + '분 · 여유 ' + r.plan.buffer + '분)';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('요약을 복사했어요'); }, function () { toast('복사에 실패했어요'); });
+    } else { toast('복사에 실패했어요'); }
+    return text;
+  }
+
+  FIELDS.forEach(function (k) {
+    el[k].addEventListener('input', function () { state[k] = el[k].value; save(); render(); });
+  });
+  $('addBtn').addEventListener('click', add);
+  $('resetBtn').addEventListener('click', resetInputs);
+  $('exBtn').addEventListener('click', fillExamples);
+  $('clearAllBtn').addEventListener('click', clearAll);
+  $('copyBtn').addEventListener('click', copySummary);
+  el.plist.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-del]');
+    if (!b) return;
+    remove(b.getAttribute('data-del'));
+    b.blur();
+  });
+
+  load();
+  if (!state.date) state.date = todayStr();
+  syncInputs();
+  render();
+  setInterval(render, 30000);
+
+  window.LT = {
+    state: function () { var o = {}; FIELDS.forEach(function (k) { o[k] = state[k]; }); return o; },
+    list: function () { return list.map(function (it) { var o = {}; FIELDS.forEach(function (k) { o[k] = it[k]; }); o.id = it.id; return o; }); },
+    setField: setField, add: add, remove: remove, clearAll: clearAll, fillExamples: fillExamples,
+    reset: resetInputs, copySummary: copySummary,
+    calcPlan: calcPlan, status: status, toMin: toMin, fromMin: fromMin, relLabel: relLabel, durKo: durKo,
+    todayStr: todayStr, nowTimeStr: nowTimeStr, diffDays: diffDays, fmtDateKo: fmtDateKo, shortKo: shortKo,
+    form: readForm, MAX_ITEMS: MAX_ITEMS, exampleItems: exampleItems
+  };
+})();
+</script>
+</body>
+</html>

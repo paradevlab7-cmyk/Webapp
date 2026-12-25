@@ -46,6 +46,7 @@
     statCats: $('#statCats'),
     statCatsSub: $('#statCatsSub'),
     distBar: $('#distBar'),
+    distTip: $('#distTip'),
     distLeg: $('#distLeg'),
     distTotal: $('#distTotal'),
     distCur: $('#distCur'),
@@ -402,6 +403,7 @@
      앱 수 비율을 한 줄 막대와 개수 범례로 보여 준다. 데이터(apps.json)만으로 계산한다. */
   function renderDist(apps) {
     if (!el.distBar) return;
+    hideDistTip();
     var counts = {}, order = [];
     apps.forEach(function (a) {
       var id = a.category || 'etc';
@@ -426,13 +428,21 @@
       var n = counts[c.id];
       var color = CAT_TINT[c.id] || 'var(--accent)';
       var pctv = (Math.round(n / total * 1000) / 10).toFixed(1);
-      return '<span class="dist-seg" data-cat="' + esc(c.id) + '" role="button" tabindex="0"' +
+      return '<span class="dist-seg" data-cat="' + esc(c.id) + '" data-label="' + esc(c.label) + '"' +
+        ' data-n="' + n + '" data-pct="' + pctv + '" role="button" tabindex="0"' +
         ' aria-pressed="' + (state.cat === c.id ? 'true' : 'false') + '"' +
         ' aria-current="' + (state.cat === c.id ? 'true' : 'false') + '"' +
         ' aria-label="' + esc(c.label) + ' ' + n + '개, ' + pctv + '퍼센트 — 눌러서 이 분류만 보기"' +
         ' style="flex-grow:' + n + ';background:' + color +
         '" title="' + esc(c.label) + ' ' + n + '개 (' + pctv + '%)"></span>';
     }).join('');
+    // 2026-12-25 개선: 칸에 마우스를 올리거나 포커스하면 값 툴팁(#distTip)을 띄운다
+    Array.prototype.forEach.call(el.distBar.querySelectorAll('.dist-seg'), function (seg) {
+      seg.addEventListener('mouseenter', function () { showDistTip(seg); });
+      seg.addEventListener('mouseleave', hideDistTip);
+      seg.addEventListener('focus', function () { showDistTip(seg); });
+      seg.addEventListener('blur', hideDistTip);
+    });
     el.distLeg.innerHTML = cats.map(function (c) {
       var n = counts[c.id];
       var color = CAT_TINT[c.id] || 'var(--accent)';
@@ -479,6 +489,40 @@
         el.distCur.hidden = true;
       }
     }
+    // 2026-12-25: 필터가 바뀌면 떠 있는 툴팁 문구도 '눌러서 필터 해제 ↔ 이 분류만 보기'로 갱신한다
+    if (el.distTip && !el.distTip.hidden) {
+      var tipCat = el.distTip.getAttribute('data-cat');
+      var tipSeg = tipCat && el.distBar ? el.distBar.querySelector('.dist-seg[data-cat="' + tipCat + '"]') : null;
+      if (tipSeg) showDistTip(tipSeg); else hideDistTip();
+    }
+  }
+
+  /* 2026-12-25 개선: 분포 막대 칸 hover·focus 값 툴팁.
+     title 속성은 마우스를 한참 올려야 뜨고 키보드 포커스로는 보이지 않아,
+     같은 값을 즉시 보여 주는 툴팁(#distTip)을 막대 위에 띄운다. 칸을 벗어나거나 blur·Esc 로 닫힌다. */
+  function hideDistTip() {
+    if (!el.distTip) return;
+    el.distTip.hidden = true;
+    el.distTip.textContent = '';
+    el.distTip.removeAttribute('data-cat');
+  }
+  function showDistTip(seg) {
+    if (!el.distTip || !seg || !el.distBar) return;
+    var cat = seg.getAttribute('data-cat');
+    var label = seg.getAttribute('data-label') || cat;
+    var n = Number(seg.getAttribute('data-n')) || 0;
+    var pct = seg.getAttribute('data-pct') || '0';
+    var on = state.cat === cat;
+    el.distTip.textContent = label + ' ' + n + '개 · ' + pct + '%' + (on ? ' · 눌러서 필터 해제' : ' · 눌러서 이 분류만 보기');
+    el.distTip.setAttribute('data-cat', cat);
+    el.distTip.hidden = false;
+    var left = seg.offsetLeft + seg.offsetWidth / 2;
+    var half = el.distTip.offsetWidth / 2;
+    var maxLeft = Math.max(half + 4, (el.distBar.offsetLeft + el.distBar.offsetWidth) - half - 4);
+    var minLeft = Math.max(half + 4, el.distBar.offsetLeft + half + 4);
+    left = Math.max(minLeft, Math.min(maxLeft, left));
+    el.distTip.style.left = Math.round(left) + 'px';
+    el.distTip.style.top = Math.round(seg.offsetTop - 7) + 'px';
   }
 
   function pickDistCat(id) {
@@ -1338,6 +1382,7 @@
       var node = e.target.closest('[data-cat]');
       if (!node) return;
       var k = e.key;
+      if (k === 'Escape') { hideDistTip(); return; }
       if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Home' || k === 'End') {
         var nodes = Array.prototype.slice.call(box.querySelectorAll('[data-cat]'));
         var idx = nodes.indexOf(node);

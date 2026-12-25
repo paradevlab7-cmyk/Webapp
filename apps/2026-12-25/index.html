@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>2026-12-25 웹앱 3종 — 연말정산 예상 환급 계산기 · 세계 국기 퀴즈 · 약속 출발 시간 계산기</title>
+<meta name="description" content="2025년 귀속 연말정산 예상 환급액을 계산하는 간이 계산기, 43개국 국기로 겨루는 세계 국기 퀴즈, 약속 시각에서 출발·준비 시각을 거꾸로 계산하는 계산기 — 설치 없이 바로 쓰는 웹앱 3종.">
+<style>
+  [hidden]{display:none!important}
+  :root{--bg:#06131c;--line:rgba(255,255,255,.10);--txt:#f2f8fc;--dim:#b9d1e0;
+    --b:#38bdf8;--v:#a78bfa;--g:#2dd4bf}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1000px 500px at 8% -10%,rgba(251,191,36,.13),transparent 60%),
+      radial-gradient(900px 480px at 100% 0%,rgba(167,139,250,.14),transparent 58%),
+      radial-gradient(800px 460px at 50% 110%,rgba(45,212,191,.12),transparent 60%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased;line-height:1.6}
+  .wrap{max-width:1000px;margin:0 auto;padding:34px 18px 66px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .pf{text-decoration:none;font-size:12.5px;font-weight:800;color:#e0f6ff;
+    background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(52,211,153,.16));
+    border:1px solid rgba(56,189,248,.38);border-radius:999px;padding:6px 13px}
+  h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:14px;margin:0 0 26px;word-break:keep-all}
+  .cards{display:grid;gap:14px}
+  @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
+  a.card{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,#0d1e2b,#081420);
+    border:1px solid var(--line);border-radius:18px;padding:19px;
+    transition:transform .15s,border-color .15s,box-shadow .2s}
+  a.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.22);box-shadow:0 20px 40px -26px #000}
+  .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+  .card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.3px}
+  .tagline{color:var(--dim);font-size:13px;margin:0 0 12px;min-height:2.6em;word-break:keep-all}
+  .feat{list-style:none;padding:0;margin:0 0 14px;font-size:12.5px;color:#d6e7f2;display:grid;gap:5px;word-break:keep-all}
+  .feat li:before{content:"✓";color:var(--b);margin-right:6px;font-weight:700}
+  .card.v .feat li:before{color:var(--v)}
+  .card.g .feat li:before{color:var(--g)}
+  .go{font-size:13px;font-weight:800;color:#bae6fd}
+  .card.v .go{color:#ddd3ff}
+  .card.g .go{color:#a7f3d0}
+  .note{margin-top:24px;font-size:12.5px;color:#6f8b9c;text-align:center;line-height:1.8;word-break:keep-all}
+  .note code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <a class="pf" href="../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <h1>오늘 만든 웹앱 3종</h1>
+  <p class="sub">2026-12-25 · 설치·로그인 없이 브라우저에서 바로 동작합니다. 모든 기록은 내 기기에 저장됩니다.</p>
+  <div class="cards">
+    <a class="card b" href="./year-end-tax/index.html">
+      <div class="ico" style="background:rgba(251,191,36,.16)">🧾</div>
+      <h2>연말정산 예상 환급 계산기</h2>
+      <p class="tagline">공제 넣고 돌려받을 세금 미리 계산</p>
+      <ul class="feat">
+        <li>총급여·가족 수·카드·의료비·교육비·연금·월세로 환급액 계산</li>
+        <li>근로소득공제부터 세액공제까지 항목별 명세 공개</li>
+        <li>기납부 소득세 입력 또는 급여로 간이 추정·지방소득세 포함</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card v" href="./flag-quiz/index.html">
+      <div class="ico" style="background:rgba(167,139,250,.16)">🏳️</div>
+      <h2>세계 국기 퀴즈</h2>
+      <p class="tagline">국기 보고 나라 맞히기, 나라 보고 국기 맞히기</p>
+      <ul class="feat">
+        <li>43개국 국기를 직접 그린 SVG로, 10문제·문제당 15초</li>
+        <li>속도 점수·연속 정답 콤보·대륙 힌트(−30점)</li>
+        <li>오답 다시 보기·최고 점수 저장·키보드 1~4 조작</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card g" href="./leave-time/index.html">
+      <div class="ico" style="background:rgba(45,212,191,.16)">⏰</div>
+      <h2>약속 출발 시간 계산기</h2>
+      <p class="tagline">약속 시각에서 거꾸로 계산하는 출발·준비 시각</p>
+      <ul class="feat">
+        <li>이동·준비·여유 시간으로 집에서 나설 시각과 준비 시작</li>
+        <li>자정을 넘기는 약속도 날짜까지 정확하게</li>
+        <li>여러 약속 저장·급한 순서 정리·출발까지 남은 시간</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+  </div>
+  <p class="note">3종 모두 순수 HTML·CSS·JS 한 파일로 만들었습니다. 외부 라이브러리·폰트·CDN 요청 <code>0</code>개.<br>
+  기록은 브라우저 <code>localStorage</code>에만 남고 서버로 전송되지 않습니다.</p>
+</div>
+</body>
+</html>
