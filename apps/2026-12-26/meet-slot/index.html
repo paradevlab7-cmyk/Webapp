@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>모임 시간 맞추기 — 가능한 시간을 격자에 찍으면 겹치는 시간을 찾아 줘요</title>
+<meta name="description" content="날짜 범위와 시간대를 정하고 참석자마다 가능한 시간을 격자에 찍으면, 가장 많이 겹치는 시간 후보와 가능한 사람 이름을 계산합니다. 최대 7일·12명, 요약 복사와 자동 저장 지원.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --sky:#38bdf8;--teal:#2dd4bf;--amber:#fbbf24;--rose:#fb7185;--green:#34d399;
+    --accent:#2dd4bf;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(45,212,191,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(56,189,248,.13),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(45,212,191,.12))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#04212f;background:rgba(45,212,191,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#99f6e4}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:960px){.layout{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(6,16,24,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--teal);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .row2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px}
+  .row2b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+  .field{min-width:0}
+  .field > label{display:block;font-size:12px;font-weight:800;color:#dceefa;margin-bottom:5px;letter-spacing:-.1px}
+  input[type=date],input[type=text],select{
+    width:100%;min-width:0;font:inherit;font-size:13.5px;font-weight:800;color:var(--txt);
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:9px 10px;outline:none;
+    color-scheme:dark}
+  select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dim2) 50%),linear-gradient(135deg,var(--dim2) 50%,transparent 50%);background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:26px}
+  input:focus,select:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(45,212,191,.16)}
+  .hint{font-size:11.5px;color:var(--dim2);font-weight:700;margin:8px 0 0;word-break:keep-all;line-height:1.55}
+  .hint b{color:#99f6e4}
+  .err{margin:10px 0 0;font-size:12px;font-weight:800;color:#fecdd3;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.35);border-radius:10px;padding:8px 10px;word-break:keep-all}
+
+  .btnrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:11px}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:900;border-radius:12px;padding:11px 8px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);letter-spacing:-.2px;transition:background .15s,border-color .15s}
+  .btn:hover{border-color:rgba(255,255,255,.30)}
+  .btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .btn.primary{border-color:transparent;background:linear-gradient(120deg,rgba(45,212,191,.95),rgba(56,189,248,.9));color:#04212f}
+  .btn.small{padding:10px 8px;font-size:12.5px}
+  .btn:disabled{opacity:.45;cursor:default}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(45,212,191,.24),transparent 70%),linear-gradient(180deg,#0e2b3d,#07161f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#04212f;background:var(--accent)}
+  .badge.all{background:#34d399;color:#04231a}
+  .badge.none{background:rgba(255,255,255,.16);color:var(--dim)}
+  .hero-big{font-size:clamp(34px,9.5vw,54px);font-weight:900;letter-spacing:-1.8px;line-height:1.12;color:#fff;font-variant-numeric:tabular-nums}
+  .hero-date{font-size:13.5px;font-weight:800;color:#dceefa;margin-top:2px;word-break:keep-all}
+  .hero-date b{color:#99f6e4}
+  .hero-line{font-size:12.5px;color:#dceefa;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.6}
+  .hero-line b{color:#99f6e4;overflow-wrap:anywhere}
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .addrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .addrow .btn{padding:9px 14px}
+  .people{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+  .people:empty{display:none}
+  .person{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.03);padding:2px 3px 2px 2px;max-width:100%}
+  .person.on{border-color:rgba(45,212,191,.65);background:rgba(45,212,191,.12)}
+  .p-pick{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--txt);font:inherit;font-size:12.5px;font-weight:900;border-radius:999px;padding:5px 9px 5px 7px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;letter-spacing:-.2px;max-width:100%}
+  .p-pick:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+  .p-dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+  .p-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:92px}
+  .p-cnt{font-size:10.5px;font-weight:800;color:var(--dim2);font-variant-numeric:tabular-nums}
+  .person.on .p-cnt{color:#99f6e4}
+  .p-del{appearance:none;-webkit-appearance:none;width:22px;height:22px;border-radius:50%;border:0;background:transparent;color:var(--dim2);font:inherit;font-size:11px;cursor:pointer;padding:0;flex:0 0 auto}
+  .p-del:hover{color:#fecdd3;background:rgba(251,113,133,.15)}
+  .p-del:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+  .empty{font-size:12.5px;color:var(--dim2);font-weight:700;text-align:center;padding:14px 8px;border:1px dashed rgba(255,255,255,.14);border-radius:13px;word-break:keep-all;line-height:1.6}
+
+  .gridwrap{min-width:0}
+  #grid{display:grid;gap:3px;min-width:0;margin-top:2px}
+  .gh{min-width:0;text-align:center;padding:2px 0 4px;line-height:1.25}
+  .gh b{display:block;font-size:10.5px;font-weight:900;color:#dceefa;font-variant-numeric:tabular-nums;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gh small{display:block;font-size:9.5px;font-weight:800;color:var(--dim2)}
+  .gh.today b{color:#99f6e4}
+  .gh.today small{color:#99f6e4}
+  .gt{display:flex;align-items:center;justify-content:flex-end;padding-right:5px;font-size:10.5px;font-weight:900;color:var(--dim2);font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.2px}
+  .slot{appearance:none;-webkit-appearance:none;font:inherit;font-size:11.5px;font-weight:900;height:32px;min-width:0;padding:0;border-radius:9px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:var(--dim2);cursor:pointer;font-variant-numeric:tabular-nums;position:relative;line-height:1}
+  .slot:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+  .slot.some{border-color:rgba(56,189,248,.38);background:rgba(56,189,248,.14);color:#dff4ff}
+  .slot.all{border-color:rgba(52,211,153,.6);background:rgba(52,211,153,.28);color:#eafff5}
+  .slot.has-on{box-shadow:inset 0 0 0 2px rgba(45,212,191,.95)}
+  .slot.sel{outline:2px solid #fde68a;outline-offset:1px}
+  .slot .mk{position:absolute;left:0;right:0;bottom:2px;display:flex;justify-content:center;gap:2px;pointer-events:none}
+  .slot .mk i{width:4px;height:4px;border-radius:50%;display:block}
+  .slot.all .mk i{background:#34d399}
+  .slot.some .mk i{background:#38bdf8}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11px;font-weight:800;color:var(--dim2);margin:10px 0 0;word-break:keep-all}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .legend i.sw{width:16px;height:12px;border-radius:3px;display:inline-block;border:1px solid rgba(255,255,255,.12)}
+  .legend .sw.zero{background:rgba(255,255,255,.03)}
+  .legend .sw.one{background:rgba(56,189,248,.2);border-color:rgba(56,189,248,.42)}
+  .legend .sw.all{background:rgba(52,211,153,.32);border-color:rgba(52,211,153,.62)}
+  .legend .sw.on{background:transparent;box-shadow:inset 0 0 0 2px rgba(45,212,191,.95)}
+  .slotinfo{margin:10px 0 0;font-size:12px;font-weight:800;color:#dceefa;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);padding:9px 11px;word-break:keep-all;line-height:1.55}
+  .slotinfo b{color:#99f6e4}
+  .slotinfo.empty-i{color:var(--dim2);font-weight:700}
+  .errrow{margin-top:8px}
+
+  .best{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+  .bitem{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025);padding:10px 11px;min-width:0}
+  .bitem:first-child{border-color:rgba(45,212,191,.5);background:rgba(45,212,191,.07)}
+  .brank{flex:0 0 auto;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:900;background:rgba(255,255,255,.07);color:var(--dim);font-variant-numeric:tabular-nums}
+  .bitem:first-child .brank{background:linear-gradient(120deg,rgba(45,212,191,.95),rgba(56,189,248,.9));color:#04212f}
+  .bbody{flex:1 1 auto;min-width:0}
+  .btime{font-size:13.5px;font-weight:900;color:var(--txt);letter-spacing:-.2px;word-break:keep-all;line-height:1.4;font-variant-numeric:tabular-nums}
+  .bmeta{font-size:11.5px;font-weight:700;color:var(--dim);margin-top:2px;word-break:keep-all;line-height:1.55}
+  .bmeta b{color:#99f6e4}
+  .bcnt{flex:0 0 auto;font-size:11.5px;font-weight:900;border-radius:999px;padding:4px 9px;font-variant-numeric:tabular-nums;white-space:nowrap;background:rgba(56,189,248,.16);color:#dff4ff;border:1px solid rgba(56,189,248,.38)}
+  .bcnt.all{background:rgba(52,211,153,.2);color:#d1fae5;border-color:rgba(52,211,153,.55)}
+  .tips{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:12.5px;color:#cfe4f1;word-break:keep-all;line-height:1.6}
+  .tips li{padding-left:20px;position:relative}
+  .tips li:before{content:"✓";position:absolute;left:2px;top:0;color:var(--teal);font-weight:900}
+  .tips b{color:#99f6e4}
+  .foot{margin-top:16px;font-size:11.5px;color:var(--dim2);line-height:1.7;word-break:keep-all}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;max-width:calc(100vw - 32px);
+    background:rgba(242,248,252,.96);color:#06131c;font-size:13px;font-weight:800;border-radius:12px;padding:10px 16px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 16px 34px -16px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  @media(max-width:360px){
+    #grid{gap:2px}
+    .gh b{font-size:8.5px;letter-spacing:-.4px}
+    .gh small{font-size:8px}
+    .gt{font-size:9.5px;padding-right:3px}
+    .slot{height:30px;font-size:10.5px;border-radius:7px}
+    .slot .mk i{width:3px;height:3px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">모임 시간 맞추기</span>
+  <h1>모임 시간 맞추기</h1>
+  <p class="sub"><b>날짜 범위</b>와 <b>시간대</b>를 정하고, 참석자 이름을 누른 뒤 <b>가능한 시간 칸을 찍으면</b> 가장 많이 겹치는 시간과 그때 가능한 사람을 찾아 줘요. 여러 사람이 돌아가며 한 기기에서 찍어도 돼요.</p>
+
+  <div class="layout">
+    <div>
+      <section id="hero" aria-label="가장 많이 겹치는 시간">
+        <div class="hero-top">
+          <span class="hero-label">가장 많이 겹치는 시간</span>
+          <span class="badge none" id="heroBadge">아직 없음</span>
+        </div>
+        <div class="hero-big" id="heroBig">—</div>
+        <div class="hero-date" id="heroDate"></div>
+        <p class="hero-line" id="heroLine"></p>
+        <div class="kpis">
+          <div class="kpi"><div class="k">참석자</div><div class="v" id="kPeople">0명</div></div>
+          <div class="kpi"><div class="k">후보 칸</div><div class="v" id="kSlots">0칸</div></div>
+          <div class="kpi"><div class="k">겹치는 칸</div><div class="v" id="kOverlap">0칸</div></div>
+          <div class="kpi"><div class="k">전원 가능</div><div class="v" id="kAll">0칸</div></div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-h"><h2>① <b>언제 모일까요</b></h2><span class="mini" id="rangeMini"></span></div>
+        <div class="row2">
+          <div class="field">
+            <label for="fStart">시작 날짜</label>
+            <input id="fStart" type="date" min="2020-01-01" max="2099-12-31">
+          </div>
+          <div class="field">
+            <label for="fDays">후보 날짜 수</label>
+            <select id="fDays">
+              <option value="3">3일</option>
+              <option value="5">5일</option>
+              <option value="7">7일</option>
+            </select>
+          </div>
+        </div>
+        <div class="row2b">
+          <div class="field">
+            <label for="fStartHour">시작 시각</label>
+            <select id="fStartHour"></select>
+          </div>
+          <div class="field">
+            <label for="fEndHour">끝 시각</label>
+            <select id="fEndHour"></select>
+          </div>
+        </div>
+        <p class="hint">후보 날짜는 <b>시작 날짜부터 차례로</b> 최대 7일, 시간 칸은 <b>1시간 단위</b>예요. 예: 9시~22시 → 09:00~10:00 … 21:00~22:00 칸.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>② <b>가능한 시간 찍기</b></h2><span class="mini" id="paintMini">참석자를 먼저 추가</span></div>
+        <div class="gridwrap">
+          <div id="grid" role="group" aria-label="날짜·시간 격자"></div>
+        </div>
+        <div class="legend">
+          <span><i class="sw zero"></i>가능 0명</span>
+          <span><i class="sw one"></i>일부 가능</span>
+          <span><i class="sw all"></i>전원 가능</span>
+          <span><i class="sw on"></i>지금 찍는 사람</span>
+        </div>
+        <p class="slotinfo empty-i" id="slotInfo">칸을 누르면 그 시간에 가능한 사람이 여기에 보여요.</p>
+        <p class="hint">칸 안의 숫자는 <b>가능한 사람 수</b>예요. 지금 고른 참석자가 가능한 칸에는 <b>테두리</b>가 표시돼요.</p>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>③ <b>참석자</b></h2><span class="mini" id="peopleMini">0명 · 최대 12명</span></div>
+        <div class="addrow">
+          <div class="field">
+            <label for="pName">이름</label>
+            <input id="pName" type="text" maxlength="12" placeholder="예: 지민" autocomplete="off">
+          </div>
+          <button type="button" class="btn primary" id="pAddBtn" style="align-self:end;height:41px">추가</button>
+        </div>
+        <p class="err" id="pErr" hidden></p>
+        <div class="people" id="peopleList"></div>
+        <p class="empty" id="peopleEmpty">아직 참석자가 없어요. 이름을 넣고 추가한 뒤, 이름을 눌러 고르고 격자에 가능한 시간을 찍어 보세요.</p>
+        <div class="btnrow">
+          <button type="button" class="btn small" id="exBtn">예시 채우기</button>
+          <button type="button" class="btn small" id="copyBtn">요약 복사</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="btn small" id="clearAvailBtn">가능 표시 지우기</button>
+          <button type="button" class="btn small" id="resetAllBtn">전체 초기화</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>④ <b>후보 시간 TOP 3</b></h2><span class="mini">많은 순 · 같으면 빠른 순</span></div>
+        <ul class="best" id="bestList"></ul>
+        <p class="empty" id="bestEmpty">아직 가능한 시간이 없어요. 참석자를 추가하고 격자에 시간을 찍어 보세요.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>⑤ <b>쓰는 법</b></h2></div>
+        <ul class="tips">
+          <li>참석자 이름을 <b>눌러 고르고</b> 격자 칸을 누르면 그 사람의 가능 표시가 켜지고 꺼져요.</li>
+          <li>다음 사람 이름을 눌러 <b>돌아가며</b> 찍으면 돼요. 숫자는 겹치는 사람 수예요.</li>
+          <li>초록 칸은 <b>전원 가능</b>, 파란 칸은 일부만 가능한 시간이에요.</li>
+          <li>요약 복사로 결과를 단체 대화방에 붙여 넣어 공유할 수 있어요.</li>
+          <li>기록은 이 기기에만 저장돼요 — 서버로 보내지 않습니다.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">외부 라이브러리·폰트·CDN 요청 0개. 가입·로그인 없이 브라우저에서 바로 동작하며, 입력한 내용은 브라우저 localStorage에만 저장됩니다.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var MAX_PEOPLE = 12, MAX_DAYS = 7;
+  var HR_MIN = 0, HR_MAX = 24;
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  var COLORS = ['#34d399', '#38bdf8', '#fbbf24', '#fb7185', '#a78bfa', '#f472b6', '#2dd4bf', '#f97316', '#93c5fd', '#facc15', '#4ade80', '#e879f9'];
+  var STORE = 'meet-slot:v1';
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- 날짜 유틸 ---------- */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function todayStr() { var t = new Date(); return t.getFullYear() + '-' + pad2(t.getMonth() + 1) + '-' + pad2(t.getDate()); }
+  function parseIso(s) {
+    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    var y = Number(s.slice(0, 4)), m = Number(s.slice(5, 7)), d = Number(s.slice(8, 10));
+    var dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+    return { y: y, m: m, d: d };
+  }
+  function addDays(isoStr, n) {
+    var p = parseIso(isoStr);
+    if (!p) return isoStr;
+    var dt = new Date(Date.UTC(p.y, p.m - 1, p.d) + n * 86400000);
+    return dt.getUTCFullYear() + '-' + pad2(dt.getUTCMonth() + 1) + '-' + pad2(dt.getUTCDate());
+  }
+  function wdIdx(isoStr) { var p = parseIso(isoStr); return p ? new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay() : -1; }
+  function shortDate(isoStr) { return Number(isoStr.slice(5, 7)) + '/' + Number(isoStr.slice(8, 10)); }
+  function dateKo(isoStr) {
+    var p = parseIso(isoStr);
+    return p ? (p.m + '월 ' + p.d + '일 (' + WD[wdIdx(isoStr)] + ')') : isoStr;
+  }
+  function hrLabel(h) { return pad2(h) + ':00'; }
+  function slotKey(dateIso, h) { return dateIso + '|' + pad2(h); }
+  function keyHour(key) { return Number(key.slice(11)); }
+  function keyDate(key) { return key.slice(0, 10); }
+
+  /* ---------- 상태 ---------- */
+  var state = { start: todayStr(), days: '7', startHour: '9', endHour: '22' };
+  var people = [];       /* {id, name, avail:[key,...]} */
+  var activeId = null;
+  var selectedKey = null;
+  var clearAvailArmed = false, resetAllArmed = false, armTimer = null, toastTimer = null;
+
+  var el = {
+    heroBadge: $('heroBadge'), heroBig: $('heroBig'), heroDate: $('heroDate'), heroLine: $('heroLine'),
+    kPeople: $('kPeople'), kSlots: $('kSlots'), kOverlap: $('kOverlap'), kAll: $('kAll'),
+    fStart: $('fStart'), fDays: $('fDays'), fStartHour: $('fStartHour'), fEndHour: $('fEndHour'), rangeMini: $('rangeMini'),
+    grid: $('grid'), slotInfo: $('slotInfo'), paintMini: $('paintMini'),
+    pName: $('pName'), pAddBtn: $('pAddBtn'), pErr: $('pErr'), peopleList: $('peopleList'), peopleEmpty: $('peopleEmpty'), peopleMini: $('peopleMini'),
+    exBtn: $('exBtn'), copyBtn: $('copyBtn'), clearAvailBtn: $('clearAvailBtn'), resetAllBtn: $('resetAllBtn'),
+    bestList: $('bestList'), bestEmpty: $('bestEmpty'), toast: $('toast')
+  };
+
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 1900);
+  }
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify({ state: state, people: people, activeId: activeId })); } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (d && d.state && typeof d.state === 'object') {
+        if (parseIso(d.state.start)) state.start = d.state.start;
+        if (['3', '5', '7'].indexOf(String(d.state.days)) !== -1) state.days = String(d.state.days);
+        var sh = Number(d.state.startHour), eh = Number(d.state.endHour);
+        if (sh >= HR_MIN && sh < HR_MAX && eh > sh && eh <= HR_MAX) { state.startHour = String(sh); state.endHour = String(eh); }
+      }
+      if (d && Array.isArray(d.people)) {
+        people = d.people.filter(function (p) { return p && typeof p.name === 'string'; }).slice(0, MAX_PEOPLE).map(function (p) {
+          var av = Array.isArray(p.avail) ? p.avail.filter(function (k) { return typeof k === 'string' && /^\d{4}-\d{2}-\d{2}\|\d{2}$/.test(k); }) : [];
+          return { id: String(p.id || ('p' + Math.random().toString(36).slice(2, 9))), name: String(p.name).slice(0, 12), avail: av };
+        });
+        if (people.some(function (p) { return p.id === d.activeId; })) activeId = d.activeId;
+      }
+      if (!activeId && people.length) activeId = people[0].id;
+    } catch (e) {}
+  }
+
+  /* ---------- 계산 ---------- */
+  function dateList() {
+    var out = [];
+    for (var i = 0; i < Number(state.days); i++) out.push(addDays(state.start, i));
+    return out;
+  }
+  function hourList() {
+    var out = [];
+    for (var h = Number(state.startHour); h < Number(state.endHour); h++) out.push(h);
+    return out;
+  }
+  function gridKeys() {
+    var out = [], ds = dateList(), hs = hourList();
+    ds.forEach(function (d) { hs.forEach(function (h) { out.push(slotKey(d, h)); }); });
+    return out;
+  }
+  function peopleAt(key) {
+    var out = [];
+    people.forEach(function (p) { if (p.avail.indexOf(key) !== -1) out.push(p.id); });
+    return out;
+  }
+  function countAt(key) { return peopleAt(key).length; }
+  function overlapStats() {
+    var keys = gridKeys(), overlap = 0, all = 0;
+    keys.forEach(function (k) {
+      var n = countAt(k);
+      if (n > 0) overlap++;
+      if (people.length > 0 && n === people.length) all++;
+    });
+    return { slots: keys.length, overlap: overlap, all: all };
+  }
+  function rankedSlots() {
+    var keys = gridKeys();
+    var rows = [];
+    keys.forEach(function (k) {
+      var n = countAt(k);
+      if (n > 0) rows.push({ key: k, n: n });
+    });
+    rows.sort(function (a, b) { if (b.n !== a.n) return b.n - a.n; return a.key < b.key ? -1 : (a.key > b.key ? 1 : 0); });
+    return rows;
+  }
+  function slotRangeText(key) {
+    return hrLabel(keyHour(key)) + '–' + hrLabel(keyHour(key) + 1);
+  }
+  function slotLongText(key) {
+    return dateKo(keyDate(key)) + ' ' + slotRangeText(key);
+  }
+  function activePerson() {
+    for (var i = 0; i < people.length; i++) if (people[i].id === activeId) return people[i];
+    return null;
+  }
+
+  /* ---------- 렌더 ---------- */
+  function fillHourOptions() {
+    var a = '', b = '';
+    for (var h = HR_MIN; h < HR_MAX; h++) a += '<option value="' + h + '">' + hrLabel(h) + '</option>';
+    for (var e = HR_MIN + 1; e <= HR_MAX; e++) b += '<option value="' + e + '">' + hrLabel(e) + '</option>';
+    el.fStartHour.innerHTML = a;
+    el.fEndHour.innerHTML = b;
+  }
+
+  function renderHero() {
+    var rank = rankedSlots();
+    var total = people.length;
+    var top = rank.length ? rank[0] : null;
+    var st = overlapStats();
+    el.kPeople.textContent = total + '명';
+    el.kSlots.textContent = st.slots + '칸';
+    el.kOverlap.textContent = st.overlap + '칸';
+    el.kAll.textContent = st.all + '칸';
+    if (!top) {
+      el.heroBadge.textContent = '아직 없음';
+      el.heroBadge.className = 'badge none';
+      el.heroBig.textContent = '—';
+      el.heroDate.textContent = total ? '격자에 가능한 시간을 찍어 주세요' : '참석자를 추가해 주세요';
+      el.heroLine.textContent = total ? '' : '이름을 추가한 뒤, 이름을 눌러 고르고 가능한 시간 칸을 누르면 돼요.';
+      return;
+    }
+    var full = total > 0 && top.n === total;
+    el.heroBadge.textContent = full ? '전원 가능' : '가장 많이 겹침';
+    el.heroBadge.className = 'badge' + (full ? ' all' : '');
+    el.heroBig.textContent = hrLabel(keyHour(top.key));
+    el.heroDate.innerHTML = dateKo(keyDate(top.key)) + ' · <b>' + slotRangeText(top.key) + '</b>';
+    var names = peopleAt(top.key).map(function (id) { var p = people.filter(function (x) { return x.id === id; })[0]; return p ? p.name : ''; }).filter(Boolean);
+    el.heroLine.innerHTML = '<b>' + top.n + '/' + total + '명</b> 가능 — ' + esc(names.join(', ')) +
+      (full ? ' · 이 시간으로 잡으면 모두 참석할 수 있어요' : '');
+  }
+
+  function renderPeople() {
+    el.peopleMini.textContent = people.length + '명 · 최대 ' + MAX_PEOPLE + '명';
+    el.peopleEmpty.hidden = people.length > 0;
+    var keys = gridKeys();
+    el.peopleList.innerHTML = people.map(function (p, i) {
+      var cnt = 0;
+      keys.forEach(function (k) { if (p.avail.indexOf(k) !== -1) cnt++; });
+      var color = COLORS[i % COLORS.length];
+      var on = p.id === activeId;
+      return '<div class="person' + (on ? ' on' : '') + '" data-id="' + esc(p.id) + '">' +
+        '<button type="button" class="p-pick" data-pick="' + esc(p.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(p.name) + ' 선택 — 지금 가능 시간 찍기">' +
+        '<span class="p-dot" style="background:' + color + '"></span><span class="p-nm">' + esc(p.name) + '</span>' +
+        '<span class="p-cnt">' + cnt + '칸</span></button>' +
+        '<button type="button" class="p-del" data-del="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 빼기" title="' + esc(p.name) + ' 빼기">✕</button></div>';
+    }).join('');
+    var ap = activePerson();
+    el.paintMini.textContent = ap ? ('지금 찍는 사람: ' + ap.name) : '참석자를 먼저 추가';
+  }
+
+  function renderGrid() {
+    var ds = dateList(), hs = hourList(), today = todayStr();
+    var cols = '42px repeat(' + ds.length + ', minmax(0, 1fr))';
+    el.grid.style.gridTemplateColumns = cols;
+    var ap = activePerson();
+    var html = '<div class="gh" aria-hidden="true"></div>';
+    ds.forEach(function (d) {
+      html += '<div class="gh' + (d === today ? ' today' : '') + '" data-date="' + d + '"><b>' + shortDate(d) + '</b><small>' + WD[wdIdx(d)] + (d === today ? '·오늘' : '') + '</small></div>';
+    });
+    hs.forEach(function (h) {
+      html += '<div class="gt">' + hrLabel(h) + '</div>';
+      ds.forEach(function (d) {
+        var k = slotKey(d, h);
+        var ids = peopleAt(k);
+        var n = ids.length;
+        var cls = 'slot' + (n > 0 ? ' some' : '') + (people.length > 0 && n === people.length ? ' all' : '') +
+          (ap && ap.avail.indexOf(k) !== -1 ? ' has-on' : '') + (selectedKey === k ? ' sel' : '');
+        var marks = ids.slice(0, 4).map(function (id) {
+          var pi = 0;
+          people.forEach(function (p, i) { if (p.id === id) pi = i; });
+          return '<i style="background:' + COLORS[pi % COLORS.length] + '"></i>';
+        }).join('');
+        var label = dateKo(d) + ' ' + slotRangeText(k) + ' — ' + n + '명 가능';
+        html += '<button type="button" class="' + cls + '" data-key="' + k + '" data-n="' + n + '" aria-label="' + esc(label) + '" aria-pressed="' + (ap && ap.avail.indexOf(k) !== -1 ? 'true' : 'false') + '">' +
+          (n > 0 ? String(n) : '·') + '<span class="mk" aria-hidden="true">' + marks + '</span></button>';
+      });
+    });
+    el.grid.innerHTML = html;
+  }
+
+  function renderSlotInfo() {
+    if (selectedKey && gridKeys().indexOf(selectedKey) !== -1) {
+      var ids = peopleAt(selectedKey);
+      var names = people.filter(function (p) { return ids.indexOf(p.id) !== -1; }).map(function (p) { return p.name; });
+      el.slotInfo.className = 'slotinfo';
+      el.slotInfo.innerHTML = '<b>' + esc(slotLongText(selectedKey)) + '</b> · 가능 <b>' + ids.length + '/' + people.length + '명</b>' +
+        (names.length ? ' — ' + esc(names.join(', ')) : ' — 아직 아무도 가능 표시를 안 했어요');
+    } else {
+      el.slotInfo.className = 'slotinfo empty-i';
+      el.slotInfo.textContent = '칸을 누르면 그 시간에 가능한 사람이 여기에 보여요.';
+    }
+  }
+
+  function renderBest() {
+    var rank = rankedSlots().slice(0, 3);
+    var total = people.length;
+    el.bestEmpty.hidden = rank.length > 0;
+    el.bestList.innerHTML = rank.map(function (r, i) {
+      var ids = peopleAt(r.key);
+      var names = people.filter(function (p) { return ids.indexOf(p.id) !== -1; }).map(function (p) { return p.name; });
+      var full = total > 0 && r.n === total;
+      return '<li class="bitem" data-best="' + r.key + '" data-n="' + r.n + '">' +
+        '<span class="brank">' + (i + 1) + '</span>' +
+        '<div class="bbody"><div class="btime">' + dateKo(keyDate(r.key)) + ' ' + slotRangeText(r.key) + '</div>' +
+        '<div class="bmeta">가능 <b>' + r.n + '/' + total + '명</b> — ' + esc(names.join(', ')) + '</div></div>' +
+        '<span class="bcnt' + (full ? ' all' : '') + '">' + (full ? '전원 가능' : r.n + '/' + total + '명') + '</span></li>';
+    }).join('');
+  }
+
+  function renderRange() {
+    el.fStart.value = state.start;
+    el.fDays.value = state.days;
+    el.fStartHour.value = state.startHour;
+    el.fEndHour.value = state.endHour;
+    var ds = dateList();
+    el.rangeMini.textContent = ds.length ? (shortDate(ds[0]) + '~' + shortDate(ds[ds.length - 1]) + ' · ' + hourList().length + '시간대') : '';
+  }
+
+  function render() {
+    renderRange();
+    renderHero();
+    renderPeople();
+    renderGrid();
+    renderSlotInfo();
+    renderBest();
+  }
+
+  /* ---------- 동작 ---------- */
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function setField(k, v) {
+    if (k === 'start') {
+      if (!parseIso(String(v))) return false;
+      state.start = String(v);
+    } else if (k === 'days') {
+      if (['3', '5', '7'].indexOf(String(v)) === -1) return false;
+      state.days = String(v);
+    } else if (k === 'startHour') {
+      var sh = Number(v);
+      if (!(sh >= HR_MIN && sh < HR_MAX)) return false;
+      state.startHour = String(sh);
+      if (Number(state.endHour) <= sh) state.endHour = String(Math.min(HR_MAX, sh + 1));
+    } else if (k === 'endHour') {
+      var eh = Number(v);
+      if (!(eh > HR_MIN && eh <= HR_MAX)) return false;
+      state.endHour = String(eh);
+      if (Number(state.startHour) >= eh) state.startHour = String(Math.max(HR_MIN, eh - 1));
+    } else return false;
+    save(); render();
+    return true;
+  }
+  function addPerson(name) {
+    name = String(name == null ? '' : name).trim().slice(0, 12);
+    if (!name) { el.pErr.textContent = '참석자 이름을 입력해 주세요.'; el.pErr.hidden = false; return false; }
+    if (people.length >= MAX_PEOPLE) { el.pErr.textContent = '참석자는 최대 ' + MAX_PEOPLE + '명까지 추가할 수 있어요.'; el.pErr.hidden = false; return false; }
+    if (people.some(function (p) { return p.name === name; })) { el.pErr.textContent = '같은 이름의 참석자가 이미 있어요.'; el.pErr.hidden = false; return false; }
+    el.pErr.hidden = true;
+    var id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    people.push({ id: id, name: name, avail: [] });
+    activeId = id;
+    save(); render(); toast('“' + name + '” 참석자를 추가했어요 — 이제 가능한 시간을 찍어 보세요');
+    return true;
+  }
+  function removePerson(id) {
+    var before = people.length;
+    people = people.filter(function (p) { return p.id !== id; });
+    if (people.length === before) return false;
+    if (activeId === id) activeId = people.length ? people[0].id : null;
+    save(); render(); toast('참석자를 뺐어요');
+    return true;
+  }
+  function pickPerson(id) {
+    if (!people.some(function (p) { return p.id === id; })) return false;
+    activeId = id;
+    save(); render();
+    return true;
+  }
+  function toggleSlot(key) {
+    var ap = activePerson();
+    if (!ap) { toast('먼저 참석자를 추가해 주세요'); return false; }
+    if (gridKeys().indexOf(key) === -1) return false;
+    var i = ap.avail.indexOf(key);
+    if (i === -1) ap.avail.push(key); else ap.avail.splice(i, 1);
+    selectedKey = key;
+    save(); render();
+    return i === -1;
+  }
+  function selectSlot(key) {
+    if (gridKeys().indexOf(key) === -1) return false;
+    selectedKey = key;
+    renderGrid(); renderSlotInfo();
+    return true;
+  }
+  function clearAvail() {
+    if (!people.length) { toast('지울 가능 표시가 없어요'); return false; }
+    if (!clearAvailArmed) {
+      clearAvailArmed = true; resetAllArmed = false;
+      toast('한 번 더 누르면 모든 참석자의 가능 표시를 지워요');
+      clearTimeout(armTimer); armTimer = setTimeout(function () { clearAvailArmed = false; }, 3000);
+      return false;
+    }
+    clearAvailArmed = false;
+    people.forEach(function (p) { p.avail = []; });
+    save(); render(); toast('가능 표시를 모두 지웠어요');
+    return true;
+  }
+  function resetAll() {
+    if (!resetAllArmed) {
+      resetAllArmed = true; clearAvailArmed = false;
+      toast('한 번 더 누르면 참석자·가능 표시·날짜 설정을 모두 처음으로 돌려요');
+      clearTimeout(armTimer); armTimer = setTimeout(function () { resetAllArmed = false; }, 3000);
+      return false;
+    }
+    resetAllArmed = false;
+    state = { start: todayStr(), days: '7', startHour: '9', endHour: '22' };
+    people = []; activeId = null; selectedKey = null;
+    save(); render(); toast('전체를 처음 상태로 돌렸어요');
+    return true;
+  }
+  function exampleSpec() {
+    return [
+      { name: '지민', slots: [[0, 19], [0, 20], [0, 21], [1, 19], [1, 20], [2, 19], [2, 20], [2, 21], [3, 14], [3, 15], [4, 19], [4, 20]] },
+      { name: '서준', slots: [[0, 19], [0, 20], [1, 19], [1, 20], [1, 21], [2, 19], [2, 20], [3, 19], [3, 20], [4, 19], [4, 20], [4, 21]] },
+      { name: '하은', slots: [[0, 20], [0, 21], [1, 19], [1, 20], [2, 19], [2, 20], [2, 21], [3, 12], [3, 13], [4, 19], [4, 20]] }
+    ];
+  }
+  function fillExamples() {
+    state = { start: todayStr(), days: '7', startHour: '9', endHour: '22' };
+    people = exampleSpec().map(function (spec, i) {
+      var av = spec.slots.map(function (s) { return slotKey(addDays(state.start, s[0]), s[1]); });
+      return { id: 'e' + i, name: spec.name, avail: av };
+    });
+    activeId = people[0].id; selectedKey = null;
+    save(); render(); toast('예시 참석자 3명과 가능 시간을 채웠어요');
+    return true;
+  }
+  function summaryText() {
+    var ds = dateList();
+    var rank = rankedSlots();
+    var st = overlapStats();
+    var lines = [];
+    lines.push('[모임 시간 맞추기] ' + shortDate(ds[0]) + '(' + WD[wdIdx(ds[0])] + ')~' + shortDate(ds[ds.length - 1]) + '(' + WD[wdIdx(ds[ds.length - 1])] + ') · ' + people.length + '명');
+    if (!rank.length) {
+      lines.push('아직 가능한 시간이 없어요.');
+    } else {
+      lines.push('가장 많이 겹치는 시간:');
+      rank.slice(0, 3).forEach(function (r, i) {
+        var ids = peopleAt(r.key);
+        var names = people.filter(function (p) { return ids.indexOf(p.id) !== -1; }).map(function (p) { return p.name; });
+        lines.push((i + 1) + ') ' + dateKo(keyDate(r.key)) + ' ' + slotRangeText(r.key) + ' — ' + r.n + '/' + people.length + '명 (' + names.join(', ') + ')');
+      });
+      lines.push('(겹치는 시간 ' + st.overlap + '칸 · 전원 가능 ' + st.all + '칸)');
+    }
+    return lines.join('\n');
+  }
+  function copySummary() {
+    var text = summaryText();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('요약을 복사했어요'); }, function () { toast('복사에 실패했어요'); });
+    } else { toast('복사에 실패했어요'); }
+    return text;
+  }
+
+  el.fStart.addEventListener('change', function () { setField('start', el.fStart.value); });
+  el.fDays.addEventListener('change', function () { setField('days', el.fDays.value); });
+  el.fStartHour.addEventListener('change', function () { setField('startHour', el.fStartHour.value); });
+  el.fEndHour.addEventListener('change', function () { setField('endHour', el.fEndHour.value); });
+  el.pAddBtn.addEventListener('click', function () {
+    if (addPerson(el.pName.value)) el.pName.value = '';
+    this.blur();
+  });
+  el.pName.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); if (addPerson(el.pName.value)) el.pName.value = ''; }
+  });
+  el.peopleList.addEventListener('click', function (e) {
+    var del = e.target.closest('button[data-del]');
+    if (del) { removePerson(del.getAttribute('data-del')); del.blur(); return; }
+    var pick = e.target.closest('button[data-pick]');
+    if (pick) { pickPerson(pick.getAttribute('data-pick')); pick.blur(); }
+  });
+  el.grid.addEventListener('click', function (e) {
+    var b = e.target.closest('button.slot');
+    if (!b) return;
+    toggleSlot(b.getAttribute('data-key'));
+    b.blur();
+  });
+  el.exBtn.addEventListener('click', function () { fillExamples(); this.blur(); });
+  el.copyBtn.addEventListener('click', function () { copySummary(); this.blur(); });
+  el.clearAvailBtn.addEventListener('click', function () { clearAvail(); this.blur(); });
+  el.resetAllBtn.addEventListener('click', function () { resetAll(); this.blur(); });
+
+  fillHourOptions();
+  load();
+  render();
+
+  window.MS = {
+    state: function () { return { start: state.start, days: state.days, startHour: state.startHour, endHour: state.endHour }; },
+    people: function () { return people.map(function (p) { return { id: p.id, name: p.name, avail: p.avail.slice() }; }); },
+    activeId: function () { return activeId; },
+    setField: setField, addPerson: addPerson, removePerson: removePerson, pickPerson: pickPerson,
+    toggleSlot: toggleSlot, selectSlot: selectSlot, clearAvail: clearAvail, resetAll: resetAll,
+    fillExamples: fillExamples, copySummary: copySummary, summaryText: summaryText,
+    dateList: dateList, hourList: hourList, gridKeys: gridKeys, peopleAt: peopleAt, countAt: countAt,
+    overlapStats: overlapStats, rankedSlots: rankedSlots, slotKey: slotKey, slotRangeText: slotRangeText, slotLongText: slotLongText,
+    dateKo: dateKo, shortDate: shortDate, addDays: addDays, hrLabel: hrLabel, wdIdx: wdIdx, todayStr: todayStr,
+    exampleSpec: exampleSpec, MAX_PEOPLE: MAX_PEOPLE, COLORS: COLORS
+  };
+})();
+</script>
+</body>
+</html>

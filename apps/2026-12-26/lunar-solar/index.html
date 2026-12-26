@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>음력↔양력 변환기 — 음력 생일·명절 양력 날짜와 D-day</title>
+<meta name="description" content="양력 날짜를 음력으로, 음력 생일·명절을 양력으로 바꿔 주는 변환기. 윤달(윤월)까지 처리하고 설날·추석·석가탄신일 등 다음 명절과 음력 기념일까지 남은 날(D-day)을 계산합니다. 1900~2050년, 한국천문연구원 음양력 기준.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --sky:#38bdf8;--teal:#2dd4bf;--amber:#fbbf24;--rose:#fb7185;--green:#34d399;
+    --violet:#a78bfa;--accent:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(167,139,250,.22),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(56,189,248,.12),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(167,139,250,.14))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#1d1236;background:rgba(167,139,250,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#ddd3ff}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(6,16,24,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--violet);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .seg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:13px;padding:4px;margin-bottom:13px}
+  .seg button{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:900;border-radius:10px;padding:9px 6px;border:0;background:transparent;color:var(--dim);cursor:pointer;letter-spacing:-.2px}
+  .seg button[aria-pressed="true"]{background:linear-gradient(120deg,rgba(167,139,250,.95),rgba(56,189,248,.85));color:#120a26}
+  .seg button:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+
+  .field{margin-bottom:13px;min-width:0}
+  .field:last-child{margin-bottom:0}
+  .field > label,.field .flabel{display:block;font-size:12.5px;font-weight:800;color:#dceefa;margin-bottom:6px;letter-spacing:-.1px}
+  .field .hint{font-size:11.5px;color:var(--dim2);font-weight:700;margin-top:5px;word-break:keep-all;line-height:1.55}
+  .field .hint b{color:#ddd3ff}
+  input[type=date],input[type=time],input[type=text],input[type=number]{
+    width:100%;min-width:0;font:inherit;font-size:14.5px;font-weight:800;color:var(--txt);
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:10px 12px;outline:none;
+    color-scheme:dark;font-variant-numeric:tabular-nums}
+  input:focus{border-color:var(--violet);box-shadow:0 0 0 3px rgba(167,139,250,.16)}
+  .three{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .three > .field{margin-bottom:0}
+  .check{display:flex;align-items:flex-start;gap:8px;margin-top:11px;font-size:12.5px;font-weight:800;color:#dceefa;cursor:pointer;word-break:keep-all;line-height:1.5}
+  .check input{width:18px;height:18px;margin:2px 0 0;accent-color:#a78bfa;flex:0 0 auto}
+  .check.disabled{opacity:.5;cursor:not-allowed}
+  .err{margin:10px 0 0;font-size:12px;font-weight:800;color:#fecdd3;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.35);border-radius:10px;padding:8px 10px;word-break:keep-all}
+  .btnrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:13px}
+  .btnrow.three-b{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:900;border-radius:12px;padding:11px 8px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);letter-spacing:-.2px;transition:background .15s,border-color .15s}
+  .btn:hover{border-color:rgba(255,255,255,.30)}
+  .btn:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+  .btn.primary{border-color:transparent;background:linear-gradient(120deg,rgba(167,139,250,.95),rgba(56,189,248,.9));color:#120a26}
+  .btn.small{padding:10px 8px;font-size:12.5px}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(167,139,250,.26),transparent 70%),linear-gradient(180deg,#151f3d,#07161f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#120a26;background:var(--accent)}
+  .badge.soon{background:#fbbf24;color:#2a1a00}
+  .badge.past{background:#fb7185;color:#3a0712}
+  .hero-big{font-size:clamp(30px,8.5vw,48px);font-weight:900;letter-spacing:-1.6px;line-height:1.15;color:#fff;word-break:keep-all}
+  .hero-date{font-size:13px;font-weight:800;color:#dceefa;margin-top:4px;word-break:keep-all}
+  .hero-date b{color:#ddd3ff}
+  .hero-line{font-size:12.5px;color:#dceefa;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.6}
+  .hero-line b{color:#ddd3ff;overflow-wrap:anywhere}
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .result{margin-top:12px;border:1px solid rgba(167,139,250,.38);border-radius:15px;background:linear-gradient(180deg,rgba(167,139,250,.12),rgba(10,20,30,.6));padding:13px 13px 11px;min-width:0}
+  .result .r-k{font-size:11px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .result .r-main{font-size:clamp(19px,5vw,25px);font-weight:900;letter-spacing:-.8px;margin-top:2px;color:#fff;word-break:keep-all;overflow-wrap:anywhere;line-height:1.3}
+  .result .r-sub{font-size:12.5px;font-weight:800;color:#ddd3ff;margin-top:3px;word-break:keep-all;line-height:1.55}
+  .result .r-extra{font-size:12px;font-weight:700;color:var(--dim);margin-top:4px;word-break:keep-all}
+
+  .hlist,.alist{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+  .hitem,.aitem{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025);padding:10px 11px;min-width:0}
+  .hitem.next,.aitem.next{border-color:rgba(167,139,250,.45)}
+  .hbody,.abody{flex:1 1 auto;min-width:0}
+  .hname,.aname{font-size:13.5px;font-weight:900;color:var(--txt);letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere;line-height:1.4}
+  .hmeta,.ameta{font-size:11.5px;font-weight:700;color:var(--dim);word-break:keep-all;line-height:1.55;margin-top:2px;font-variant-numeric:tabular-nums}
+  .hmeta b,.ameta b{color:#ddd3ff}
+  .pdd{flex:0 0 auto;font-size:11.5px;font-weight:900;border-radius:999px;padding:4px 9px;font-variant-numeric:tabular-nums;white-space:nowrap;background:rgba(167,139,250,.16);color:#ddd3ff;border:1px solid rgba(167,139,250,.35)}
+  .pdd.today{background:rgba(251,191,36,.2);color:#fde68a;border-color:rgba(251,191,36,.45)}
+  .pdd.soon{background:rgba(45,212,191,.18);color:#99f6e4;border-color:rgba(45,212,191,.4)}
+  .pdd.none{background:rgba(255,255,255,.06);color:var(--dim2);border-color:rgba(255,255,255,.14)}
+  .adel{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:28px;height:28px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:var(--dim2);font:inherit;font-size:12px;cursor:pointer;padding:0}
+  .adel:hover{color:#fecdd3;border-color:rgba(251,113,133,.45)}
+  .adel:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+  .empty{font-size:12.5px;color:var(--dim2);font-weight:700;text-align:center;padding:16px 8px;border:1px dashed rgba(255,255,255,.14);border-radius:13px;word-break:keep-all;line-height:1.6}
+  .foot{margin-top:16px;font-size:11.5px;color:var(--dim2);line-height:1.7;word-break:keep-all}
+  .foot b{color:var(--dim)}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;max-width:calc(100vw - 32px);
+    background:rgba(242,248,252,.96);color:#06131c;font-size:13px;font-weight:800;border-radius:12px;padding:10px 16px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 16px 34px -16px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">음력↔양력 변환기</span>
+  <h1>음력↔양력 변환기</h1>
+  <p class="sub"><b>양력 날짜를 음력으로</b>, <b>음력 생일·명절을 양력으로</b> 바로 바꿔요. 윤달(윤월)까지 처리하고, 설날·추석 같은 다음 명절과 등록한 음력 기념일까지 남은 날(D-day)을 계산합니다.</p>
+
+  <div class="layout">
+    <div>
+      <section id="hero" aria-label="오늘의 음력">
+        <div class="hero-top">
+          <span class="hero-label">오늘의 음력</span>
+          <span class="badge" id="heroBadge">오늘</span>
+        </div>
+        <div class="hero-big" id="heroBig">—</div>
+        <div class="hero-date" id="heroDate"></div>
+        <p class="hero-line" id="heroLine"></p>
+        <div class="kpis">
+          <div class="kpi"><div class="k">오늘 양력</div><div class="v" id="kToday">—</div></div>
+          <div class="kpi"><div class="k">오늘 간지</div><div class="v" id="kGapja">—</div></div>
+          <div class="kpi"><div class="k">다음 명절</div><div class="v" id="kNext">—</div></div>
+          <div class="kpi"><div class="k">다음 설날</div><div class="v" id="kSeollal">—</div></div>
+          <div class="kpi"><div class="k">다음 추석</div><div class="v" id="kChuseok">—</div></div>
+          <div class="kpi"><div class="k">등록 기념일</div><div class="v" id="kAnniv">—</div></div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-h"><h2>① <b>날짜 변환</b></h2><span class="mini">1900–2050년</span></div>
+        <div class="seg" role="group" aria-label="변환 방향">
+          <button type="button" id="modeSolar" data-mode="solar2lunar" aria-pressed="true">양력 → 음력</button>
+          <button type="button" id="modeLunar" data-mode="lunar2solar" aria-pressed="false">음력 → 양력</button>
+        </div>
+        <div class="three">
+          <div class="field">
+            <label for="fYear" id="lblYear">양력 연도</label>
+            <input id="fYear" type="number" inputmode="numeric" min="1900" max="2050" step="1" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="fMonth">월</label>
+            <input id="fMonth" type="number" inputmode="numeric" min="1" max="12" step="1" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="fDay">일</label>
+            <input id="fDay" type="number" inputmode="numeric" min="1" max="31" step="1" autocomplete="off">
+          </div>
+        </div>
+        <label class="check" id="leapRow" hidden><input id="leapChk" type="checkbox"><span id="leapTxt">윤달(윤월)로 보기</span></label>
+        <p class="hint" id="leapHint" hidden style="font-size:11.5px;color:var(--dim2);font-weight:700;margin:5px 0 0;word-break:keep-all;line-height:1.55"></p>
+
+        <div class="result" id="resultBox">
+          <div class="r-k" id="resK">변환 결과</div>
+          <div class="r-main" id="resMain">—</div>
+          <div class="r-sub" id="resSub"></div>
+          <div class="r-extra" id="resExtra"></div>
+        </div>
+        <p class="err" id="resErr" hidden></p>
+
+        <div class="btnrow three-b">
+          <button type="button" class="btn small" id="todayBtn">오늘로</button>
+          <button type="button" class="btn small" id="swapBtn" title="변환 결과를 반대쪽 입력으로 옮깁니다">결과 → 입력</button>
+          <button type="button" class="btn small" id="copyBtn">결과 복사</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="btn small" id="exSolarBtn">양력 예시</button>
+          <button type="button" class="btn small" id="exLunarBtn">음력 예시(윤6월)</button>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>② <b>다음 명절</b></h2><span class="mini">음력 기준 · 대체공휴일 미반영</span></div>
+        <ul class="hlist" id="holidayList"></ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>③ <b>내 음력 기념일</b></h2><span class="mini" id="annivMini">0개</span></div>
+        <div class="three">
+          <div class="field">
+            <label for="aName">이름</label>
+            <input id="aName" type="text" maxlength="16" placeholder="예: 생신" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="aMonth">음력 월</label>
+            <input id="aMonth" type="number" inputmode="numeric" min="1" max="12" step="1" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="aDay">음력 일</label>
+            <input id="aDay" type="number" inputmode="numeric" min="1" max="30" step="1" autocomplete="off">
+          </div>
+        </div>
+        <p class="err" id="aErr" hidden></p>
+        <div class="btnrow">
+          <button type="button" class="btn primary" id="aAddBtn">기념일 추가</button>
+          <button type="button" class="btn small" id="aExBtn">예시 채우기</button>
+        </div>
+        <div class="btnrow one" style="grid-template-columns:minmax(0,1fr)">
+          <button type="button" class="btn small" id="aClearBtn">목록 비우기</button>
+        </div>
+        <ul class="alist" id="aList" style="margin-top:12px"></ul>
+        <p class="empty" id="aEmpty">아직 등록한 음력 기념일이 없어요. 이름과 음력 월·일을 넣으면 매년 양력 날짜와 D-day를 계산해 드려요.</p>
+        <p class="hint" style="font-size:11.5px;color:var(--dim2);font-weight:700;margin:10px 0 0;word-break:keep-all;line-height:1.55">음력 생일은 보통 <b style="color:#ddd3ff">평달</b>로 셉니다. 그래서 기념일은 윤달이 아닌 평달 기준으로 계산해요.</p>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot"><b>음양력 변환 데이터:</b> 한국천문연구원(KASI) 음양력 정보 기준 1900~2050년. 간지는 연·일 간지 참고용이며, 명절의 <b>대체공휴일·공휴일 지정</b>은 반영하지 않습니다. 변환 결과는 기기에만 저장됩니다.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* 한국천문연구원(KASI) 음양력 기준 음력 데이터 1900~2050년 (151개).
+     각 연도 비트: 상위 12비트 = 1~12월 대(30일)/소(29일), (>>12)&15 = 윤달 위치(0이면 없음),
+     (>>16)&1 = 윤달의 대소(1이면 30일), (>>17)&0x1ff = 그 해 음력 총일수 */
+  var LUNAR_DATA = [0x830084bd,0x82c404ae,0x82c60a57,0x82fe554d,0xc2c40d26,0x82c60d95,0x83014655,0x82c4056a,0xc2c609ad,0x8300255d,0x82c404ae,0x83006a5b,0xc2c40a4d,0x82c40d25,0x83005da9,0x82c60b55,0xc2c4056a,0x83002ada,0x82c6095d,0x830074bb,0xc2c4049b,0x82c40a4b,0x83005b4b,0x82c406a9,0xc2c40ad4,0x83024bb5,0x82c402b6,0x82c6095b,0xc3002537,0x82c40497,0x82fe6656,0x82c40e4a,0xc2c60ea5,0x830156a9,0x82c605b5,0x82c402b6,0xc30138ae,0x82c4092e,0x83017c8d,0x82c40c95,0xc2c40d4a,0x83016d8a,0x82c60b69,0x82c6056d,0xc301425b,0x82c4025d,0x82c4092d,0x83002d2b,0xc2c40a95,0x83007d55,0x82c40b4a,0x82c60b55,0xc3015555,0x82c604db,0x82c4025b,0x83013857,0xc2c4052b,0x83008a9b,0x82c40695,0x82c406aa,0xc3006aea,0x82c60ab5,0x82c404b6,0x83004aae,0xc2c60a57,0x82c40527,0x82fe3726,0x82c60d95,0xc30076b5,0x82c4056a,0x82c609ad,0x830054dd,0xc2c404ae,0x82c40a4e,0x83004d4d,0x82c40d25,0xc3008d59,0x82c40b54,0x82c60d6a,0x8301695a,0xc2c6095b,0x82c4049b,0x83004a9b,0x82c40a4b,0xc300ab27,0x82c406a5,0x82c406d4,0x83026b75,0xc2c402b6,0x82c6095b,0x830054b7,0x82c40497,0xc2c4064b,0x82fe374a,0x82c60ea5,0x830086d9,0xc2c605ad,0x82c402b6,0x8300596e,0x82c4092e,0xc2c40c96,0x83004e95,0x82c40d4a,0x82c60da5,0xc3002755,0x82c4056c,0x83027abb,0x82c4025d,0xc2c4092d,0x83005cab,0x82c40a95,0x82c40b4a,0xc3013b4a,0x82c60b55,0x8300955d,0x82c404ba,0xc2c60a5b,0x83005557,0x82c4052b,0x82c40a95,0xc3004b95,0x82c406aa,0x82c60ad5,0x830026b5,0xc2c404b6,0x83006a6e,0x82c60a57,0x82c40527,0xc2fe56a6,0x82c60d93,0x82c405aa,0x83003b6a,0xc2c6096d,0x8300b4af,0x82c404ae,0x82c40a4d,0xc3016d0d,0x82c40d25,0x82c40d52,0x83005dd4,0xc2c60b6a,0x82c6096d,0x8300255b,0x82c4049b,0xc3007a57,0x82c40a4b,0x82c40b25,0x83015b25,0xc2c406d4,0x82c60ada,0x830138b6];
+  var MIN_YEAR = 1900, MAX_YEAR = 2050;
+  var SOLAR_MIN = '1900-01-31', SOLAR_MAX = '2050-12-31', LUNAR_MAX = '2050-11-18';
+  var CHEONGAN = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
+  var GANJI = ['자', '축', '인', '묘', '진', '사', '오', '미', '신', '유', '술', '해'];
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  var HOLIDAYS = [
+    { name: '설날', m: 1, d: 1 },
+    { name: '정월대보름', m: 1, d: 15 },
+    { name: '석가탄신일', m: 4, d: 8 },
+    { name: '단오', m: 5, d: 5 },
+    { name: '추석', m: 8, d: 15 }
+  ];
+  var STORE = 'lunar-solar:v1';
+  var MAX_ANNIV = 12;
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- 날짜 유틸 ---------- */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function iso(y, m, d) { return y + '-' + pad2(m) + '-' + pad2(d); }
+  function todayObj() { var t = new Date(); return { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() }; }
+  function todayStr() { var t = todayObj(); return iso(t.y, t.m, t.d); }
+  function parseIso(s) {
+    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    var y = Number(s.slice(0, 4)), m = Number(s.slice(5, 7)), d = Number(s.slice(8, 10));
+    if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+    var dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+    return { y: y, m: m, d: d };
+  }
+  function solarAbs(y, m, d) { return Math.round(Date.UTC(y, m - 1, d) / 86400000); }
+  function absToIso(a) {
+    var dt = new Date(a * 86400000);
+    return iso(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+  }
+  function weekdayIdx(isoStr) {
+    var p = parseIso(isoStr);
+    if (!p) return -1;
+    return new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay();
+  }
+  function fmtKo(isoStr) {
+    var p = parseIso(isoStr);
+    if (!p) return isoStr;
+    return p.y + '-' + pad2(p.m) + '-' + pad2(p.d) + ' (' + WD[weekdayIdx(isoStr)] + ')';
+  }
+  function diffDays(fromIso, toIso) {
+    var a = parseIso(fromIso), b = parseIso(toIso);
+    if (!a || !b) return null;
+    return Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / 86400000);
+  }
+  function ddayLabel(todayIso, targetIso) {
+    var n = diffDays(todayIso, targetIso);
+    if (n === null) return '';
+    if (n === 0) return 'D-DAY';
+    return n > 0 ? 'D-' + n : 'D+' + (-n);
+  }
+
+  /* ---------- 음력 데이터 접근 ---------- */
+  function ldata(y) { return LUNAR_DATA[y - MIN_YEAR]; }
+  function leapMonth(y) { return (ldata(y) >> 12) & 15; }
+  function leapBig(y) { return (ldata(y) >> 16) & 1; }
+  function monthDays(y, m, isLeap) {
+    if (isLeap) return leapBig(y) ? 30 : 29;
+    return ((ldata(y) >> (12 - m)) & 1) ? 30 : 29;
+  }
+  function yearDays(y) { return (ldata(y) >> 17) & 0x1ff; }
+  var LUNAR_BASE_ABS = solarAbs(1900, 1, 31); /* 음력 1900-01-01 = 양력 1900-01-31 */
+
+  /* 음력 날짜 → 1900-01-01 음력부터 지난 일수(0부터) */
+  function lunarIndex(y, m, d, isLeap) {
+    var n = 0, yy, mm;
+    for (yy = MIN_YEAR; yy < y; yy++) n += yearDays(yy);
+    var lm = leapMonth(y);
+    for (mm = 1; mm < m; mm++) {
+      n += monthDays(y, mm, false);
+      if (lm === mm) n += monthDays(y, mm, true);
+    }
+    if (isLeap && lm === m) n += monthDays(y, m, false);
+    return n + d - 1;
+  }
+
+  function lunarToSolarDate(y, m, d, isLeap) {
+    return absToIso(LUNAR_BASE_ABS + lunarIndex(y, m, d, isLeap));
+  }
+
+  function solarToLunarObj(y, m, d) {
+    var n = solarAbs(y, m, d) - LUNAR_BASE_ABS;
+    if (n < 0) return null;
+    var ly = MIN_YEAR, guard = 0;
+    while (ly <= MAX_YEAR && n >= yearDays(ly)) { n -= yearDays(ly); ly++; guard++; if (guard > 200) return null; }
+    if (ly > MAX_YEAR) return null;
+    var lm = leapMonth(ly), mm = 1;
+    while (mm <= 12) {
+      var dim = monthDays(ly, mm, false);
+      if (n < dim) return { y: ly, m: mm, d: n + 1, leap: false };
+      n -= dim;
+      if (lm === mm) {
+        var dimL = monthDays(ly, mm, true);
+        if (n < dimL) return { y: ly, m: mm, d: n + 1, leap: true };
+        n -= dimL;
+      }
+      mm++;
+    }
+    return null;
+  }
+
+  /* ---------- 간지 ---------- */
+  function yearGapja(y) { return CHEONGAN[((y + 6 - 1000) % 10 + 10) % 10] + GANJI[((y - 1000) % 12 + 12) % 12] + '년'; }
+  function dayGapja(y, m, d, isLeap) {
+    var idx = lunarIndex(y, m, d, isLeap);
+    return CHEONGAN[((idx % 10) + 10) % 10] + GANJI[(((idx + 4) % 12) + 12) % 12] + '일';
+  }
+
+  /* ---------- 다음 기념일·명절 ---------- */
+  function nextOccurrence(month, day, todayIso) {
+    if (!(month >= 1 && month <= 12) || !(day >= 1 && day <= 30)) return null;
+    var t = parseIso(todayIso) || parseIso(todayStr());
+    var l = solarToLunarObj(t.y, t.m, t.d);
+    if (!l) return null;
+    for (var ly = l.y; ly <= MAX_YEAR; ly++) {
+      if (day > monthDays(ly, month, false)) continue;
+      var sol = lunarToSolarDate(ly, month, day, false);
+      if (sol < SOLAR_MIN || sol > SOLAR_MAX) continue;
+      if (sol >= todayIso) return { lunarYear: ly, solar: sol, dday: diffDays(todayIso, sol) };
+    }
+    return null;
+  }
+  function nextHolidays(todayIso) {
+    var out = [];
+    HOLIDAYS.forEach(function (h) {
+      var n = nextOccurrence(h.m, h.d, todayIso);
+      out.push({ name: h.name, month: h.m, day: h.d, next: n });
+    });
+    out.sort(function (a, b) {
+      if (!a.next) return 1;
+      if (!b.next) return -1;
+      return a.next.solar < b.next.solar ? -1 : (a.next.solar > b.next.solar ? 1 : 0);
+    });
+    return out;
+  }
+
+  /* ---------- 상태 ---------- */
+  var state = { mode: 'solar2lunar', year: '', month: '', day: '', leap: false };
+  var anniv = [];
+  var clearArmed = false, clearTimer = null;
+
+  var el = {
+    heroBadge: $('heroBadge'), heroBig: $('heroBig'), heroDate: $('heroDate'), heroLine: $('heroLine'),
+    kToday: $('kToday'), kGapja: $('kGapja'), kNext: $('kNext'), kSeollal: $('kSeollal'), kChuseok: $('kChuseok'), kAnniv: $('kAnniv'),
+    modeSolar: $('modeSolar'), modeLunar: $('modeLunar'),
+    fYear: $('fYear'), fMonth: $('fMonth'), fDay: $('fDay'), lblYear: $('lblYear'),
+    leapRow: $('leapRow'), leapChk: $('leapChk'), leapTxt: $('leapTxt'), leapHint: $('leapHint'),
+    resK: $('resK'), resMain: $('resMain'), resSub: $('resSub'), resExtra: $('resExtra'), resErr: $('resErr'),
+    holidayList: $('holidayList'), aList: $('aList'), aEmpty: $('aEmpty'), aErr: $('aErr'), annivMini: $('annivMini'),
+    aName: $('aName'), aMonth: $('aMonth'), aDay: $('aDay'), toast: $('toast')
+  };
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify({ state: state, anniv: anniv })); } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (d && d.state && typeof d.state === 'object') {
+        state.mode = d.state.mode === 'lunar2solar' ? 'lunar2solar' : 'solar2lunar';
+        ['year', 'month', 'day'].forEach(function (k) { if (d.state[k] != null) state[k] = String(d.state[k]); });
+        state.leap = !!d.state.leap;
+      }
+      if (d && Array.isArray(d.anniv)) {
+        anniv = d.anniv.filter(function (it) {
+          return it && typeof it.name === 'string' && Number(it.month) >= 1 && Number(it.month) <= 12 && Number(it.day) >= 1 && Number(it.day) <= 30;
+        }).slice(0, MAX_ANNIV).map(function (it) {
+          return { id: String(it.id || ('a' + Math.random().toString(36).slice(2, 9))), name: String(it.name).slice(0, 16), month: Number(it.month), day: Number(it.day) };
+        });
+      }
+    } catch (e) {}
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 1900);
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  /* ---------- 변환 ---------- */
+  function convertSolar(y, m, d) {
+    if (!(y >= MIN_YEAR && y <= MAX_YEAR)) return { ok: false, err: '연도는 1900~2050년 사이로 입력해 주세요.' };
+    if (!(m >= 1 && m <= 12)) return { ok: false, err: '월은 1~12 사이로 입력해 주세요.' };
+    if (!(d >= 1 && d <= 31)) return { ok: false, err: '일은 1~31 사이로 입력해 주세요.' };
+    if (parseIso(iso(y, m, d)) === null) return { ok: false, err: y + '년 ' + m + '월에는 ' + d + '일이 없어요.' };
+    var s = iso(y, m, d);
+    if (s < SOLAR_MIN || s > SOLAR_MAX) return { ok: false, err: '양력은 1900-01-31 ~ 2050-12-31 범위에서 변환할 수 있어요.' };
+    var l = solarToLunarObj(y, m, d);
+    if (!l) return { ok: false, err: '변환할 수 없는 날짜예요.' };
+    return { ok: true, solar: { y: y, m: m, d: d, iso: s, wd: WD[weekdayIdx(s)] }, lunar: l,
+      gapja: { year: yearGapja(l.y), day: dayGapja(l.y, l.m, l.d, l.leap) } };
+  }
+
+  function convertLunar(y, m, d, isLeap) {
+    if (!(y >= MIN_YEAR && y <= MAX_YEAR)) return { ok: false, err: '연도는 1900~2050년 사이로 입력해 주세요.' };
+    if (!(m >= 1 && m <= 12)) return { ok: false, err: '월은 1~12 사이로 입력해 주세요.' };
+    if (!(d >= 1 && d <= 30)) return { ok: false, err: '일은 1~30 사이로 입력해 주세요.' };
+    var lm = leapMonth(y);
+    if (isLeap && lm !== m) return { ok: false, err: y + '년에는 윤' + m + '월이 없어요.' + (lm ? ' (' + y + '년 윤달: 윤' + lm + '월)' : ' (' + y + '년은 윤달이 없어요)') };
+    var dim = monthDays(y, m, !!isLeap);
+    if (d > dim) return { ok: false, err: y + '년 ' + (isLeap ? '윤' : '') + m + '월은 ' + dim + '일까지 있어요.' };
+    if (y === 2050 && (m > 11 || (m === 11 && d > 18))) return { ok: false, err: '음력은 2050년 11월 18일까지 변환할 수 있어요.' };
+    var sol = lunarToSolarDate(y, m, d, !!isLeap);
+    if (sol < SOLAR_MIN || sol > SOLAR_MAX) return { ok: false, err: '양력 2050-12-31을 넘어가 변환할 수 없어요.' };
+    return { ok: true, lunar: { y: y, m: m, d: d, leap: !!isLeap },
+      solar: { y: Number(sol.slice(0, 4)), m: Number(sol.slice(5, 7)), d: Number(sol.slice(8, 10)), iso: sol, wd: WD[weekdayIdx(sol)] },
+      gapja: { year: yearGapja(y), day: dayGapja(y, m, d, !!isLeap) } };
+  }
+
+  function readForm() {
+    var y = Number(state.year), m = Number(state.month), d = Number(state.day);
+    if (String(state.year).trim() === '' || String(state.month).trim() === '' || String(state.day).trim() === '' || !isFinite(y) || !isFinite(m) || !isFinite(d) || Math.floor(y) !== y || Math.floor(m) !== m || Math.floor(d) !== d) {
+      return { ok: false, err: '연도·월·일을 모두 숫자로 입력해 주세요.' };
+    }
+    if (state.mode === 'lunar2solar') return convertLunar(y, m, d, state.leap);
+    return convertSolar(y, m, d);
+  }
+
+  /* ---------- 렌더 ---------- */
+  function renderHero() {
+    var t = todayStr(), tp = todayObj();
+    var l = solarToLunarObj(tp.y, tp.m, tp.d);
+    el.heroBadge.textContent = '오늘';
+    el.heroBadge.className = 'badge';
+    if (!l) {
+      el.heroBig.textContent = '—';
+      el.heroDate.textContent = fmtKo(t);
+      el.heroLine.textContent = '';
+      return;
+    }
+    el.heroBig.textContent = '음력 ' + l.m + '월 ' + l.d + '일';
+    el.heroDate.innerHTML = fmtKo(t) + ' · <b>' + yearGapja(l.y) + '</b> · ' + (l.leap ? '윤' + l.m + '월' : l.m + '월') + ' ' + l.d + '일';
+    var hs = nextHolidays(t);
+    var first = hs.length && hs[0].next ? hs[0] : null;
+    el.heroLine.innerHTML = first
+      ? '다음 명절은 <b>' + esc(first.name) + '</b> — ' + fmtKo(first.next.solar) + ' · <b>' + ddayLabel(t, first.next.solar) + '</b>'
+      : '다음 명절을 찾을 수 없어요.';
+    el.kToday.textContent = fmtKo(t);
+    el.kGapja.textContent = yearGapja(l.y) + ' · ' + dayGapja(l.y, l.m, l.d, l.leap);
+    el.kNext.textContent = first ? first.name + ' ' + ddayLabel(t, first.next.solar) : '—';
+    var seollal = hs.filter(function (h) { return h.name === '설날'; })[0];
+    var chuseok = hs.filter(function (h) { return h.name === '추석'; })[0];
+    el.kSeollal.textContent = seollal && seollal.next ? ddayLabel(t, seollal.next.solar) + ' (' + seollal.next.solar.slice(5).replace('-', '.') + ')' : '—';
+    el.kChuseok.textContent = chuseok && chuseok.next ? ddayLabel(t, chuseok.next.solar) + ' (' + chuseok.next.solar.slice(5).replace('-', '.') + ')' : '—';
+    el.kAnniv.textContent = anniv.length + '개';
+  }
+
+  function renderConverter() {
+    var solarMode = state.mode === 'solar2lunar';
+    el.modeSolar.setAttribute('aria-pressed', solarMode ? 'true' : 'false');
+    el.modeLunar.setAttribute('aria-pressed', solarMode ? 'false' : 'true');
+    el.lblYear.textContent = solarMode ? '양력 연도' : '음력 연도';
+    el.resK.textContent = solarMode ? '음력으로 바꾼 결과' : '양력으로 바꾼 결과';
+    var y = Number(state.year), m = Number(state.month);
+    var hasLeap = y >= MIN_YEAR && y <= MAX_YEAR && m >= 1 && m <= 12 && leapMonth(y) === m;
+    el.leapRow.hidden = solarMode;
+    el.leapHint.hidden = solarMode;
+    if (!solarMode) {
+      el.leapRow.className = 'check' + (hasLeap ? '' : ' disabled');
+      el.leapChk.disabled = !hasLeap;
+      if (!hasLeap) state.leap = false;
+      el.leapChk.checked = !!state.leap;
+      el.leapTxt.textContent = (y >= MIN_YEAR && y <= MAX_YEAR && m >= 1 && m <= 12)
+        ? (leapMonth(y) ? (leapMonth(y) === m ? y + '년은 윤' + m + '월이 있어요 — 윤달로 보기' : y + '년 윤달은 윤' + leapMonth(y) + '월이에요')
+          : y + '년은 윤달이 없어요')
+        : '연도·월을 입력하면 윤달 여부를 알려 드려요';
+      el.leapHint.textContent = (y >= MIN_YEAR && y <= MAX_YEAR && hasLeap) ? '윤' + m + '월은 같은 달이 한 번 더 있는 달이에요. 체크하지 않으면 평달(보통 달)로 계산해요.' : '';
+    }
+
+    var r = readForm();
+    if (!r.ok) {
+      el.resErr.textContent = r.err;
+      el.resErr.hidden = false;
+      el.resMain.textContent = '—';
+      el.resSub.textContent = '';
+      el.resExtra.textContent = '';
+      return;
+    }
+    el.resErr.hidden = true;
+    var t = todayStr();
+    if (state.mode === 'solar2lunar') {
+      var l = r.lunar;
+      el.resMain.textContent = '음력 ' + l.y + '년 ' + l.m + '월 ' + l.d + '일';
+      el.resSub.textContent = (l.leap ? '윤' + l.m + '월' : '평달') + ' · ' + r.gapja.year + ' · ' + r.gapja.day;
+      el.resExtra.textContent = '양력 ' + fmtKo(r.solar.iso) + ' · 오늘 기준 ' + ddayLabel(t, r.solar.iso);
+      el.resMain.setAttribute('data-lunar', l.y + '-' + pad2(l.m) + '-' + pad2(l.d) + (l.leap ? ' L' : ''));
+    } else {
+      var s = r.solar;
+      el.resMain.textContent = '양력 ' + s.y + '년 ' + s.m + '월 ' + s.d + '일 (' + s.wd + ')';
+      el.resSub.textContent = r.gapja.year + ' · ' + r.gapja.day + ' · ' + (r.lunar.leap ? '윤' + r.lunar.m + '월' : '평달');
+      el.resExtra.textContent = '오늘 기준 ' + ddayLabel(t, s.iso);
+      el.resMain.setAttribute('data-solar', s.iso);
+    }
+  }
+
+  function renderHolidays() {
+    var t = todayStr();
+    var hs = nextHolidays(t);
+    if (!hs.length) { el.holidayList.innerHTML = ''; return; }
+    el.holidayList.innerHTML = hs.map(function (h, i) {
+      var n = h.next;
+      if (!n) {
+        return '<li class="hitem"><div class="hbody"><div class="hname">' + esc(h.name) + '</div>' +
+          '<div class="hmeta">음력 ' + h.month + '월 ' + h.day + '일 · 범위 밖</div></div><span class="pdd none">—</span></li>';
+      }
+      var dd = ddayLabel(t, n.solar);
+      var cls = dd === 'D-DAY' ? ' today' : (n.dday <= 7 ? ' soon' : '');
+      return '<li class="hitem' + (i === 0 ? ' next' : '') + '" data-holiday="' + esc(h.name) + '">' +
+        '<div class="hbody"><div class="hname">' + esc(h.name) + '</div>' +
+        '<div class="hmeta">음력 ' + h.month + '월 ' + h.day + '일 → <b>' + fmtKo(n.solar) + '</b></div></div>' +
+        '<span class="pdd' + cls + '">' + dd + '</span></li>';
+    }).join('');
+  }
+
+  function renderAnniv() {
+    var t = todayStr();
+    el.annivMini.textContent = anniv.length + '개';
+    el.aEmpty.hidden = anniv.length > 0;
+    if (!anniv.length) { el.aList.innerHTML = ''; return; }
+    var rows = anniv.map(function (a) {
+      var n = nextOccurrence(a.month, a.day, t);
+      var dd = n ? ddayLabel(t, n.solar) : null;
+      var ddCls = !n ? ' none' : (dd === 'D-DAY' ? ' today' : (n.dday <= 7 ? ' soon' : ''));
+      return { a: a, n: n, dd: dd, ddCls: ddCls };
+    }).sort(function (x, y) {
+      if (!x.n) return 1;
+      if (!y.n) return -1;
+      return x.n.dday - y.n.dday;
+    });
+    el.aList.innerHTML = rows.map(function (r) {
+      var a = r.a;
+      return '<li class="aitem' + (r.dd === 'D-DAY' ? ' next' : '') + '" data-id="' + esc(a.id) + '">' +
+        '<div class="abody"><div class="aname">' + esc(a.name) + '</div>' +
+        '<div class="ameta">음력 ' + a.month + '월 ' + a.day + '일 → ' +
+        (r.n ? '<b>' + fmtKo(r.n.solar) + '</b> · 음력 ' + r.n.lunarYear + '년' : '계산 범위 밖') + '</div></div>' +
+        '<span class="pdd' + r.ddCls + '">' + (r.dd || '—') + '</span>' +
+        '<button class="adel" type="button" data-del="' + esc(a.id) + '" aria-label="' + esc(a.name) + ' 삭제">✕</button></li>';
+    }).join('');
+  }
+
+  function render() {
+    renderHero();
+    renderConverter();
+    renderHolidays();
+    renderAnniv();
+  }
+
+  /* ---------- 동작 ---------- */
+  function setMode(mode) {
+    state.mode = mode === 'lunar2solar' ? 'lunar2solar' : 'solar2lunar';
+    if (state.mode === 'solar2lunar') state.leap = false;
+    save(); render();
+  }
+  var FIELDS = { year: 'fYear', month: 'fMonth', day: 'fDay' };
+  function setField(k, v) {
+    if (!(k in FIELDS)) return;
+    state[k] = String(v == null ? '' : v);
+    if (el[FIELDS[k]]) el[FIELDS[k]].value = state[k];
+    save(); render();
+  }
+  function setLeap(on) {
+    if (on) {
+      var y = Number(state.year), m = Number(state.month);
+      if (!(y >= MIN_YEAR && y <= MAX_YEAR) || leapMonth(y) !== m) { state.leap = false; el.leapChk.checked = false; return false; }
+    }
+    state.leap = !!on;
+    el.leapChk.checked = state.leap;
+    save(); render();
+    return true;
+  }
+  function useToday() {
+    var t = todayObj();
+    state.year = String(t.y); state.month = String(t.m); state.day = String(t.d); state.leap = false;
+    el.fYear.value = state.year; el.fMonth.value = state.month; el.fDay.value = state.day;
+    save(); render(); toast('오늘 날짜를 넣었어요');
+  }
+  function swapResult() {
+    var r = readForm();
+    if (!r.ok) { toast('바꿀 결과가 없어요 — 입력값을 확인해 주세요'); return false; }
+    if (state.mode === 'solar2lunar') {
+      state.mode = 'lunar2solar';
+      state.year = String(r.lunar.y); state.month = String(r.lunar.m); state.day = String(r.lunar.d); state.leap = !!r.lunar.leap;
+    } else {
+      state.mode = 'solar2lunar';
+      state.year = String(r.solar.y); state.month = String(r.solar.m); state.day = String(r.solar.d); state.leap = false;
+    }
+    syncInputs(); save(); render(); toast('결과를 입력으로 옮겼어요');
+    return true;
+  }
+  function fillSolarExample() {
+    state.mode = 'solar2lunar'; state.year = '2026'; state.month = '12'; state.day = '26'; state.leap = false;
+    syncInputs(); save(); render(); toast('양력 2026-12-26 예시를 넣었어요');
+  }
+  function fillLunarExample() {
+    state.mode = 'lunar2solar'; state.year = '2025'; state.month = '6'; state.day = '1'; state.leap = true;
+    syncInputs(); save(); render(); toast('음력 2025년 윤6월 1일 예시를 넣었어요');
+  }
+  function resetInputs() {
+    state.year = ''; state.month = ''; state.day = ''; state.leap = false;
+    syncInputs(); save(); render(); toast('입력값을 비웠어요');
+  }
+  function syncInputs() {
+    el.fYear.value = state.year; el.fMonth.value = state.month; el.fDay.value = state.day;
+  }
+
+  function addAnniv(name, month, day) {
+    name = String(name == null ? '' : name).trim().slice(0, 16) || '기념일';
+    var m = Number(month), d = Number(day);
+    if (String(month).trim() === '' || String(day).trim() === '' || Math.floor(m) !== m || Math.floor(d) !== d) {
+      el.aErr.textContent = '음력 월·일을 숫자로 입력해 주세요.'; el.aErr.hidden = false; return false;
+    }
+    if (!(m >= 1 && m <= 12)) { el.aErr.textContent = '음력 월은 1~12 사이로 입력해 주세요.'; el.aErr.hidden = false; return false; }
+    if (!(d >= 1 && d <= 30)) { el.aErr.textContent = '음력 일은 1~30 사이로 입력해 주세요.'; el.aErr.hidden = false; return false; }
+    if (anniv.length >= MAX_ANNIV) { el.aErr.textContent = '기념일은 최대 ' + MAX_ANNIV + '개까지 저장할 수 있어요.'; el.aErr.hidden = false; return false; }
+    if (anniv.some(function (a) { return a.name === name && a.month === m && a.day === d; })) {
+      el.aErr.textContent = '같은 기념일이 이미 있어요.'; el.aErr.hidden = false; return false;
+    }
+    el.aErr.hidden = true;
+    anniv.push({ id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, month: m, day: d });
+    save(); render(); toast('“' + name + '” 음력 기념일을 추가했어요');
+    return true;
+  }
+  function removeAnniv(id) {
+    var before = anniv.length;
+    anniv = anniv.filter(function (a) { return a.id !== id; });
+    if (anniv.length !== before) { save(); render(); toast('기념일을 삭제했어요'); return true; }
+    return false;
+  }
+  function fillAnnivExamples() {
+    var ex = [{ name: '생신', month: 2, day: 15 }, { name: '결혼기념일', month: 10, day: 5 }];
+    var added = 0;
+    ex.forEach(function (it) {
+      if (anniv.length >= MAX_ANNIV) return;
+      if (anniv.some(function (a) { return a.name === it.name && a.month === it.month && a.day === it.day; })) return;
+      anniv.push({ id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + added, name: it.name, month: it.month, day: it.day });
+      added++;
+    });
+    save(); render();
+    toast(added ? '예시 기념일 ' + added + '개를 추가했어요' : '이미 예시 기념일이 있어요');
+    return added;
+  }
+  function clearAnniv() {
+    if (!anniv.length) { toast('지울 기념일이 없어요'); return false; }
+    if (!clearArmed) {
+      clearArmed = true;
+      toast('한 번 더 누르면 기념일 ' + anniv.length + '개를 모두 지워요');
+      clearTimeout(clearTimer);
+      clearTimer = setTimeout(function () { clearArmed = false; }, 3000);
+      return false;
+    }
+    clearArmed = false;
+    anniv = []; save(); render(); toast('기념일 목록을 비웠어요');
+    return true;
+  }
+  function copyResult() {
+    var r = readForm();
+    if (!r.ok) { toast('복사할 결과가 없어요'); return false; }
+    var t = todayStr();
+    var text;
+    if (state.mode === 'solar2lunar') {
+      text = '양력 ' + fmtKo(r.solar.iso) + ' = 음력 ' + r.lunar.y + '년 ' + (r.lunar.leap ? '윤' : '') + r.lunar.m + '월 ' + r.lunar.d + '일 (' + r.gapja.year + ' ' + r.gapja.day + ')';
+    } else {
+      text = '음력 ' + r.lunar.y + '년 ' + (r.lunar.leap ? '윤' : '') + r.lunar.m + '월 ' + r.lunar.d + '일 = 양력 ' + fmtKo(r.solar.iso) + ' (' + r.gapja.year + ' ' + r.gapja.day + ')';
+    }
+    text += ' · 오늘(' + fmtKo(t) + ') 기준 ' + ddayLabel(t, r.solar.iso);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('변환 결과를 복사했어요'); }, function () { toast('복사에 실패했어요'); });
+    } else { toast('복사에 실패했어요'); }
+    return text;
+  }
+
+  el.modeSolar.addEventListener('click', function () { setMode('solar2lunar'); });
+  el.modeLunar.addEventListener('click', function () { setMode('lunar2solar'); });
+  [['fYear', 'year'], ['fMonth', 'month'], ['fDay', 'day']].forEach(function (pair) {
+    el[pair[0]].addEventListener('input', function () { state[pair[1]] = el[pair[0]].value; save(); render(); });
+  });
+  /* setField 는 el 의 입력 요소 id 를 FIELDS 맵으로 찾는다 */
+  el.leapChk.addEventListener('change', function () { setLeap(el.leapChk.checked); });
+  $('todayBtn').addEventListener('click', useToday);
+  $('swapBtn').addEventListener('click', swapResult);
+  $('copyBtn').addEventListener('click', copyResult);
+  $('exSolarBtn').addEventListener('click', fillSolarExample);
+  $('exLunarBtn').addEventListener('click', fillLunarExample);
+  $('aAddBtn').addEventListener('click', function () { addAnniv(el.aName.value, el.aMonth.value, el.aDay.value); });
+  $('aExBtn').addEventListener('click', fillAnnivExamples);
+  $('aClearBtn').addEventListener('click', clearAnniv);
+  el.aList.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-del]');
+    if (!b) return;
+    removeAnniv(b.getAttribute('data-del'));
+    b.blur();
+  });
+
+  load();
+  if (state.year === '' || state.month === '' || state.day === '') useTodaySilent();
+  function useTodaySilent() {
+    var t = todayObj();
+    state.year = String(t.y); state.month = String(t.m); state.day = String(t.d);
+  }
+  syncInputs();
+  render();
+
+  window.LS = {
+    state: function () { return { mode: state.mode, year: state.year, month: state.month, day: state.day, leap: !!state.leap }; },
+    anniv: function () { return anniv.map(function (a) { return { id: a.id, name: a.name, month: a.month, day: a.day }; }); },
+    setMode: setMode, setField: setField, setLeap: setLeap, useToday: useToday, swapResult: swapResult,
+    fillSolarExample: fillSolarExample, fillLunarExample: fillLunarExample, resetInputs: resetInputs,
+    addAnniv: addAnniv, removeAnniv: removeAnniv, fillAnnivExamples: fillAnnivExamples, clearAnniv: clearAnniv,
+    copyResult: copyResult, readForm: readForm, form: readForm,
+    convertSolar: convertSolar, convertLunar: convertLunar,
+    solarToLunarObj: solarToLunarObj, lunarToSolarDate: lunarToSolarDate,
+    leapMonth: leapMonth, monthDays: monthDays, yearDays: yearDays, lunarIndex: lunarIndex,
+    yearGapja: yearGapja, dayGapja: dayGapja,
+    nextOccurrence: nextOccurrence, nextHolidays: nextHolidays,
+    ddayLabel: ddayLabel, diffDays: diffDays, fmtKo: fmtKo, weekdayIdx: weekdayIdx,
+    todayStr: todayStr, HOLIDAYS: HOLIDAYS, MAX_ANNIV: MAX_ANNIV,
+    MIN_YEAR: MIN_YEAR, MAX_YEAR: MAX_YEAR, SOLAR_MIN: SOLAR_MIN, SOLAR_MAX: SOLAR_MAX, LUNAR_MAX: LUNAR_MAX
+  };
+})();
+</script>
+</body>
+</html>

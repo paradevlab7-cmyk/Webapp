@@ -268,11 +268,14 @@
     return top;
   }
 
-  var toastTimer = null;
+  var toastTimer = null, toastSecTimer = null;
   var TOAST_ACT_MS = 5200, TOAST_MSG_MS = 1900;
   /* 2026-12-18 개선: 토스트에 선택적 동작 버튼(되돌리기)을 붙일 수 있다 — action = {label, fn}
-     2026-12-20 개선: 동작 토스트에 남은 시간 진행 바(span.toast-bar)를 붙인다 */
+     2026-12-20 개선: 동작 토스트에 남은 시간 진행 버(span.toast-bar)를 붙인다
+     2026-12-26 개선: 동작 토스트에 남은 초 숫자(span.toast-sec — '5초'→'1초')를 붙인다 */
   function toast(msg, action) {
+    clearTimeout(toastTimer);
+    clearInterval(toastSecTimer);
     el.toast.innerHTML = '';
     el.toast.classList.toggle('has-act', !!action);
     if (action) el.toast.style.setProperty('--toast-dur', TOAST_ACT_MS + 'ms');
@@ -288,6 +291,7 @@
       actBtn.textContent = action.label || '되돌리기';
       actBtn.addEventListener('click', function () {
         clearTimeout(toastTimer);
+        clearInterval(toastSecTimer);
         el.toast.classList.remove('show');
         el.toast.classList.remove('has-act');
         el.toast.style.removeProperty('--toast-dur');
@@ -295,14 +299,26 @@
         if (typeof action.fn === 'function') action.fn();
       });
       el.toast.appendChild(actBtn);
+      var sec = document.createElement('span');
+      sec.className = 'toast-sec';
+      sec.setAttribute('aria-hidden', 'true');
+      el.toast.appendChild(sec);
       var bar = document.createElement('span');
       bar.className = 'toast-bar';
       bar.setAttribute('aria-hidden', 'true');
       el.toast.appendChild(bar);
+      var deadline = Date.now() + TOAST_ACT_MS;
+      var paintSec = function () {
+        var n = Math.max(1, Math.round((deadline - Date.now()) / 1000));
+        sec.textContent = n + '초';
+      };
+      paintSec();
+      toastSecTimer = setInterval(paintSec, 200);
     }
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
+      clearInterval(toastSecTimer);
       el.toast.classList.remove('show');
       el.toast.classList.remove('has-act');
     }, action ? TOAST_ACT_MS : TOAST_MSG_MS);
