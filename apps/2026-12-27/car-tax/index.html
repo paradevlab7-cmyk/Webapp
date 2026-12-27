@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>자동차세 연납 계산기 — 배기량·차령·연납 공제 비교</title>
+<meta name="description" content="배기량·차령·용도로 1년 자동차세를 계산하고 1월·3월·6월·9월 연납 공제액을 비교하는 계산기. 지방세법 표준세율과 2026년 개정 연납 공제식(남은 기간 세액 × 5%)을 적용합니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --sky:#38bdf8;--teal:#2dd4bf;--amber:#fbbf24;--rose:#fb7185;--green:#34d399;
+    --violet:#a78bfa;--accent:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(167,139,250,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(56,189,248,.12),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(45,212,191,.12))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#231547;background:rgba(167,139,250,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:900px;word-break:keep-all}
+  .sub b{color:#ddd3ff}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(6,16,24,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--violet);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(167,139,250,.28),transparent 70%),linear-gradient(180deg,#171b3d,#0a0f24);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#231547;background:var(--accent)}
+  .hero-big{font-size:clamp(30px,8.5vw,48px);font-weight:900;letter-spacing:-1.6px;line-height:1.15;color:#fff;word-break:keep-all;font-variant-numeric:tabular-nums}
+  .hero-big small{font-size:.48em;font-weight:800;margin-left:2px;color:#e6ddff}
+  .hero-date{font-size:13px;font-weight:800;color:#dceefa;margin-top:4px;word-break:keep-all}
+  .hero-date b{color:#ddd3ff}
+  .hero-line{font-size:12.5px;color:#dceefa;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.6}
+  .hero-line b{color:#fde68a;overflow-wrap:anywhere}
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .field-l{font-size:11.5px;font-weight:900;color:var(--dim2);letter-spacing:.04em;margin:13px 0 6px}
+  .field-l:first-of-type{margin-top:0}
+  .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:13px;padding:4px}
+  .seg button{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:900;border-radius:10px;padding:8px 4px;border:0;background:transparent;color:var(--dim);cursor:pointer;letter-spacing:-.2px}
+  .seg button[aria-pressed="true"]{background:linear-gradient(120deg,rgba(167,139,250,.95),rgba(129,140,248,.9));color:#1b1140}
+  .seg button:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+  .seg button small{display:block;font-size:10px;font-weight:800;opacity:.78;letter-spacing:0}
+
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:12px}
+  @media(min-width:560px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .field{min-width:0}
+  .field label{display:block;font-size:12px;font-weight:900;color:var(--dim);margin-bottom:5px}
+  .field input[type="number"],.field select{width:100%;font:inherit;font-size:15px;font-weight:900;color:var(--txt);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-variant-numeric:tabular-nums;min-width:0}
+  .field input[type="number"]:focus-visible,.field select:focus-visible{outline:2px solid var(--violet);outline-offset:1px}
+  .field input:disabled,.field select:disabled{opacity:.42;cursor:not-allowed}
+  .hint{font-size:11px;color:var(--dim2);font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.5}
+  .presets{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+  .preset{appearance:none;-webkit-appearance:none;font:inherit;font-size:11.5px;font-weight:900;border-radius:999px;padding:4px 9px;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);font-variant-numeric:tabular-nums}
+  .preset:hover{border-color:rgba(167,139,250,.6);color:var(--txt)}
+  .preset:focus-visible{outline:2px solid var(--violet);outline-offset:1px}
+  .form-msg{font-size:12px;font-weight:800;color:#fecdd3;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.4);border-radius:11px;padding:8px 11px;margin:12px 0 0;word-break:keep-all}
+  .btnrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:900;border-radius:12px;padding:11px 8px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);letter-spacing:-.2px;transition:background .15s,border-color .15s}
+  .btn:hover{border-color:rgba(255,255,255,.30)}
+  .btn:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+  .btn.primary{border-color:transparent;background:linear-gradient(120deg,rgba(167,139,250,.95),rgba(129,140,248,.9));color:#1b1140}
+  .btn.small{padding:9px 8px;font-size:12.5px}
+
+  table.cmp{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+  .cmp thead th{font-size:11px;font-weight:900;color:var(--dim2);text-align:right;padding:0 8px 8px;letter-spacing:-.1px;white-space:nowrap}
+  .cmp thead th:first-child{text-align:left}
+  .cmp tbody tr{border-top:1px solid var(--line)}
+  .cmp tbody th{text-align:left;padding:10px 8px;font-weight:900;white-space:nowrap}
+  .cmp tbody td{text-align:right;padding:10px 8px;color:#d6e7f2;white-space:nowrap}
+  .cmp tbody td.f{white-space:normal;color:var(--dim2);font-size:11.5px;font-weight:700;text-align:right;line-height:1.45}
+  .cmp tbody td.pay b{color:#fff;font-size:13.5px}
+  .cmp tbody td.ded{color:#c4b5fd}
+  .cmp tbody tr.best{background:rgba(167,139,250,.10)}
+  .cmp tbody tr.best td.ded{color:#fde68a;font-weight:900}
+  .cmp tbody tr.best td.pct{color:#a7f3d0;font-weight:900}
+  .cmp tbody tr.regular td{color:var(--dim2)}
+  .t-name{display:block;font-size:13px;color:var(--txt)}
+  .t-period{display:block;font-size:11px;color:var(--dim2);font-weight:700}
+  .best-tag{display:inline-block;margin-top:3px;font-size:10px;font-weight:900;border-radius:999px;padding:2px 7px;background:rgba(251,191,36,.95);color:#3b2600}
+  @media(max-width:640px){
+    table.cmp{display:block}
+    .cmp thead{display:none}
+    .cmp tbody{display:block}
+    .cmp tbody tr{display:block;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:9px;background:rgba(255,255,255,.03)}
+    .cmp tbody tr.best{border-color:rgba(167,139,250,.55)}
+    .cmp tbody th{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 0 6px}
+    .cmp tbody td{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;text-align:right}
+    .cmp tbody td:before{content:attr(data-l);font-size:11px;font-weight:800;color:var(--dim2);text-align:left;white-space:nowrap}
+    .cmp tbody td.f{font-size:11px}
+    .t-name{display:inline}
+    .t-period{display:inline}
+    .best-tag{margin-top:0}
+  }
+
+  .spec{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:12.5px}
+  .spec li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px dashed rgba(255,255,255,.08);padding-bottom:6px}
+  .spec li:last-child{border-bottom:0;padding-bottom:0}
+  .spec span{color:var(--dim2);font-weight:800;font-size:11.5px;min-width:0;word-break:keep-all}
+  .spec b{color:#fff;font-weight:900;text-align:right;font-variant-numeric:tabular-nums;word-break:keep-all;min-width:0}
+  .spec li.total b{color:#fde68a;font-size:14px}
+
+  .rules{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:12.5px;color:#cfe4f1;word-break:keep-all;line-height:1.6}
+  .rules li{padding-left:20px;position:relative}
+  .rules li:before{content:"✓";position:absolute;left:2px;top:0;color:var(--violet);font-weight:900}
+  .rules b{color:#ddd3ff}
+  .foot{margin-top:16px;font-size:11.5px;color:var(--dim2);line-height:1.7;word-break:keep-all}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;max-width:calc(100vw - 32px);
+    background:rgba(242,248,252,.96);color:#06131c;font-size:13px;font-weight:800;border-radius:12px;padding:10px 16px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 16px 34px -16px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">자동차세 연납 계산기</span>
+  <h1>자동차세 연납 계산기</h1>
+  <p class="sub">배기량·차령·용도로 <b>1년 자동차세</b>를 계산하고, <b>1월·3월·6월·9월 연납</b> 공제액을 비교해요. 지방세법 표준세율과 <b>2026년 개정된 연납 공제식</b>(남은 기간 세액 × 5%)을 적용합니다.</p>
+
+  <div class="layout">
+    <div>
+      <section id="hero" aria-label="계산 결과 요약">
+        <div class="hero-top">
+          <span class="hero-label">자동차세 연납 계산기</span>
+          <span class="badge" id="heroBadge">2026년 기준</span>
+        </div>
+        <div class="hero-big" id="heroBig">—</div>
+        <div class="hero-date" id="heroDate"></div>
+        <p class="hero-line" id="heroLine"></p>
+        <div class="kpis">
+          <div class="kpi"><div class="k">자동차세 본세</div><div class="v" id="kBase">—</div></div>
+          <div class="kpi"><div class="k">지방교육세</div><div class="v" id="kEdu">—</div></div>
+          <div class="kpi"><div class="k">차령 경감</div><div class="v" id="kRate">—</div></div>
+          <div class="kpi"><div class="k">월 평균</div><div class="v" id="kMonth">—</div></div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-h"><h2>① <b>차량 정보</b></h2><span class="mini" id="carMini">승용 · 비영업용</span></div>
+
+        <div class="field-l">차종</div>
+        <div class="seg" role="group" aria-label="차종">
+          <button type="button" id="typeIce" data-value="ice" aria-pressed="true">승용<small>배기량 기준</small></button>
+          <button type="button" id="typeEv" data-value="ev" aria-pressed="false">전기·수소<small>정액 과세</small></button>
+        </div>
+
+        <div class="field-l">용도</div>
+        <div class="seg" role="group" aria-label="용도">
+          <button type="button" id="usePrivate" data-value="private" aria-pressed="true">비영업용<small>자가용</small></button>
+          <button type="button" id="useBiz" data-value="biz" aria-pressed="false">영업용<small>택시·렌터카 등</small></button>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label for="cc">배기량 (cc)</label>
+            <input id="cc" type="number" inputmode="numeric" min="1" max="10000" step="1" value="1999" autocomplete="off">
+            <div class="presets" id="ccPresets" role="group" aria-label="배기량 빠른 선택">
+              <button type="button" class="preset" data-cc="998">998</button>
+              <button type="button" class="preset" data-cc="1598">1,598</button>
+              <button type="button" class="preset" data-cc="1999">1,999</button>
+              <button type="button" class="preset" data-cc="2497">2,497</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="age">차령 (년)</label>
+            <input id="age" type="number" inputmode="numeric" min="0" max="60" step="1" value="5" autocomplete="off">
+            <p class="hint" id="ageHint">3년차부터 매년 5% · 12년차 이상 최대 50%</p>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:12px">
+          <label for="year">과세연도</label>
+          <select id="year" aria-label="과세연도"></select>
+          <p class="hint">윤년에는 1월 공제 일수가 하루 늘어나요(예: 2028년 335/366).</p>
+        </div>
+
+        <p class="form-msg" id="formMsg" role="alert" hidden></p>
+
+        <div class="btnrow">
+          <button type="button" class="btn primary" id="copyBtn">결과 복사</button>
+          <button type="button" class="btn" id="resetBtn">초기화</button>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>② <b>연납 시기 비교</b></h2><span class="mini" id="cmpMini">2026년</span></div>
+        <table class="cmp" id="cmpTable" aria-label="연납 시기별 공제 비교">
+          <thead>
+            <tr>
+              <th scope="col">시기</th>
+              <th scope="col">공제 계산식</th>
+              <th scope="col">공제액</th>
+              <th scope="col">내는 금액</th>
+              <th scope="col">연세액 대비</th>
+            </tr>
+          </thead>
+          <tbody id="cmpBody"></tbody>
+        </table>
+        <p class="hint" style="margin-top:10px">공제액은 <b>10원 미만 절사</b> · 지방세법 제128조 제3항(공제 한도 10%)과 시행령 제125조 제6항(이자율 5%) 기준.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>③ <b>세액 명세</b></h2></div>
+        <ul class="spec" id="specList"></ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>④ <b>계산 기준</b></h2></div>
+        <ul class="rules">
+          <li>표준세율(지방세법 제127조) — 비영업용 <b>1,000cc 이하 80원 · 1,600cc 이하 140원 · 1,600cc 초과 200원</b> / 영업용 1,600cc 이하 18원 · 2,500cc 이하 19원 · 2,500cc 초과 24원.</li>
+          <li>차령 경감 — 비영업용 내연기관 승용차만, <b>3년차부터 매년 5%</b>, 12년차 이상은 <b>최대 50%</b>. 전기·수소차와 영업용은 경감 없음.</li>
+          <li>지방교육세 — <b>비영업용 승용차 본세의 30%</b> (영업용은 없음).</li>
+          <li>연납 공제(2026년 개정·시행) — 남은 기간 세액에 이자율 5%: <b>1월 334/365 · 3월 275/365 · 6월 제2기분 5% · 9월 제2기분 92/184</b>.</li>
+          <li>신청 기간 — 1월 16~31일 · 3월 16~31일 · 6월 16~30일 · 9월 16~30일.</li>
+          <li>전기·수소 승용차는 정액 과세(비영업용 100,000원 · 영업용 20,000원), 지방교육세는 비영업용만 붙어요.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">지방자치단체 조례(표준세율의 50% 이내 상향)·감면·납기 연장에 따라 금액이 달라질 수 있어요. 이 계산기는 <b>참고용</b>이며 실제 고지서는 위택스·관할 지자체에서 확인하세요. 외부 라이브러리·폰트·CDN 요청 0개, 입력값은 브라우저 localStorage에만 저장됩니다.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 기준 상수 (지방세법 제127조·제128조, 시행령 제125조 제6항) ---------- */
+  var ICE_RATE = {
+    private: [[1000, 80], [1600, 140], [null, 200]],
+    biz: [[1600, 18], [2500, 19], [null, 24]]
+  };
+  var EV_RATE = { private: 100000, biz: 20000 };
+  var EDU_RATE = 0.3;       /* 지방교육세 30% — 비영업용 승용차 */
+  var PREPAY_RATE = 0.05;   /* 시행령 제125조 제6항 이자율 5% (2025-01-01 시행) */
+  var CAP_RATE = 0.10;      /* 법 제128조 제3항 공제 한도 10% */
+  var USE_KO = { private: '비영업용', biz: '영업용' };
+  var YEAR_MIN = 2024, YEAR_MAX = 2032;
+  var STORE = 'car-tax:v1';
+  var DEFAULTS = { type: 'ice', use: 'private', cc: '1999', age: '5', year: '' };
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function floor10(x) { return Math.floor(x / 10 + 1e-7) * 10; }
+  function isLeap(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+  function comma(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function won(n) { return comma(n) + '원'; }
+  function pct1(x) { return (Math.round(x * 10) / 10).toFixed(1) + '%'; }
+
+  /* ---------- 계산 ---------- */
+  function normalise(inp) {
+    var type = inp.type === 'ev' ? 'ev' : 'ice';
+    var use = inp.use === 'biz' ? 'biz' : 'private';
+    var year = parseInt(inp.year, 10);
+    if (!(year >= YEAR_MIN && year <= YEAR_MAX)) year = 2026;
+    var cc = parseInt(inp.cc, 10);
+    var age = parseInt(inp.age, 10);
+    return { type: type, use: use, year: year, cc: isNaN(cc) ? NaN : cc, age: isNaN(age) ? NaN : age };
+  }
+
+  function calc(inp) {
+    var q = normalise(inp);
+    if (q.type === 'ice' && !(q.cc >= 1 && q.cc <= 10000)) {
+      return { ok: false, error: '배기량은 1~10,000cc 사이의 숫자로 입력해 주세요.' };
+    }
+    if (q.type === 'ice' && q.use === 'private' && !(q.age >= 0 && q.age <= 60)) {
+      return { ok: false, error: '차령은 0~60년 사이의 숫자로 입력해 주세요.' };
+    }
+    if (q.type === 'ev' && q.age !== q.age) q.age = 0; /* 전기차는 차령 무관 */
+
+    var A, perCc = 0;
+    if (q.type === 'ev') {
+      A = EV_RATE[q.use];
+    } else {
+      var tiers = ICE_RATE[q.use];
+      perCc = tiers[tiers.length - 1][1];
+      for (var i = 0; i < tiers.length; i++) {
+        if (tiers[i][0] === null || q.cc <= tiers[i][0]) { perCc = tiers[i][1]; break; }
+      }
+      A = q.cc * perCc;
+    }
+
+    /* 차령 경감: 비영업용 내연기관 승용차, 3년차부터 (n−2)×5%, 12년 상한 → 최대 50% */
+    var reducedRate = 0;
+    if (q.type === 'ice' && q.use === 'private' && q.age >= 3) {
+      reducedRate = Math.min(50, (Math.min(q.age, 12) - 2) * 5);
+    }
+    var rawBase = A * (100 - reducedRate) / 100;
+    var base = floor10(rawBase);
+    var edu = q.use === 'private' ? floor10(base * EDU_RATE) : 0;
+    var total = base + edu;
+
+    var days = isLeap(q.year) ? 366 : 365;
+    var half = total / 2;
+    var plans = [
+      { key: 'jan', name: '1월 연납', period: '1.16 ~ 1.31', target: total, daysLeft: days - 31, baseDays: days, kind: 'days' },
+      { key: 'mar', name: '3월 연납', period: '3.16 ~ 3.31', target: total, daysLeft: 275, baseDays: days, kind: 'days' },
+      { key: 'jun', name: '6월 연납', period: '6.16 ~ 6.30', target: half, daysLeft: null, baseDays: null, kind: 'half' },
+      { key: 'sep', name: '9월 연납', period: '9.16 ~ 9.30', target: half, daysLeft: 92, baseDays: 184, kind: 'days' }
+    ];
+    plans.forEach(function (p) {
+      var raw = p.kind === 'half' ? p.target * PREPAY_RATE
+        : p.target * (p.daysLeft / p.baseDays) * PREPAY_RATE;
+      var cap = floor10(p.target * CAP_RATE);
+      var ded = Math.min(floor10(raw), cap);
+      p.deduction = ded;
+      p.pay = total - ded;
+      p.pct = total > 0 ? Math.round(ded / total * 1000) / 10 : 0;
+      p.formula = p.kind === 'half' ? '제2기분(연세액 ½) × 5%'
+        : (p.key === 'sep' ? '제2기분 × 92/184 × 5%' : '연세액 × ' + p.daysLeft + '/' + p.baseDays + ' × 5%');
+    });
+    var best = plans[0];
+    return {
+      ok: true, inputs: q, A: A, perCc: perCc, reducedRate: reducedRate, rawBase: rawBase,
+      base: base, edu: edu, total: total, half: half, days: days, plans: plans,
+      monthly: floor10(total / 12), saved: A - base
+    };
+  }
+
+  /* ---------- 상태 ---------- */
+  var state = { inputs: { type: 'ice', use: 'private', cc: '1999', age: '5', year: '2026' }, result: null };
+
+  var el = {
+    heroBadge: $('heroBadge'), heroBig: $('heroBig'), heroDate: $('heroDate'), heroLine: $('heroLine'),
+    kBase: $('kBase'), kEdu: $('kEdu'), kRate: $('kRate'), kMonth: $('kMonth'),
+    carMini: $('carMini'), typeIce: $('typeIce'), typeEv: $('typeEv'),
+    usePrivate: $('usePrivate'), useBiz: $('useBiz'),
+    cc: $('cc'), age: $('age'), year: $('year'), ccPresets: $('ccPresets'), ageHint: $('ageHint'),
+    formMsg: $('formMsg'), copyBtn: $('copyBtn'), resetBtn: $('resetBtn'),
+    cmpMini: $('cmpMini'), cmpBody: $('cmpBody'), specList: $('specList'), toast: $('toast')
+  };
+
+  var toastTimer = null;
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 1900);
+  }
+
+  function yearOptions() {
+    var out = '';
+    for (var y = YEAR_MIN + 1; y <= YEAR_MAX; y++) out += '<option value="' + y + '">' + y + '년</option>';
+    return out;
+  }
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(state.inputs)); } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return;
+      if (d.type === 'ev' || d.type === 'ice') state.inputs.type = d.type;
+      if (d.use === 'biz' || d.use === 'private') state.inputs.use = d.use;
+      if (d.cc !== undefined) state.inputs.cc = String(d.cc);
+      if (d.age !== undefined) state.inputs.age = String(d.age);
+      if (d.year !== undefined && /^\d{4}$/.test(String(d.year))) state.inputs.year = String(d.year);
+    } catch (e) {}
+  }
+
+  function setSeg() {
+    el.typeIce.setAttribute('aria-pressed', state.inputs.type === 'ice' ? 'true' : 'false');
+    el.typeEv.setAttribute('aria-pressed', state.inputs.type === 'ev' ? 'true' : 'false');
+    el.usePrivate.setAttribute('aria-pressed', state.inputs.use === 'private' ? 'true' : 'false');
+    el.useBiz.setAttribute('aria-pressed', state.inputs.use === 'biz' ? 'true' : 'false');
+  }
+
+  function syncInputs() {
+    setSeg();
+    el.cc.value = state.inputs.cc;
+    el.age.value = state.inputs.age;
+    el.year.value = state.inputs.year;
+    var ev = state.inputs.type === 'ev';
+    var noAge = ev || state.inputs.use === 'biz';
+    el.cc.disabled = ev;
+    el.age.disabled = noAge;
+    el.ccPresets.hidden = ev;
+    el.ageHint.textContent = ev ? '전기·수소차는 정액 과세 — 차령 경감 없음'
+      : (state.inputs.use === 'biz' ? '영업용은 차령 경감 없음' : '3년차부터 매년 5% · 12년차 이상 최대 50%');
+    el.carMini.textContent = (ev ? '전기·수소' : '승용') + ' · ' + USE_KO[state.inputs.use];
+  }
+
+  function render() {
+    var r = calc(state.inputs);
+    state.result = r;
+    var q = normalise(state.inputs);
+
+    if (!r.ok) {
+      el.formMsg.textContent = r.error;
+      el.formMsg.hidden = false;
+      el.heroBadge.textContent = '입력 확인';
+      el.heroBig.textContent = '입력을 확인해 주세요';
+      el.heroDate.textContent = '';
+      el.heroLine.textContent = r.error;
+      el.kBase.textContent = el.kEdu.textContent = el.kRate.textContent = el.kMonth.textContent = '—';
+      el.cmpBody.innerHTML = ['jan', 'mar', 'jun', 'sep'].map(function (k) {
+        return '<tr data-key="' + k + '"><th scope="row"><span class="t-name">' + (k === 'jan' ? '1월' : k === 'mar' ? '3월' : k === 'jun' ? '6월' : '9월') + ' 연납</span></th>' +
+          '<td data-l="공제 계산식" class="f">—</td><td data-l="공제액" class="ded">—</td><td data-l="내는 금액" class="pay">—</td><td data-l="연세액 대비" class="pct">—</td></tr>';
+      }).join('');
+      el.specList.innerHTML = '';
+      return;
+    }
+
+    el.formMsg.hidden = true;
+    el.formMsg.textContent = '';
+    var inp = r.inputs;
+    var isEv = inp.type === 'ev';
+    el.heroBadge.textContent = inp.year + '년 기준';
+    el.heroBig.innerHTML = comma(r.total) + '<small>원</small>';
+    el.heroDate.innerHTML = inp.year + '년 · <b>' + (isEv ? '전기·수소' : comma(inp.cc) + 'cc') + ' ' + USE_KO[inp.use] + '</b>' +
+      (isEv ? ' · 정액' : ' · 차령 ' + inp.age + '년 (' + r.reducedRate + '% 경감)');
+    var best = r.plans[0];
+    el.heroLine.innerHTML = '1월 연납이면 공제 <b>' + won(best.deduction) + '</b> → <b>' + won(best.pay) +
+      '</b> (연세액의 ' + pct1(best.pct) + ' 절약). 정기납부는 ' + won(r.total) + '이에요.';
+
+    el.kBase.textContent = won(r.base);
+    el.kEdu.textContent = inp.use === 'private' ? won(r.edu) : '없음';
+    el.kRate.textContent = isEv ? '정액' : (inp.use === 'biz' ? '없음' : r.reducedRate + '%');
+    el.kMonth.textContent = won(r.monthly);
+    el.cmpMini.textContent = inp.year + '년 · ' + r.days + '일';
+
+    var rows = r.plans.map(function (p) {
+      return '<tr data-key="' + p.key + '"' + (p.key === 'jan' ? ' class="best"' : '') + '>' +
+        '<th scope="row"><span class="t-name">' + p.name + '</span> <span class="t-period">' + p.period + '</span>' +
+        (p.key === 'jan' ? '<span class="best-tag">최대 절약</span>' : '') + '</th>' +
+        '<td data-l="공제 계산식" class="f">' + p.formula + '</td>' +
+        '<td data-l="공제액" class="ded">−' + won(p.deduction) + '</td>' +
+        '<td data-l="내는 금액" class="pay"><b>' + won(p.pay) + '</b></td>' +
+        '<td data-l="연세액 대비" class="pct">' + pct1(p.pct) + '</td></tr>';
+    }).join('');
+    rows += '<tr data-key="regular" class="regular"><th scope="row"><span class="t-name">정기납부</span> <span class="t-period">6월 · 12월</span></th>' +
+      '<td data-l="공제 계산식" class="f">공제 없음</td>' +
+      '<td data-l="공제액" class="ded">0원</td>' +
+      '<td data-l="내는 금액" class="pay"><b>' + won(r.total) + '</b></td>' +
+      '<td data-l="연세액 대비" class="pct">0.0%</td></tr>';
+    el.cmpBody.innerHTML = rows;
+
+    var spec = [];
+    if (isEv) {
+      spec.push(['과세 방식', '전기·수소 승용차 정액 (' + (inp.use === 'private' ? '비영업용' : '영업용') + ')']);
+      spec.push(['연세액 (본세)', won(r.A)]);
+      spec.push(['차령 경감', '적용 없음 (정액 과세)']);
+      spec.push(['지방교육세', inp.use === 'private' ? won(r.edu) + ' (본세의 30%)' : '대상 아님 (영업용)']);
+    } else {
+      spec.push(['배기량 × cc당 세액', comma(inp.cc) + 'cc × ' + r.perCc + '원 = ' + won(r.A)]);
+      spec.push(['차령 경감',
+        (inp.use === 'biz' ? '영업용 — 적용 없음'
+          : (r.reducedRate > 0 ? inp.age + '년 → ' + r.reducedRate + '% (−' + won(r.saved) + ')' : inp.age + '년 → 경감 없음 (3년차부터)'))]);
+      spec.push(['자동차세 본세', won(r.base)]);
+      spec.push(['지방교육세', inp.use === 'private' ? won(r.edu) + ' (본세의 30%)' : '대상 아님 (영업용)']);
+    }
+    spec.push(['1년 연세액', won(r.total), 'total']);
+    spec.push(['정기납부 (1기분·2기분)', won(r.half) + ' × 2']);
+    el.specList.innerHTML = spec.map(function (s) {
+      return '<li' + (s[2] === 'total' ? ' class="total"' : '') + '><span>' + s[0] + '</span><b>' + s[1] + '</b></li>';
+    }).join('');
+  }
+
+  function summary() {
+    var r = state.result;
+    if (!r || !r.ok) return '';
+    var inp = r.inputs;
+    var lines = [];
+    lines.push('[자동차세 연납 계산] ' + inp.year + '년 ' + (inp.type === 'ev' ? '전기·수소' : comma(inp.cc) + 'cc') + ' ' + USE_KO[inp.use] +
+      (inp.type === 'ice' && inp.use === 'private' ? ' · 차령 ' + inp.age + '년 (' + r.reducedRate + '% 경감)' : ''));
+    lines.push('1년 연세액 ' + won(r.total) + ' (본세 ' + won(r.base) + (inp.use === 'private' ? ' + 지방교육세 ' + won(r.edu) : '') + ')');
+    r.plans.forEach(function (p) {
+      lines.push(p.name + '(' + p.period + ') ' + won(p.pay) + ' — 공제 ' + won(p.deduction) + ' (' + pct1(p.pct) + ')');
+    });
+    lines.push('정기납부(6월·12월) ' + won(r.total) + ' — 공제 0원');
+    return lines.join('\n');
+  }
+
+  function copySummary() {
+    var txt = summary();
+    if (!txt) { toast('계산 결과가 없어요 — 입력을 확인해 주세요'); return; }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      toast(ok ? '계산 결과를 복사했어요' : '복사에 실패했어요');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast('계산 결과를 복사했어요'); }, fallback);
+    } else fallback();
+  }
+
+  function update(patch) {
+    Object.keys(patch).forEach(function (k) { state.inputs[k] = patch[k]; });
+    syncInputs();
+    render();
+    save();
+  }
+
+  function reset() {
+    state.inputs = { type: DEFAULTS.type, use: DEFAULTS.use, cc: DEFAULTS.cc, age: DEFAULTS.age, year: String(new Date().getFullYear()) };
+    syncInputs(); render(); save();
+    toast('기본값으로 되돌렸어요');
+  }
+
+  /* ---------- 이벤트 ---------- */
+  el.typeIce.addEventListener('click', function () { update({ type: 'ice' }); this.blur(); });
+  el.typeEv.addEventListener('click', function () { update({ type: 'ev' }); this.blur(); });
+  el.usePrivate.addEventListener('click', function () { update({ use: 'private' }); this.blur(); });
+  el.useBiz.addEventListener('click', function () { update({ use: 'biz' }); this.blur(); });
+  el.cc.addEventListener('input', function () { state.inputs.cc = this.value; render(); save(); });
+  el.age.addEventListener('input', function () { state.inputs.age = this.value; render(); save(); });
+  el.year.addEventListener('change', function () { state.inputs.year = this.value; render(); save(); });
+  el.ccPresets.addEventListener('click', function (e) {
+    var b = e.target.closest('button.preset');
+    if (!b) return;
+    state.inputs.cc = b.getAttribute('data-cc');
+    syncInputs(); render(); save();
+    b.blur();
+  });
+  el.copyBtn.addEventListener('click', function () { copySummary(); this.blur(); });
+  el.resetBtn.addEventListener('click', function () { reset(); this.blur(); });
+
+  /* ---------- 시작 ---------- */
+  el.year.innerHTML = yearOptions();
+  state.inputs.year = String(new Date().getFullYear());
+  load();
+  syncInputs();
+  render();
+
+  window.CT = {
+    state: function () { return JSON.parse(JSON.stringify({ inputs: state.inputs, result: state.result })); },
+    calc: calc, floor10: floor10, isLeap: isLeap, comma: comma, summary: summary,
+    reset: reset, update: update,
+    ICE_RATE: ICE_RATE, EV_RATE: EV_RATE, EDU_RATE: EDU_RATE, PREPAY_RATE: PREPAY_RATE, CAP_RATE: CAP_RATE,
+    USE_KO: USE_KO, YEAR_MIN: YEAR_MIN, YEAR_MAX: YEAR_MAX
+  };
+})();
+</script>
+</body>
+</html>

@@ -272,7 +272,8 @@
   var TOAST_ACT_MS = 5200, TOAST_MSG_MS = 1900;
   /* 2026-12-18 개선: 토스트에 선택적 동작 버튼(되돌리기)을 붙일 수 있다 — action = {label, fn}
      2026-12-20 개선: 동작 토스트에 남은 시간 진행 버(span.toast-bar)를 붙인다
-     2026-12-26 개선: 동작 토스트에 남은 초 숫자(span.toast-sec — '5초'→'1초')를 붙인다 */
+     2026-12-26 개선: 동작 토스트에 남은 초 숫자(span.toast-sec — '5초'→'1초')를 붙인다
+     2026-12-27 개선: 동작 버튼(.toast-act)에 문맥이 담긴 aria-label·title — action.ariaLabel 우선, 없으면 '메시지 — 라벨' */
   function toast(msg, action) {
     clearTimeout(toastTimer);
     clearInterval(toastSecTimer);
@@ -289,6 +290,9 @@
       actBtn.type = 'button';
       actBtn.className = 'toast-act';
       actBtn.textContent = action.label || '되돌리기';
+      var actLabel = action.ariaLabel || (msg + ' — ' + (action.label || '되돌리기'));
+      actBtn.setAttribute('aria-label', actLabel);
+      actBtn.title = actLabel;
       actBtn.addEventListener('click', function () {
         clearTimeout(toastTimer);
         clearInterval(toastSecTimer);
@@ -1328,6 +1332,7 @@
     var after = state.recent.slice();
     toast((appX ? appX.name : '앱') + '을(를) 최근 목록에서 뺐어요', {
       label: '되돌리기',
+      ariaLabel: (appX ? appX.name : '앱') + ' 되돌리기 — 최근 본 앱 목록으로 복원',
       fn: function () {
         if (JSON.stringify(state.recent) !== JSON.stringify(after)) {
           toast('목록이 바뀌어 되돌릴 수 없어요');
