@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>카쿠로 수학 퍼즐 — 덧셈 크로스워드 두뇌 게임</title>
+<meta name="description" content="1~9를 넣어 가로·세로 힌트 합계를 맞추는 카쿠로(덧셈 크로스워드) 퍼즐. 쉬움·보통·어려움 3단계×3판, 중복 숫자 방지·실시간 합계 검사·후보 메모·힌트·풀이 검증·기록 저장을 지원합니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --pink:#f472b6;--violet:#a78bfa;--sky:#38bdf8;--teal:#2dd4bf;--amber:#fbbf24;--rose:#fb7185;--green:#34d399;
+    --accent:#f472b6;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(244,114,182,.18),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(167,139,250,.14),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(244,114,182,.14))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#3a0623;background:rgba(244,114,182,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#fbcfe8}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(6,16,24,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--pink);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(244,114,182,.24),transparent 70%),linear-gradient(180deg,#2a0f22,#07181c);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#3a0623;background:var(--accent)}
+  .hero-big{font-size:clamp(30px,8vw,46px);font-weight:900;letter-spacing:-1.2px;line-height:1.15;color:#fff;word-break:keep-all;font-variant-numeric:tabular-nums}
+  .hero-big small{font-size:.42em;font-weight:800;margin-left:5px;color:#fbcfe8}
+  .hero-date{font-size:13px;font-weight:800;color:#dceefa;margin-top:4px;word-break:keep-all;font-variant-numeric:tabular-nums}
+  .hero-date b{color:#fbcfe8}
+  .hero-line{font-size:12.5px;color:#dceefa;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.6}
+  .hero-line b{color:#fde68a;overflow-wrap:anywhere}
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v.ok{color:#fbcfe8}
+
+  .board{display:grid;gap:2px;width:100%;max-width:560px;margin:0 auto;user-select:none;-webkit-user-select:none}
+  @media(min-width:560px){.board{gap:3px}}
+  .cell{position:relative;aspect-ratio:1/1;min-width:0;border-radius:6px;padding:0;font:inherit;overflow:hidden}
+  .cell.black{background:#0b1c29;border:1px solid rgba(255,255,255,.06);
+    background-image:linear-gradient(to top right,transparent 48.6%,rgba(255,255,255,.16) 49.4%,rgba(255,255,255,.16) 50.6%,transparent 51.4%)}
+  .cell.black .cl{position:absolute;font-size:clamp(9px,2.5vw,14px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;color:#cfe4f1}
+  .cell.black .cl-a{top:5%;right:7%}
+  .cell.black .cl-d{bottom:5%;left:7%}
+  .cell.black .cl.done{color:#6ee7b7}
+  .cell.black .cl.over{color:#fda4af}
+  .cell.black .cl.wrong{color:#fde68a}
+  .cell.white{display:grid;place-items:center;background:#122b3c;border:1px solid rgba(255,255,255,.14);color:#fff;cursor:pointer;font-size:clamp(15px,4.6vw,26px);font-weight:900;font-variant-numeric:tabular-nums;transition:background .12s,border-color .12s}
+  .cell.white:hover{border-color:rgba(255,255,255,.36)}
+  .cell.white:focus-visible{outline:2px solid var(--accent);outline-offset:1px;z-index:2}
+  .cell.white.sel{border-color:var(--pink);background:#1d3c54;box-shadow:inset 0 0 0 2px rgba(244,114,182,.65)}
+  .cell.white.bad{background:rgba(251,113,133,.32);border-color:rgba(251,113,133,.75);color:#ffe4e6}
+  .cell.white.hinted{background:rgba(56,189,248,.2);border-color:rgba(56,189,248,.55)}
+  .cell.white.solved{background:rgba(52,211,153,.22);border-color:rgba(52,211,153,.55);color:#d1fae5}
+  .cell.white .cv{pointer-events:none}
+  .cell.white .mm{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:100%;height:100%;padding:1px;pointer-events:none}
+  .cell.white .mm span{display:grid;place-items:center;font-size:clamp(6px,1.8vw,10px);font-weight:800;color:#8fb2c8;line-height:1}
+  .cell.white .mm span.on{color:#fde68a;font-weight:900}
+  .board-msg{margin:10px 0 0;font-size:12px;font-weight:800;color:var(--dim);text-align:center;word-break:keep-all;min-height:1.4em}
+  .board-msg.ok{color:#6ee7b7}
+  .board-msg.bad{color:#fda4af}
+
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg-btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:900;border-radius:12px;padding:8px 11px;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);letter-spacing:-.2px;transition:background .15s,border-color .15s,color .15s}
+  .seg-btn:hover{border-color:rgba(255,255,255,.28);color:var(--txt)}
+  .seg-btn[aria-pressed="true"]{border-color:rgba(244,114,182,.7);background:rgba(244,114,182,.16);color:#fbcfe8}
+  .seg-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .seg-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .seg-row + .seg-row{margin-top:8px}
+  .seg-lb{font-size:11.5px;font-weight:900;color:var(--dim2);letter-spacing:.02em;min-width:34px}
+
+  .keypad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:11px}
+  .key{appearance:none;-webkit-appearance:none;font:inherit;font-size:17px;font-weight:900;border-radius:12px;padding:11px 0;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);font-variant-numeric:tabular-nums;transition:background .12s,border-color .12s;min-width:0}
+  .key:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.09)}
+  .key:active{background:rgba(244,114,182,.22)}
+  .key:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .key.del{font-size:13px;color:var(--dim)}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:900;border-radius:12px;padding:11px 10px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);letter-spacing:-.2px;transition:background .15s,border-color .15s;min-width:0}
+  .btn:hover{border-color:rgba(255,255,255,.30)}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .btn.primary{border-color:transparent;background:linear-gradient(120deg,rgba(244,114,182,.95),rgba(167,139,250,.9));color:#2a0a1c}
+  .btn.small{padding:8px 10px;font-size:12px}
+  .btn[aria-pressed="true"]{border-color:rgba(251,191,36,.7);background:rgba(251,191,36,.16);color:#fde68a}
+  .btnrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+  .btnrow3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+  .btnrow4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+  @media(min-width:560px){.btnrow4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+  .rec{display:grid;gap:7px;list-style:none;padding:0;margin:0}
+  .rec li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 11px;background:rgba(255,255,255,.025);font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+  .rec .rk{color:var(--dim);display:flex;align-items:center;gap:6px}
+  .rec .rk i{width:9px;height:9px;border-radius:3px;display:inline-block}
+  .rec .rv{color:#fff;font-weight:900}
+  .rec li.cur{border-color:rgba(244,114,182,.55);background:rgba(244,114,182,.08)}
+
+  .rules{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:12.5px;color:#cfe4f1;word-break:keep-all;line-height:1.6}
+  .rules li{padding-left:20px;position:relative}
+  .rules li:before{content:"✓";position:absolute;left:2px;top:0;color:var(--pink);font-weight:900}
+  .rules b{color:#fbcfe8}
+  .foot{margin-top:16px;font-size:11.5px;color:var(--dim2);line-height:1.7;word-break:keep-all}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;max-width:calc(100vw - 32px);
+    background:rgba(242,248,252,.96);color:#06131c;font-size:13px;font-weight:800;border-radius:12px;padding:10px 16px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 16px 34px -16px rgba(0,0,0,.7);word-break:keep-all}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">카쿠로 수학 퍼즐</span>
+  <h1>카쿠로 수학 퍼즐</h1>
+  <p class="sub">1~9를 넣어 <b>가로·세로 힌트 합계</b>를 맞추는 덧셈 크로스워드예요. 한 줄 안에서는 <b>같은 숫자를 두 번 쓸 수 없어요</b>. 힌트 합과 비교하며 빈 칸을 채워 보세요.</p>
+
+  <div class="layout">
+    <div>
+      <section id="hero" aria-label="카쿠로 진행 상황">
+        <div class="hero-top">
+          <span class="hero-label">카쿠로</span>
+          <span class="badge" id="heroBadge">쉬움</span>
+        </div>
+        <div class="hero-big" id="heroBig">00:00<small>걸린 시간</small></div>
+        <div class="hero-date" id="heroDate"></div>
+        <p class="hero-line" id="heroLine"></p>
+        <div class="kpis">
+          <div class="kpi"><div class="k">채운 칸</div><div class="v" id="kFilled">0/0</div></div>
+          <div class="kpi"><div class="k">완성한 줄</div><div class="v" id="kDone">0/0</div></div>
+          <div class="kpi"><div class="k">힌트</div><div class="v" id="kHints">0</div></div>
+          <div class="kpi"><div class="k">최고 기록</div><div class="v" id="kBest">—</div></div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-h"><h2>① <b>퍼즐 판</b></h2><span class="mini" id="boardMini"></span></div>
+        <div class="board" id="board" role="grid" aria-label="카쿠로 판"></div>
+        <p class="board-msg" id="boardMsg" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>② <b>난이도·판</b></h2><span class="mini" id="puzzleMini"></span></div>
+        <div class="seg-row">
+          <span class="seg-lb">난이도</span>
+          <div class="seg" id="diffSeg" role="group" aria-label="난이도 선택">
+            <button type="button" class="seg-btn" data-diff="easy" aria-pressed="true">쉬움</button>
+            <button type="button" class="seg-btn" data-diff="normal" aria-pressed="false">보통</button>
+            <button type="button" class="seg-btn" data-diff="hard" aria-pressed="false">어려움</button>
+          </div>
+        </div>
+        <div class="seg-row">
+          <span class="seg-lb">판</span>
+          <div class="seg" id="puzzleSeg" role="group" aria-label="판 선택"></div>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="btn small" id="resetBtn">↺ 이 판 새로 하기</button>
+          <button type="button" class="btn small" id="checkBtn">✓ 풀이 검증</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>③ <b>숫자 입력</b></h2><span class="mini" id="selMini">칸 선택</span></div>
+        <div class="keypad" id="keypad" role="group" aria-label="숫자 키패드">
+          <button type="button" class="key" data-d="1">1</button>
+          <button type="button" class="key" data-d="2">2</button>
+          <button type="button" class="key" data-d="3">3</button>
+          <button type="button" class="key" data-d="4">4</button>
+          <button type="button" class="key" data-d="5">5</button>
+          <button type="button" class="key" data-d="6">6</button>
+          <button type="button" class="key" data-d="7">7</button>
+          <button type="button" class="key" data-d="8">8</button>
+          <button type="button" class="key" data-d="9">9</button>
+          <button type="button" class="key del" data-d="0" aria-label="선택한 칸 지우기">⌫ 지우기</button>
+        </div>
+        <div class="btnrow3">
+          <button type="button" class="btn small" id="memoBtn" aria-pressed="false">✏️ 후보 메모 모드</button>
+          <button type="button" class="btn small" id="hintBtn">💡 힌트 (한 칸)</button>
+        </div>
+        <p class="mini" id="memoHint" style="font-size:11.5px;color:#7f9db1;font-weight:700;margin:8px 0 0;word-break:keep-all;line-height:1.5">후보 메모 모드를 켜면 숫자를 넣을 때 값 대신 작은 후보 숫자(1~9)를 표시해요. 숫자 키를 다시 누르면 후보가 지워져요.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>④ <b>난이도별 기록</b></h2><span class="mini">이 기기에 저장</span></div>
+        <ul class="rec" id="recList"></ul>
+        <p class="hint" style="font-size:11.5px;color:#7f9db1;font-weight:700;margin:8px 0 0;word-break:keep-all;line-height:1.5">최고 기록은 난이도별로 가장 빨리 완성한 시간이에요. 푸는 중인 판은 판마다 자동 저장돼요.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>⑤ <b>쓰는 법</b></h2></div>
+        <ul class="rules">
+          <li>검은 칸의 <b>오른쪽 위 숫자는 가로 줄</b>, <b>왼쪽 아래 숫자는 세로 줄</b>의 합이에요.</li>
+          <li>모든 빈 칸에 <b>1~9</b>를 하나씩 넣고, 한 줄(가로·세로) 안에서 <b>같은 숫자를 두 번 쓰면 안 돼요</b>.</li>
+          <li>겹치는 숫자는 빨갛게, 합을 넘긴 줄은 빨간 힌트로 바로 표시돼요. 줄이 딱 맞으면 힌트가 초록색이 돼요.</li>
+          <li>빈 칸을 누르고 키패드(또는 키보드 숫자)로 입력해요. 방향키로 칸을 옮기고 Backspace로 지워요.</li>
+          <li><b>후보 메모 모드</b>는 아직 확정하지 않은 후보 숫자를 메모해요. <b>힌트</b>는 선택한 빈 칸을 정답으로 한 칸 채워요.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">외부 라이브러리·폰트·CDN 요청 0개. 퍼즐 9판(쉬움 3·보통 3·어려움 3)은 모두 <b>해가 하나뿐</b>임을 검증해 넣었어요. 모든 기록은 브라우저 localStorage에만 남습니다.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KAKURO_PUZZLES = {"easy":[{"id":"easy-1","rows":6,"cols":6,"cells":[[0,0,[0,21],[0,13],0,0],[0,[4,21],null,null,[0,4],0],[[11,0],null,null,null,null,0],[[27,0],null,null,null,null,0],[[17,0],null,null,0,0,0],[0,0,0,0,0,0]],"solution":[[0,0,0,0,0,0],[0,0,1,3,0,0],[0,5,3,2,1,0],[0,7,9,8,3,0],[0,9,8,0,0,0],[0,0,0,0,0,0]],"white":12,"nRuns":8},{"id":"easy-2","rows":6,"cols":6,"cells":[[0,0,[0,19],[0,27],0,0],[0,[17,3],null,null,0,0],[[6,0],null,null,null,[0,6],0],[[18,0],null,null,null,null,0],[0,0,[14,0],null,null,0],[0,0,0,0,0,0]],"solution":[[0,0,0,0,0,0],[0,0,9,8,0,0],[0,1,2,3,0,0],[0,2,8,7,1,0],[0,0,0,9,5,0],[0,0,0,0,0,0]],"white":11,"nRuns":8},{"id":"easy-3","rows":6,"cols":6,"cells":[[0,0,0,[0,14],[0,28],0],[0,[0,9],[10,6],null,null,0],[[29,0],null,null,null,null,0],[[13,0],null,null,null,null,0],[0,0,[5,0],null,null,0],[0,0,0,0,0,0]],"solution":[[0,0,0,0,0,0],[0,0,0,2,8,0],[0,7,5,8,9,0],[0,2,1,3,7,0],[0,0,0,1,4,0],[0,0,0,0,0,0]],"white":12,"nRuns":8}],"normal":[{"id":"normal-1","rows":7,"cols":7,"cells":[[0,[0,17],[0,34],0,[0,15],[0,34],0],[[16,0],null,null,[6,0],null,null,0],[[12,0],null,null,[9,0],null,null,0],[[10,0],null,null,[14,0],null,null,0],[[8,0],null,null,[8,0],null,null,0],[[5,0],null,null,[12,0],null,null,0],[0,0,0,0,0,0,0]],"solution":[[0,0,0,0,0,0,0],[0,7,9,0,2,4,0],[0,4,8,0,3,6,0],[0,3,7,0,5,9,0],[0,2,6,0,1,7,0],[0,1,4,0,4,8,0],[0,0,0,0,0,0,0]],"white":20,"nRuns":14},{"id":"normal-2","rows":7,"cols":7,"cells":[[0,[0,19],[0,31],[0,26],0,0,0],[[24,0],null,null,null,0,0,0],[[7,0],null,null,null,0,0,0],[[15,0],null,null,null,[0,17],[0,6],0],[[35,0],null,null,null,null,null,0],[[18,0],null,null,null,null,null,0],[0,0,0,0,0,0,0]],"solution":[[0,0,0,0,0,0,0],[0,7,9,8,0,0,0],[0,1,4,2,0,0,0],[0,3,7,5,0,0,0],[0,6,8,7,9,5,0],[0,2,3,4,8,1,0],[0,0,0,0,0,0,0]],"white":19,"nRuns":10},{"id":"normal-3","rows":7,"cols":7,"cells":[[0,[0,34],[0,17],0,[0,33],[0,18],0],[[12,0],null,null,[4,0],null,null,0],[[16,0],null,null,[17,0],null,null,0],[[10,0],null,null,[9,4],null,null,0],[[17,0],null,null,null,null,null,0],[[21,0],null,null,null,null,null,0],[0,0,0,0,0,0,0]],"solution":[[0,0,0,0,0,0,0],[0,8,4,0,3,1,0],[0,9,7,0,9,8,0],[0,7,3,0,6,3,0],[0,4,1,3,7,2,0],[0,6,2,1,8,4,0],[0,0,0,0,0,0,0]],"white":22,"nRuns":13}],"hard":[{"id":"hard-1","rows":9,"cols":9,"cells":[[0,[0,20],[0,10],[0,11],0,[0,6],[0,7],[0,23],0],[[12,0],null,null,null,[10,0],null,null,null,0],[[23,0],null,null,null,[14,0],null,null,null,0],[[6,0],null,null,null,[12,0],null,null,null,0],[0,[0,10],[0,15],[0,11],0,[0,20],[0,17],[0,11],0],[[23,0],null,null,null,[23,0],null,null,null,0],[[6,0],null,null,null,[18,0],null,null,null,0],[[7,0],null,null,null,[7,0],null,null,null,0],[0,0,0,0,0,0,0,0,0]],"solution":[[0,0,0,0,0,0,0,0,0],[0,8,3,1,0,3,1,6,0],[0,9,6,8,0,2,4,8,0],[0,3,1,2,0,1,2,9,0],[0,0,0,0,0,0,0,0,0],[0,6,9,8,0,9,6,8,0],[0,3,2,1,0,7,9,2,0],[0,1,4,2,0,4,2,1,0],[0,0,0,0,0,0,0,0,0]],"white":36,"nRuns":24},{"id":"hard-2","rows":9,"cols":9,"cells":[[0,[0,10],[0,20],[0,11],0,[0,7],[0,18],[0,24],0],[[23,0],null,null,null,[20,0],null,null,null,0],[[11,0],null,null,null,[10,0],null,null,null,0],[[7,0],null,null,null,[19,0],null,null,null,0],[0,[0,18],[0,23],[0,7],0,0,[0,7],[0,9],0],[[20,0],null,null,null,0,[3,0],null,null,0],[[9,0],null,null,null,0,[9,0],null,null,0],[[19,0],null,null,null,0,[4,0],null,null,0],[0,0,0,0,0,0,0,0,0]],"solution":[[0,0,0,0,0,0,0,0,0],[0,6,9,8,0,4,7,9,0],[0,3,7,1,0,1,2,7,0],[0,1,4,2,0,2,9,8,0],[0,0,0,0,0,0,0,0,0],[0,7,9,4,0,0,2,1,0],[0,2,6,1,0,0,4,5,0],[0,9,8,2,0,0,1,3,0],[0,0,0,0,0,0,0,0,0]],"white":33,"nRuns":23},{"id":"hard-3","rows":9,"cols":9,"cells":[[0,0,[0,24],[0,6],0,[0,20],[0,12],[0,10],0],[0,[12,0],null,null,[24,0],null,null,null,0],[0,[10,0],null,null,[11,0],null,null,null,0],[0,[8,0],null,null,[7,0],null,null,null,0],[0,[0,19],[0,23],[0,10],0,[0,16],[0,10],[0,20],0],[[10,0],null,null,null,[15,0],null,null,null,0],[[23,0],null,null,null,[24,0],null,null,null,0],[[19,0],null,null,null,[7,0],null,null,null,0],[0,0,0,0,0,0,0,0,0]],"solution":[[0,0,0,0,0,0,0,0,0],[0,0,9,3,0,9,8,7,0],[0,0,8,2,0,7,3,1,0],[0,0,7,1,0,4,1,2,0],[0,0,0,0,0,0,0,0,0],[0,3,6,1,0,6,2,7,0],[0,9,8,6,0,8,7,9,0],[0,7,9,3,0,2,1,4,0],[0,0,0,0,0,0,0,0,0]],"white":33,"nRuns":23}]};
+
+  var STORE_SAVE = 'kakuro:save:v1';
+  var STORE_REC = 'kakuro:records:v1';
+  var DIFFS = ['easy', 'normal', 'hard'];
+  var DIFF_KO = { easy: '쉬움', normal: '보통', hard: '어려움' };
+  var DIFF_COLOR = { easy: '#4ade80', normal: '#38bdf8', hard: '#f472b6' };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.round(sec));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return pad2(m) + ':' + pad2(s);
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  /* ---------- 런(줄) 계산 ---------- */
+  var runCache = {};
+  function runsOf(puz) {
+    if (runCache[puz.id]) return runCache[puz.id];
+    var rows = puz.rows, cols = puz.cols, cells = puz.cells;
+    function isWhite(r, c) { return r >= 0 && r < rows && c >= 0 && c < cols && cells[r][c] === null; }
+    var across = [], down = [], r, c;
+    for (r = 0; r < rows; r++) {
+      for (c = 0; c < cols; c++) {
+        if (isWhite(r, c) && !isWhite(r, c - 1)) {
+          var run = [], cc = c;
+          while (cc < cols && isWhite(r, cc)) { run.push([r, cc]); cc++; }
+          var clueA = cells[r][c - 1];
+          across.push({ dir: 'a', cells: run, clue: [r, c - 1], sum: (clueA && clueA[0]) || 0 });
+        }
+      }
+    }
+    for (c = 0; c < cols; c++) {
+      for (r = 0; r < rows; r++) {
+        if (isWhite(r, c) && !isWhite(r - 1, c)) {
+          var runD = [], rr = r;
+          while (rr < rows && isWhite(rr, c)) { runD.push([rr, c]); rr++; }
+          var clueD = cells[r - 1][c];
+          down.push({ dir: 'd', cells: runD, clue: [r - 1, c], sum: (clueD && clueD[1]) || 0 });
+        }
+      }
+    }
+    runCache[puz.id] = { across: across, down: down, all: across.concat(down) };
+    return runCache[puz.id];
+  }
+
+  /* ---------- 상태 ---------- */
+  var state = {
+    diff: 'easy', idx: 0,
+    grid: [], memo: [],
+    sel: { r: 0, c: 0 },
+    memoMode: false,
+    hints: 0, elapsed: 0, started: false, solved: false,
+    hintCells: {}
+  };
+  var timer = null, toastTimer = null, resetArmed = false, resetTimer = null;
+
+  var el = {
+    heroBadge: $('heroBadge'), heroBig: $('heroBig'), heroDate: $('heroDate'), heroLine: $('heroLine'),
+    kFilled: $('kFilled'), kDone: $('kDone'), kHints: $('kHints'), kBest: $('kBest'),
+    boardMini: $('boardMini'), board: $('board'), boardMsg: $('boardMsg'),
+    puzzleMini: $('puzzleMini'), diffSeg: $('diffSeg'), puzzleSeg: $('puzzleSeg'),
+    resetBtn: $('resetBtn'), checkBtn: $('checkBtn'),
+    selMini: $('selMini'), keypad: $('keypad'), memoBtn: $('memoBtn'), hintBtn: $('hintBtn'),
+    recList: $('recList'), toast: $('toast')
+  };
+
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 1900);
+  }
+
+  function puzzle() { return KAKURO_PUZZLES[state.diff][state.idx]; }
+  function runs() { return runsOf(puzzle()); }
+
+  /* ---------- 저장 ---------- */
+  function readJSON(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      var v = JSON.parse(raw);
+      return (v && typeof v === 'object') ? v : fallback;
+    } catch (e) { return fallback; }
+  }
+  function readSave() { return readJSON(STORE_SAVE, {}); }
+  function readRecords() {
+    var rec = readJSON(STORE_REC, {});
+    DIFFS.forEach(function (d) {
+      if (!rec[d] || typeof rec[d] !== 'object') rec[d] = { best: null, solved: 0 };
+      if (typeof rec[d].solved !== 'number') rec[d].solved = 0;
+      if (typeof rec[d].best !== 'number') rec[d].best = null;
+    });
+    return rec;
+  }
+  function saveProgress() {
+    try {
+      var all = readSave();
+      var p = puzzle();
+      all[p.id] = {
+        grid: state.grid, memo: state.memo, hints: state.hints, elapsed: state.elapsed,
+        started: state.started, solved: state.solved, hintCells: state.hintCells
+      };
+      localStorage.setItem(STORE_SAVE, JSON.stringify(all));
+    } catch (e) {}
+  }
+  function clearSaved(id) {
+    try {
+      var all = readSave();
+      delete all[id];
+      localStorage.setItem(STORE_SAVE, JSON.stringify(all));
+    } catch (e) {}
+  }
+
+  function emptyGrid(rows, cols) {
+    var g = [], i, j;
+    for (i = 0; i < rows; i++) { g.push([]); for (j = 0; j < cols; j++) g[i].push(0); }
+    return g;
+  }
+  function emptyMemo(rows, cols) {
+    var g = [], i, j;
+    for (i = 0; i < rows; i++) { g.push([]); for (j = 0; j < cols; j++) g[i].push(0); }
+    return g;
+  }
+  function whiteCells(puz) {
+    var out = [], r, c;
+    for (r = 0; r < puz.rows; r++) for (c = 0; c < puz.cols; c++) if (puz.cells[r][c] === null) out.push([r, c]);
+    return out;
+  }
+  function firstWhite(puz) { return whiteCells(puz)[0] || [0, 0]; }
+
+  /* ---------- 분석 ---------- */
+  function analyze(grid) {
+    var puz = puzzle();
+    var rs = runs();
+    var dup = {}, badCells = {}, runStatus = [], doneRuns = 0, filled = 0;
+    rs.all.forEach(function (run, i) {
+      var counts = {}, vals = [], allFull = true;
+      run.cells.forEach(function (rc) {
+        var v = grid[rc[0]][rc[1]];
+        if (v >= 1 && v <= 9) { vals.push(v); counts[v] = (counts[v] || 0) + 1; }
+        else allFull = false;
+      });
+      var hasDup = false, sum = 0;
+      vals.forEach(function (v) { sum += v; if (counts[v] > 1) hasDup = true; });
+      var status;
+      if (hasDup) status = 'dup';
+      else if (sum > run.sum) status = 'over';
+      else if (allFull) status = (sum === run.sum) ? 'done' : 'wrong';
+      else status = 'open';
+      runStatus.push(status);
+      if (status === 'done') doneRuns++;
+      if (hasDup) {
+        run.cells.forEach(function (rc) {
+          var v = grid[rc[0]][rc[1]];
+          if (v >= 1 && counts[v] > 1) { dup[rc[0] + ',' + rc[1]] = true; badCells[rc[0] + ',' + rc[1]] = true; }
+        });
+      }
+      if (status === 'over' || status === 'wrong') {
+        run.cells.forEach(function (rc) { if (grid[rc[0]][rc[1]] > 0) badCells[rc[0] + ',' + rc[1]] = true; });
+      }
+    });
+    var totalCells = 0;
+    for (var r = 0; r < puz.rows; r++) for (var c = 0; c < puz.cols; c++) {
+      if (puz.cells[r][c] === null && grid[r][c] >= 1 && grid[r][c] <= 9) filled++;
+    }
+    whiteCells(puz).forEach(function () { totalCells++; });
+    var badList = Object.keys(badCells).map(function (k) {
+      var p = k.split(',');
+      return [Number(p[0]), Number(p[1])];
+    });
+    return {
+      dup: dup, badCells: badCells, bad: badList, runStatus: runStatus,
+      doneRuns: doneRuns, totalRuns: rs.all.length,
+      filled: filled, totalCells: totalCells, empties: totalCells - filled
+    };
+  }
+
+  /* ---------- 타임 ---------- */
+  function startTimerIfNeeded() {
+    if (!state.started) { state.started = true; }
+    if (!state.solved && !timer) {
+      timer = setInterval(tick, 1000);
+    }
+  }
+  function tick() {
+    if (state.started && !state.solved) {
+      state.elapsed++;
+      el.heroBig.innerHTML = fmtTime(state.elapsed) + '<small>걸린 시간</small>';
+      saveProgress();
+    }
+  }
+  function stopTimer() { clearInterval(timer); timer = null; }
+
+  /* ---------- 퍼즐 로드 ---------- */
+  function loadPuzzle(diff, idx) {
+    if (!KAKURO_PUZZLES[diff]) diff = 'easy';
+    idx = Math.max(0, Math.min(KAKURO_PUZZLES[diff].length - 1, idx));
+    state.diff = diff; state.idx = idx;
+    var puz = puzzle();
+    var sv = readSave()[puz.id];
+    var fresh = true;
+    if (sv && Array.isArray(sv.grid) && sv.grid.length === puz.rows && Array.isArray(sv.grid[0]) && sv.grid[0].length === puz.cols) {
+      fresh = false;
+      state.grid = sv.grid.map(function (row) { return row.map(function (v) { return (v >= 1 && v <= 9) ? v : 0; }); });
+      state.memo = (Array.isArray(sv.memo) ? sv.memo : emptyMemo(puz.rows, puz.cols)).map(function (row) { return row.map(function (v) { return (typeof v === 'number') ? v : 0; }); });
+      state.hints = typeof sv.hints === 'number' ? sv.hints : 0;
+      state.elapsed = typeof sv.elapsed === 'number' ? sv.elapsed : 0;
+      state.started = !!sv.started;
+      state.solved = !!sv.solved;
+      state.hintCells = (sv.hintCells && typeof sv.hintCells === 'object') ? sv.hintCells : {};
+    } else {
+      state.grid = emptyGrid(puz.rows, puz.cols);
+      state.memo = emptyMemo(puz.rows, puz.cols);
+      state.hints = 0; state.elapsed = 0; state.started = false; state.solved = false; state.hintCells = {};
+    }
+    var fw = firstWhite(puz);
+    var sel = findFirstEmpty() || fw;
+    state.sel = { r: sel[0], c: sel[1] };
+    stopTimer();
+    if (state.started && !state.solved) timer = setInterval(tick, 1000);
+    try { localStorage.setItem('kakuro:last:v1', JSON.stringify({ diff: state.diff, idx: state.idx })); } catch (e) {}
+    render();
+  }
+  function findFirstEmpty() {
+    var puz = puzzle();
+    var ws = whiteCells(puz);
+    for (var i = 0; i < ws.length; i++) {
+      if (!state.grid[ws[i][0]][ws[i][1]]) return ws[i];
+    }
+    return null;
+  }
+
+  function resetPuzzle() {
+    var puz = puzzle();
+    state.grid = emptyGrid(puz.rows, puz.cols);
+    state.memo = emptyMemo(puz.rows, puz.cols);
+    state.hints = 0; state.elapsed = 0; state.started = false; state.solved = false; state.hintCells = {};
+    var fw = firstWhite(puz);
+    state.sel = { r: fw[0], c: fw[1] };
+    stopTimer();
+    clearSaved(puz.id);
+    render();
+    return true;
+  }
+
+  /* ---------- 입력 ---------- */
+  function isWhiteCell(r, c) {
+    var puz = puzzle();
+    return r >= 0 && r < puz.rows && c >= 0 && c < puz.cols && puz.cells[r][c] === null;
+  }
+  function select(r, c) {
+    if (!isWhiteCell(r, c)) return false;
+    state.sel = { r: r, c: c };
+    render();
+    return true;
+  }
+  function inputDigit(d) {
+    d = Number(d);
+    if (!(d >= 1 && d <= 9)) return { ok: false, error: '1~9 숫자를 눌러 주세요.' };
+    if (state.solved) return { ok: false, error: '이미 완성한 판이에요. 이 판 새로 하기를 눌러 주세요.' };
+    var r = state.sel.r, c = state.sel.c;
+    if (!isWhiteCell(r, c)) return { ok: false, error: '빈 칸을 먼저 선택해 주세요.' };
+    startTimerIfNeeded();
+    if (state.memoMode) {
+      var cur = state.memo[r][c] || 0;
+      var bit = 1 << (d - 1);
+      state.memo[r][c] = cur ^ bit;
+      if (state.grid[r][c]) state.grid[r][c] = 0;   // 메모를 쓰면 확정값은 지운다
+      delete state.hintCells[r + ',' + c];
+      saveProgress(); render();
+      return { ok: true, r: r, c: c, memo: state.memo[r][c], mode: 'memo' };
+    }
+    var newVal = (state.grid[r][c] === d) ? 0 : d;
+    state.grid[r][c] = newVal;
+    state.memo[r][c] = 0;
+    delete state.hintCells[r + ',' + c];
+    saveProgress();
+    // 같은 가로 줄의 다음 빈 칸으로 자동 이동
+    if (newVal) advanceInRun(r, c);
+    render();
+    return { ok: true, r: r, c: c, val: newVal };
+  }
+  function advanceInRun(r, c) {
+    var rs = runs();
+    for (var i = 0; i < rs.across.length; i++) {
+      var run = rs.across[i];
+      var at = -1;
+      run.cells.forEach(function (rc, k) { if (rc[0] === r && rc[1] === c) at = k; });
+      if (at >= 0) {
+        for (var k = at + 1; k < run.cells.length; k++) {
+          var nr = run.cells[k][0], nc = run.cells[k][1];
+          if (!state.grid[nr][nc]) { state.sel = { r: nr, c: nc }; return; }
+        }
+        return;
+      }
+    }
+  }
+  function clearSelected() {
+    if (state.solved) return { ok: false, error: '이미 완성한 판이에요.' };
+    var r = state.sel.r, c = state.sel.c;
+    if (!isWhiteCell(r, c)) return { ok: false };
+    state.grid[r][c] = 0;
+    state.memo[r][c] = 0;
+    delete state.hintCells[r + ',' + c];
+    saveProgress(); render();
+    return { ok: true, r: r, c: c };
+  }
+  function toggleMemo() {
+    state.memoMode = !state.memoMode;
+    render();
+    return state.memoMode;
+  }
+  function hint() {
+    if (state.solved) return { ok: false, error: '이미 완성한 판이에요.' };
+    var puz = puzzle();
+    var target = null;
+    var r = state.sel.r, c = state.sel.c;
+    if (isWhiteCell(r, c) && !state.grid[r][c]) target = [r, c];
+    else target = findFirstEmpty();
+    if (!target) return { ok: false, error: '빈 칸이 없어요. 풀이 검증을 눌러 보세요.' };
+    startTimerIfNeeded();
+    var val = puz.solution[target[0]][target[1]];
+    state.grid[target[0]][target[1]] = val;
+    state.memo[target[0]][target[1]] = 0;
+    state.hints++;
+    state.hintCells[target[0] + ',' + target[1]] = true;
+    state.sel = { r: target[0], c: target[1] };
+    saveProgress(); render();
+    return { ok: true, r: target[0], c: target[1], val: val, hints: state.hints };
+  }
+  function check() {
+    if (state.solved) return { status: 'solved', time: state.elapsed, best: readRecords()[state.diff].best };
+    var a = analyze(state.grid);
+    if (a.empties > 0) {
+      setBoardMsg('빈 칸 ' + a.empties + '개를 더 채워 주세요.', 'bad');
+      toast('빈 칸 ' + a.empties + '개를 더 채워 주세요');
+      return { status: 'empty', empties: a.empties, doneRuns: a.doneRuns, totalRuns: a.totalRuns };
+    }
+    if (a.doneRuns < a.totalRuns) {
+      var dupN = 0, key;
+      for (key in a.dup) if (a.dup.hasOwnProperty(key)) dupN++;
+      var wrongRuns = 0;
+      a.runStatus.forEach(function (s) { if (s !== 'done') wrongRuns++; });
+      setBoardMsg('아직 ' + wrongRuns + '줄이 맞지 않아요 — 겹치는 숫자 ' + dupN + '칸, 합계가 다른 줄을 확인해 보세요.', 'bad');
+      toast('아직 ' + wrongRuns + '줄이 맞지 않아요');
+      return { status: 'conflict', dupCells: dupN, wrongRuns: wrongRuns, doneRuns: a.doneRuns, totalRuns: a.totalRuns };
+    }
+    // 완성!
+    state.solved = true;
+    stopTimer();
+    var rec = readRecords();
+    var prevBest = rec[state.diff].best;
+    var isBest = (prevBest === null || state.elapsed < prevBest);
+    if (isBest) rec[state.diff].best = state.elapsed;
+    rec[state.diff].solved = (rec[state.diff].solved || 0) + 1;
+    try { localStorage.setItem(STORE_REC, JSON.stringify(rec)); } catch (e) {}
+    saveProgress();
+    var msg = isBest ? '🎉 완성! 새 최고 기록 ' + fmtTime(state.elapsed) + ' — ' + DIFF_KO[state.diff] + ' 판 ' + (state.idx + 1)
+      : '🎉 완성! 걸린 시간 ' + fmtTime(state.elapsed) + ' (최고 ' + fmtTime(rec[state.diff].best) + ')';
+    setBoardMsg(msg, 'ok');
+    toast(isBest ? '🎉 완성! 최고 기록 ' + fmtTime(state.elapsed) : '🎉 완성! ' + fmtTime(state.elapsed));
+    render();
+    return { status: 'solved', time: state.elapsed, best: rec[state.diff].best, isBest: isBest };
+  }
+  function setBoardMsg(msg, cls) {
+    el.boardMsg.textContent = msg;
+    el.boardMsg.className = 'board-msg' + (cls ? ' ' + cls : '');
+  }
+
+  /* ---------- 렌더 ---------- */
+  function render() {
+    var puz = puzzle();
+    var rs = runs();
+    var a = analyze(state.grid);
+    var rec = readRecords();
+    var best = rec[state.diff] ? rec[state.diff].best : null;
+
+    // 히어로
+    el.heroBadge.textContent = DIFF_KO[state.diff] + ' · 판 ' + (state.idx + 1);
+    el.heroBig.innerHTML = fmtTime(state.elapsed) + '<small>걸린 시간</small>';
+    el.heroDate.innerHTML = DIFF_KO[state.diff] + ' · 판 ' + (state.idx + 1) + ' — <b>' + puz.rows + '×' + puz.cols + '</b> · 흰 칸 <b>' + a.totalCells + '개</b> · 줄 <b>' + rs.all.length + '</b>개';
+    if (state.solved) {
+      el.heroLine.innerHTML = '🎉 <b>완성!</b> 걸린 시간 <b>' + fmtTime(state.elapsed) + '</b>' + (best !== null ? ' · 최고 기록 <b>' + fmtTime(best) + '</b>' : '');
+    } else if (!state.started) {
+      el.heroLine.innerHTML = '빈 칸을 누르고 <b>1~9</b>를 넣어 보세요. 힌트 합계를 넘으면 바로 빨갛게 알려 드려요.';
+    } else {
+      el.heroLine.innerHTML = '채운 칸 <b>' + a.filled + '/' + a.totalCells + '</b> · 완성한 줄 <b>' + a.doneRuns + '/' + a.totalRuns + '</b> — 힌트 합계를 확인해 보세요.';
+    }
+    el.kFilled.textContent = a.filled + '/' + a.totalCells;
+    el.kDone.textContent = a.doneRuns + '/' + a.totalRuns;
+    el.kHints.textContent = String(state.hints);
+    el.kBest.textContent = best === null ? '—' : fmtTime(best);
+
+    // 난이도·판 버튼
+    Array.prototype.forEach.call(el.diffSeg.querySelectorAll('.seg-btn'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-diff') === state.diff ? 'true' : 'false');
+    });
+    el.puzzleSeg.innerHTML = KAKURO_PUZZLES[state.diff].map(function (p, i) {
+      return '<button type="button" class="seg-btn" data-idx="' + i + '" aria-pressed="' + (i === state.idx ? 'true' : 'false') + '">판 ' + (i + 1) + '</button>';
+    }).join('');
+    el.puzzleMini.textContent = puz.id + ' · ' + puz.rows + '×' + puz.cols;
+    el.boardMini.textContent = '흰 칸 ' + a.totalCells + ' · 줄 ' + rs.all.length;
+
+    // 판
+    var clueA = {}, clueD = {}, runMap = {};
+    rs.across.forEach(function (run, i) {
+      var key = run.clue[0] + ',' + run.clue[1];
+      clueA[key] = a.runStatus[i];
+      runMap[key + '|a'] = i;
+    });
+    rs.down.forEach(function (run, i) {
+      var key = run.clue[0] + ',' + run.clue[1];
+      clueD[key] = a.runStatus[rs.across.length + i];
+    });
+    var html = '';
+    for (var r = 0; r < puz.rows; r++) {
+      for (var c = 0; c < puz.cols; c++) {
+        var cell = puz.cells[r][c];
+        if (cell === null) {
+          var k = r + ',' + c;
+          var v = state.grid[r][c];
+          var cls = 'cell white';
+          if (state.sel.r === r && state.sel.c === c) cls += ' sel';
+          if (state.solved) cls += ' solved';
+          else if (a.badCells[k]) cls += ' bad';
+          if (state.hintCells[k]) cls += ' hinted';
+          var inner = '';
+          if (v >= 1) inner = '<span class="cv">' + v + '</span>';
+          else if (state.memo[r][c]) {
+            var mm = state.memo[r][c];
+            inner = '<span class="mm">';
+            for (var d = 1; d <= 9; d++) inner += '<span class="' + ((mm & (1 << (d - 1))) ? 'on' : '') + '">' + d + '</span>';
+            inner += '</span>';
+          }
+          html += '<button type="button" class="' + cls + '" data-r="' + r + '" data-c="' + c + '" role="gridcell"' +
+            ' aria-label="' + (r + 1) + '행 ' + (c + 1) + '열' + (v ? ' ' + v : ' 빈 칸') + '">' + inner + '</button>';
+        } else {
+          var key = r + ',' + c;
+          var ca = clueA[key], cd = clueD[key];
+          var aCls = 'cl cl-a' + (ca === 'done' ? ' done' : (ca === 'over' ? ' over' : (ca === 'wrong' ? ' wrong' : '')));
+          var dCls = 'cl cl-d' + (cd === 'done' ? ' done' : (cd === 'over' ? ' over' : (cd === 'wrong' ? ' wrong' : '')));
+          var ac = (cell && cell[0]) ? cell[0] : '';
+          var dc = (cell && cell[1]) ? cell[1] : '';
+          html += '<div class="cell black" role="gridcell"' + (ac ? ' data-a="' + ac + '"' : '') + (dc ? ' data-d="' + dc + '"' : '') + '>' +
+            (ac ? '<span class="' + aCls + '" data-clue="a">' + ac + '</span>' : '') +
+            (dc ? '<span class="' + dCls + '" data-clue="d">' + dc + '</span>' : '') + '</div>';
+        }
+      }
+    }
+    el.board.style.gridTemplateColumns = 'repeat(' + puz.cols + ', minmax(0, 1fr))';
+    el.board.innerHTML = html;
+
+    // 입력 패널
+    el.memoBtn.setAttribute('aria-pressed', state.memoMode ? 'true' : 'false');
+    el.memoBtn.textContent = state.memoMode ? '✏️ 후보 메모 켜짐' : '✏️ 후보 메모 모드';
+    var sr = state.sel.r, sc = state.sel.c;
+    el.selMini.textContent = isWhiteCell(sr, sc) ? ('선택: ' + (sr + 1) + '행 ' + (sc + 1) + '열' + (state.memoMode ? ' · 메모' : '')) : '칸 선택';
+
+    // 기록
+    el.recList.innerHTML = DIFFS.map(function (d) {
+      var r = rec[d];
+      return '<li class="' + (d === state.diff ? 'cur' : '') + '" data-diff="' + d + '">' +
+        '<span class="rk"><i style="background:' + DIFF_COLOR[d] + '"></i>' + DIFF_KO[d] + '</span>' +
+        '<span class="rv">' + (r.best === null ? '—' : fmtTime(r.best)) + ' · 완성 ' + (r.solved || 0) + '판</span></li>';
+    }).join('');
+  }
+
+  /* ---------- 이벤트 ---------- */
+  el.board.addEventListener('click', function (e) {
+    var b = e.target.closest('.cell.white');
+    if (!b) return;
+    select(Number(b.getAttribute('data-r')), Number(b.getAttribute('data-c')));
+  });
+  el.keypad.addEventListener('click', function (e) {
+    var b = e.target.closest('.key');
+    if (!b) return;
+    var d = Number(b.getAttribute('data-d'));
+    if (d === 0) { clearSelected(); } else { inputDigit(d); }
+    b.blur();
+  });
+  el.diffSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('.seg-btn');
+    if (!b) return;
+    loadPuzzle(b.getAttribute('data-diff'), 0);
+    b.blur();
+  });
+  el.puzzleSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('.seg-btn');
+    if (!b) return;
+    loadPuzzle(state.diff, Number(b.getAttribute('data-idx')));
+    b.blur();
+  });
+  el.memoBtn.addEventListener('click', function () { toggleMemo(); this.blur(); });
+  el.hintBtn.addEventListener('click', function () {
+    var r = hint();
+    if (r.ok) toast('힌트: ' + (r.r + 1) + '행 ' + (r.c + 1) + '열에 ' + r.val + '을 넣었어요');
+    else toast(r.error);
+    this.blur();
+  });
+  el.checkBtn.addEventListener('click', function () { check(); this.blur(); });
+  el.resetBtn.addEventListener('click', function () {
+    if (!resetArmed) {
+      resetArmed = true;
+      setBoardMsg('한 번 더 누르면 이 판을 처음부터 다시 시작해요.', '');
+      toast('한 번 더 누르면 이 판을 처음부터 다시 시작해요');
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(function () { resetArmed = false; }, 3000);
+      this.blur(); return;
+    }
+    resetArmed = false;
+    resetPuzzle();
+    setBoardMsg('판을 처음부터 다시 시작했어요.', '');
+    toast('이 판을 처음부터 다시 시작했어요');
+    this.blur();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      var dr = e.key === 'ArrowUp' ? -1 : (e.key === 'ArrowDown' ? 1 : 0);
+      var dc = e.key === 'ArrowLeft' ? -1 : (e.key === 'ArrowRight' ? 1 : 0);
+      var r = state.sel.r, c = state.sel.c, guard = 0;
+      while (guard++ < 20) {
+        r += dr; c += dc;
+        if (!isWhiteCell(r, c)) break;
+        state.sel = { r: r, c: c };
+        e.preventDefault();
+        render();
+        return;
+      }
+      return;
+    }
+    if (/^[1-9]$/.test(e.key)) { inputDigit(Number(e.key)); e.preventDefault(); return; }
+    if (e.key === 'Backspace' || e.key === 'Delete') { clearSelected(); e.preventDefault(); return; }
+    if (e.key === 'm' || e.key === 'M') { toggleMemo(); e.preventDefault(); return; }
+  });
+
+  /* ---------- 시작: 마지막으로 보던 난이도·판 복원 ---------- */
+  var lastSel = readJSON('kakuro:last:v1', null);
+  if (lastSel && KAKURO_PUZZLES[lastSel.diff] && typeof lastSel.idx === 'number') {
+    loadPuzzle(lastSel.diff, lastSel.idx);
+  } else {
+    loadPuzzle('easy', 0);
+  }
+
+  window.KK = {
+    PUZZLES: KAKURO_PUZZLES, DIFFS: DIFFS, DIFF_KO: DIFF_KO,
+    runsOf: runsOf, runs: runs, analyze: function (grid) { return analyze(grid || state.grid); },
+    puzzle: puzzle,
+    state: function () {
+      return JSON.parse(JSON.stringify({
+        diff: state.diff, idx: state.idx, id: puzzle().id,
+        grid: state.grid, memo: state.memo, sel: state.sel, memoMode: state.memoMode,
+        hints: state.hints, elapsed: state.elapsed, started: state.started, solved: state.solved,
+        records: readRecords()
+      }));
+    },
+    loadPuzzle: loadPuzzle, resetPuzzle: resetPuzzle,
+    select: select, inputDigit: inputDigit, clearSelected: clearSelected, toggleMemo: toggleMemo,
+    hint: hint, check: check, analyzeCurrent: function () { return analyze(state.grid); },
+    setElapsed: function (sec) { state.elapsed = Math.max(0, Number(sec) || 0); state.started = true; render(); return state.elapsed; },
+    records: readRecords, fmtTime: fmtTime,
+    whiteCells: function () { return whiteCells(puzzle()); }
+  };
+})();
+</script>
+</body>
+</html>

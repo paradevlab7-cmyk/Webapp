@@ -20,6 +20,7 @@
     chips: $('#chips'),
     legend: $('#catLegend'),
     legendItems: $('#legendItems'),
+    legendTip: $('#legendTip'),
     search: $('#search'),
     searchClear: $('#searchClear'),
     sort: $('#sortSelect'),
@@ -515,6 +516,12 @@
       var tipSeg = tipCat && el.distBar ? el.distBar.querySelector('.dist-seg[data-cat="' + tipCat + '"]') : null;
       if (tipSeg) showDistTip(tipSeg); else hideDistTip();
     }
+    // 2026-12-28: 범례 툴팁도 필터가 바뀌면 문구를 갱신한다
+    if (el.legendTip && !el.legendTip.hidden) {
+      var ltipCat = el.legendTip.getAttribute('data-cat');
+      var ltipBtn = ltipCat && el.legendItems ? el.legendItems.querySelector('.legend-item[data-cat="' + ltipCat + '"]') : null;
+      if (ltipBtn) showLegendTip(ltipBtn); else hideLegendTip();
+    }
   }
 
   /* 2026-12-25 개선: 분포 막대 칸 hover·focus 값 툴팁.
@@ -543,6 +550,37 @@
     left = Math.max(minLeft, Math.min(maxLeft, left));
     el.distTip.style.left = Math.round(left) + 'px';
     el.distTip.style.top = Math.round(seg.offsetTop - 7) + 'px';
+  }
+
+  /* 2026-12-28 개선: 날짜 그룹 색 범례 항목 hover·focus 툴팁.
+     범례 항목에는 '대표 분류인 날 N일' 만 숫자로 보여서, 전체 앱 수·비율과
+     누르면 무슨 일이 일어나는지(분류 필터)를 툴팁(#legendTip)으로 즉시 보여 준다. */
+  function hideLegendTip() {
+    if (!el.legendTip) return;
+    el.legendTip.hidden = true;
+    el.legendTip.textContent = '';
+    el.legendTip.removeAttribute('data-cat');
+  }
+  function showLegendTip(btn) {
+    if (!el.legendTip || !btn || !el.legend) return;
+    var cat = btn.getAttribute('data-cat');
+    var label = btn.getAttribute('data-label') || cat;
+    var days = Number(btn.getAttribute('data-days')) || 0;
+    var n = Number(btn.getAttribute('data-n')) || 0;
+    var pct = btn.getAttribute('data-pct') || '0.0';
+    var on = state.cat === cat;
+    el.legendTip.textContent = label + ' — 대표 분류인 날 ' + days + '일 · 전체 ' + n + '개 (' + pct + '%)' +
+      (on ? ' · 눌러서 필터 해제' : ' · 눌러서 이 분류만 보기');
+    el.legendTip.setAttribute('data-cat', cat);
+    el.legendTip.hidden = false;
+    var left = btn.offsetLeft + btn.offsetWidth / 2;
+    var half = el.legendTip.offsetWidth / 2;
+    var maxLeft = Math.max(half + 4, el.legend.clientWidth - half - 4);
+    var minLeft = Math.min(half + 4, el.legend.clientWidth / 2);
+    if (left < minLeft) left = minLeft;
+    if (left > maxLeft) left = maxLeft;
+    el.legendTip.style.left = Math.round(left) + 'px';
+    el.legendTip.style.top = Math.round(btn.offsetTop - 7) + 'px';
   }
 
   function pickDistCat(id) {
@@ -797,18 +835,31 @@
     if (!state.group || !list.length) {
       el.legend.hidden = true;
       el.legendItems.innerHTML = '';
+      hideLegendTip();
       return;
     }
     var data = legendDays(list);
     el.legend.hidden = data.length === 0;
+    var totalApps = state.apps.length || 0;
     el.legendItems.innerHTML = data.map(function (x) {
       var tint = CAT_TINT[x.c.id] || 'var(--accent)';
+      var total = 0;
+      state.apps.forEach(function (a) { if (a.category === x.c.id) total += 1; });
+      var pctv = totalApps ? (Math.round(total / totalApps * 1000) / 10).toFixed(1) : '0.0';
       return '<button type="button" class="legend-item" data-cat="' + esc(x.c.id) + '"' +
+        ' data-label="' + esc(x.c.label) + '" data-days="' + x.n + '" data-n="' + total + '" data-pct="' + pctv + '"' +
         ' aria-pressed="' + (state.cat === x.c.id ? 'true' : 'false') + '"' +
         ' title="' + esc(x.c.label) + ' — 대표 분류인 날 ' + x.n + '일 · 눌러서 이 분류만 보기">' +
         '<span class="legend-dot" style="background:' + tint + '" aria-hidden="true"></span>' +
         esc(x.c.label) + '<span class="legend-n">' + x.n + '</span></button>';
     }).join('');
+    // 2026-12-28 개선: 항목에 마우스를 올리거나 포커스하면 값 툴팁(#legendTip)을 띄운다
+    Array.prototype.forEach.call(el.legendItems.querySelectorAll('.legend-item'), function (item) {
+      item.addEventListener('mouseenter', function () { showLegendTip(item); });
+      item.addEventListener('mouseleave', hideLegendTip);
+      item.addEventListener('focus', function () { showLegendTip(item); });
+      item.addEventListener('blur', hideLegendTip);
+    });
   }
 
   function render() {
@@ -1403,7 +1454,7 @@
       var node = e.target.closest('[data-cat]');
       if (!node) return;
       var k = e.key;
-      if (k === 'Escape') { hideDistTip(); return; }
+      if (k === 'Escape') { hideDistTip(); hideLegendTip(); return; }
       if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Home' || k === 'End') {
         var nodes = Array.prototype.slice.call(box.querySelectorAll('[data-cat]'));
         var idx = nodes.indexOf(node);
@@ -1595,6 +1646,7 @@
       return;
     }
     if (e.key === 'Escape' && !el.modal.hidden) { closeModal(); return; }
+    if (e.key === 'Escape' && el.legendTip && !el.legendTip.hidden) { hideLegendTip(); }
     if (e.key === '/' && el.modal.hidden) {
       var t = document.activeElement;
       var typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
