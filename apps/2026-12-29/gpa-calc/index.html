@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>학점(GPA) 계산기 — 4.5·4.3·4.0 만점 환산과 목표 학점 역산</title>
+<meta name="description" content="과목별 학점과 성적을 넣으면 GPA와 100점 환산 점수를 바로 계산하고, 4.5·4.3·4.0 만점 기준을 바꿔 보며, 목표 GPA에 필요한 남은 학기의 평균 평점까지 알려 주는 학점 계산기.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --violet:#a78bfa;--violet2:#8b5cf6;--sky:#38bdf8;--teal:#2dd4bf;--rose:#fb7185;--green:#34d399;--amber:#fbbf24;
+    --accent:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(167,139,250,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(56,189,248,.12),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(167,139,250,.14))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#1e1233;background:rgba(167,139,250,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#ddd3ff}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(6,16,24,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--violet);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(167,139,250,.26),transparent 70%),linear-gradient(180deg,#1c1733,#0b161f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#1e1233;background:var(--accent)}
+  .hero-big{font-size:clamp(34px,9vw,52px);font-weight:900;letter-spacing:-1.6px;line-height:1.12;color:#fff;word-break:keep-all;font-variant-numeric:tabular-nums}
+  .hero-big small{font-size:.4em;font-weight:800;margin-left:4px;color:#ddd3ff;letter-spacing:-.4px}
+  .hero-date{font-size:13px;font-weight:800;color:#dceefa;margin-top:4px;word-break:keep-all;font-variant-numeric:tabular-nums}
+  .hero-date b{color:#ddd3ff}
+  .hero-line{font-size:12.5px;color:#dceefa;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.6}
+  .hero-line b{color:#ddd3ff;overflow-wrap:anywhere}
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v.ok{color:#ddd3ff}
+
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg-btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:900;border-radius:12px;padding:9px 12px;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);letter-spacing:-.2px;transition:background .15s,border-color .15s,color .15s}
+  .seg-btn:hover{border-color:rgba(255,255,255,.28);color:var(--txt)}
+  .seg-btn[aria-pressed="true"]{border-color:rgba(167,139,250,.7);background:rgba(167,139,250,.16);color:#ddd3ff}
+  .seg-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .field{margin-top:11px;min-width:0}
+  .field label{display:block;font-size:12px;font-weight:900;color:var(--dim);margin-bottom:5px}
+  .field input,.field select{width:100%;font:inherit;font-size:15px;font-weight:800;color:var(--txt);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-width:0}
+  .field input::placeholder{color:#5f7a8b;font-weight:700}
+  .field input:focus-visible,.field select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .hint{font-size:11.5px;color:var(--dim2);font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.5}
+  .hint b{color:#ddd3ff}
+  .form-msg{font-size:12px;font-weight:800;color:#fecdd3;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.4);border-radius:11px;padding:8px 11px;margin:12px 0 0;word-break:keep-all}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:900;border-radius:12px;padding:11px 12px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);letter-spacing:-.2px;transition:background .15s,border-color .15s;min-width:0}
+  .btn:hover{border-color:rgba(255,255,255,.30)}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .btn.primary{border-color:transparent;background:linear-gradient(120deg,rgba(167,139,250,.95),rgba(139,92,246,.9));color:#160d2e}
+  .btn.small{padding:8px 10px;font-size:12px}
+  .btnrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+
+  .course{display:grid;grid-template-columns:minmax(0,1fr) 74px 86px 34px;gap:6px;align-items:center;margin-top:7px;min-width:0}
+  .course:first-child{margin-top:0}
+  .course input,.course select{width:100%;font:inherit;font-size:13px;font-weight:800;color:var(--txt);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:8px 8px;min-width:0}
+  .course input{font-size:13.5px}
+  .course input:focus-visible,.course select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .course .c-del{appearance:none;-webkit-appearance:none;font:inherit;font-size:12px;font-weight:900;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.04);color:var(--dim);cursor:pointer;padding:8px 0;min-width:0}
+  .course .c-del:hover{color:#fecdd3;border-color:rgba(251,113,133,.5)}
+  .course .c-del:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .course.is-top .c-name{color:#ddd3ff}
+  .add-row{display:grid;grid-template-columns:minmax(0,1fr) 74px 86px 54px;gap:6px;margin-top:12px;min-width:0}
+  .add-row input,.add-row select{width:100%;font:inherit;font-size:13px;font-weight:800;color:var(--txt);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:9px 8px;min-width:0}
+  .add-row input::placeholder{color:#5f7a8b;font-weight:700}
+  .add-row button{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:900;border-radius:10px;border:1px solid transparent;background:linear-gradient(120deg,rgba(167,139,250,.95),rgba(139,92,246,.9));color:#160d2e;cursor:pointer;padding:9px 0;min-width:0}
+  .add-row button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .empty{font-size:12.5px;font-weight:700;color:var(--dim2);text-align:center;padding:14px 8px;word-break:keep-all}
+
+  .res-rows{display:grid;gap:7px;margin-top:12px}
+  .res-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:13px;padding:10px 12px;background:rgba(255,255,255,.025);font-variant-numeric:tabular-nums;min-width:0}
+  .res-row .rk{font-size:12.5px;font-weight:800;color:var(--dim);min-width:0;word-break:keep-all}
+  .res-row .rk small{display:block;font-size:10.5px;color:var(--dim2);font-weight:700}
+  .res-row .rv{font-size:16px;font-weight:900;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .res-row.is-basis{border-color:rgba(167,139,250,.55);background:rgba(167,139,250,.08)}
+  .res-row.is-basis .rv{color:#ddd3ff}
+  .res-row.is-warn{border-color:rgba(251,113,133,.5);background:rgba(251,113,133,.07)}
+  .res-row.is-warn .rv{color:#fda4af}
+  .goal-note{font-size:12.5px;font-weight:800;color:#dceefa;margin:10px 0 0;word-break:keep-all;line-height:1.6}
+  .goal-note b{color:#ddd3ff}
+
+  .rules{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:12.5px;color:#cfe4f1;word-break:keep-all;line-height:1.6}
+  .rules li{padding-left:20px;position:relative}
+  .rules li:before{content:"✓";position:absolute;left:2px;top:0;color:var(--violet);font-weight:900}
+  .rules b{color:#ddd3ff}
+  .foot{margin-top:16px;font-size:11.5px;color:var(--dim2);line-height:1.7;word-break:keep-all}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;max-width:calc(100vw - 32px);
+    background:rgba(242,248,252,.96);color:#06131c;font-size:13px;font-weight:800;border-radius:12px;padding:10px 16px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 16px 34px -16px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  @media(max-width:400px){
+    .course{grid-template-columns:minmax(0,1fr) 66px 78px 30px;gap:4px}
+    .add-row{grid-template-columns:minmax(0,1fr) 66px 78px 50px;gap:4px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">학점(GPA) 계산기</span>
+  <h1>학점(GPA) 계산기</h1>
+  <p class="sub">과목별 <b>학점·성적</b>을 넣으면 <b>GPA</b>와 <b>100점 환산</b>이 바로 나와요. <b>4.5·4.3·4.0 만점</b>을 바꿔 볼 수 있고, <b>목표 GPA</b>에 필요한 남은 학기의 평균 평점도 계산해 드려요.</p>
+
+  <div class="layout">
+    <div>
+      <section id="hero" aria-label="학점 계산 결과">
+        <div class="hero-top">
+          <span class="hero-label">학점(GPA)</span>
+          <span class="badge" id="heroBadge">4.5 만점</span>
+        </div>
+        <div class="hero-big" id="heroBig">—</div>
+        <div class="hero-date" id="heroDate"></div>
+        <p class="hero-line" id="heroLine"></p>
+        <div class="kpis">
+          <div class="kpi"><div class="k">이수 학점</div><div class="v" id="kCredits">—</div></div>
+          <div class="kpi"><div class="k">총 평점</div><div class="v" id="kPoints">—</div></div>
+          <div class="kpi"><div class="k">GPA</div><div class="v ok" id="kGpa">—</div></div>
+          <div class="kpi"><div class="k">100점 환산</div><div class="v" id="kPct">—</div></div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-h"><h2>① <b>과목 성적</b></h2><span class="mini" id="courseMini">0과목</span></div>
+        <div id="courseList"></div>
+        <div id="courseEmpty" class="empty" hidden>아직 과목이 없어요. 아래에서 추가하거나 예시 과목을 채워 보세요.</div>
+        <p class="form-msg" id="listMsg" role="alert" hidden></p>
+        <div class="add-row">
+          <input id="cName" type="text" autocomplete="off" maxlength="30" placeholder="과목 이름 (예: 자료구조)" aria-label="새 과목 이름">
+          <select id="cCredits" aria-label="새 과목 학점"></select>
+          <select id="cGrade" aria-label="새 과목 성적"></select>
+          <button type="button" id="addBtn">+ 추가</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="btn primary" id="copyBtn">📋 결과 복사</button>
+          <button type="button" class="btn" id="exampleBtn">예시 과목 채우기</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="btn" id="clearAllBtn">모두 지우기</button>
+          <button type="button" class="btn" id="resetBtn">기본값으로</button>
+        </div>
+        <p class="hint">성적을 바꾸면 GPA가 바로 다시 계산돼요. 입력한 과목은 이 브라우저에 자동 저장됩니다.</p>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>② <b>만점 기준</b></h2><span class="mini" id="scaleMini">4.5 만점</span></div>
+        <div class="seg" id="scaleSeg" role="group" aria-label="만점 기준 선택">
+          <button type="button" class="seg-btn" data-scale="4.5" aria-pressed="true">4.5 만점</button>
+          <button type="button" class="seg-btn" data-scale="4.3" aria-pressed="false">4.3 만점</button>
+          <button type="button" class="seg-btn" data-scale="4.0" aria-pressed="false">4.0 만점</button>
+        </div>
+        <p class="hint" id="scaleHint">4.5 만점: A+ 4.5 · A 4.0 · B+ 3.5 · B 3.0 · C+ 2.5 · C 2.0 · D+ 1.5 · D 1.0 · F 0</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>③ <b>목표 GPA 역산</b></h2><span class="mini">남은 학기 필요 평점</span></div>
+        <div class="field">
+          <label for="goal">목표 GPA</label>
+          <input id="goal" type="number" inputmode="decimal" step="0.01" min="0" max="4.5" value="4.0">
+        </div>
+        <div class="field">
+          <label for="remaining">앞으로 들을 학점 (남은 학점)</label>
+          <input id="remaining" type="number" inputmode="numeric" step="1" min="0" max="60" value="18">
+        </div>
+        <p class="form-msg" id="goalMsg" role="alert" hidden></p>
+        <div class="res-rows">
+          <div class="res-row is-basis" id="rowNeeded">
+            <span class="rk">필요 평균 평점 <small>남은 학기에서 받아야 하는 평균</small></span>
+            <span class="rv" id="rNeeded">—</span>
+          </div>
+          <div class="res-row" id="rowBracket">
+            <span class="rk">환산 등급 <small>필요 평점에 가까운 등급</small></span>
+            <span class="rv" id="rBracket">—</span>
+          </div>
+          <div class="res-row" id="rowMax">
+            <span class="rk">최대 가능 GPA <small>남은 학점을 모두 만점 받으면</small></span>
+            <span class="rv" id="rMax">—</span>
+          </div>
+        </div>
+        <p class="goal-note" id="goalNote"></p>
+        <p class="hint">계산식: 필요 평균 = (목표 GPA × (이수 학점 + 남은 학점) − 지금까지의 총 평점) ÷ 남은 학점</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>④ <b>학점 계산 안내</b></h2></div>
+        <ul class="rules">
+          <li><b>GPA = 총 평점 ÷ 이수 학점.</b> 총 평점은 과목마다 (학점 × 평점)을 더한 값이에요.</li>
+          <li><b>4.5 만점</b>은 A+ 4.5·A 4.0·B+ 3.5·B 3.0…처럼 0.5 간격이에요. <b>4.3 만점</b>은 A+ 4.3·A 4.0·A− 3.7…로 0.1~0.3 단위예요.</li>
+          <li>만점을 바꾸면 마이너스 등급이 없는 <b>4.5 만점에서는 A−→A</b>처럼 같은 글자 등급으로 맞춰요.</li>
+          <li><b>100점 환산</b>은 GPA ÷ 만점 × 100으로 단순 비례 환산한 <b>참고용</b> 값이에요. 학교마다 환산식이 달라요.</li>
+          <li><b>P·NP(이수/불이수)</b> 과목은 평점에 넣지 않으므로 이 계산기에서 빼고 입력하세요.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">외부 라이브러리·폰트·CDN 요청 0개. GPA·환산 점수는 참고용 계산이며, 졸업·장학 기준은 학교 학칙과 성적표를 확인하세요. 입력값은 브라우저 localStorage에만 저장됩니다.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORE = 'gpa-calc:v1';
+  var SCALES = ['4.5', '4.3', '4.0'];
+  var SCALE_MAX = { '4.5': 4.5, '4.3': 4.3, '4.0': 4.0 };
+  var GRADE_ORDER = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F'];
+  /* 평점표 — 대학별로 조금씩 다르지만 널리 쓰는 표준 환산 기준 */
+  var SCALE_POINTS = {
+    '4.5': { 'A+': 4.5, 'A': 4.0, 'B+': 3.5, 'B': 3.0, 'C+': 2.5, 'C': 2.0, 'D+': 1.5, 'D': 1.0, 'F': 0.0 },
+    '4.3': { 'A+': 4.3, 'A': 4.0, 'A-': 3.7, 'B+': 3.3, 'B': 3.0, 'B-': 2.7, 'C+': 2.3, 'C': 2.0, 'C-': 1.7, 'D+': 1.3, 'D': 1.0, 'D-': 0.7, 'F': 0.0 },
+    '4.0': { 'A+': 4.0, 'A': 4.0, 'A-': 3.7, 'B+': 3.3, 'B': 3.0, 'B-': 2.7, 'C+': 2.3, 'C': 2.0, 'C-': 1.7, 'D+': 1.3, 'D': 1.0, 'D-': 0.7, 'F': 0.0 }
+  };
+  var SCALE_DESC = {
+    '4.5': '4.5 만점: A+ 4.5 · A 4.0 · B+ 3.5 · B 3.0 · C+ 2.5 · C 2.0 · D+ 1.5 · D 1.0 · F 0',
+    '4.3': '4.3 만점: A+ 4.3 · A 4.0 · A− 3.7 · B+ 3.3 · B 3.0 · B− 2.7 · C+ 2.3 · C 2.0 · C− 1.7 · D+ 1.3 · D 1.0 · D− 0.7 · F 0',
+    '4.0': '4.0 만점: A+ 4.0 · A 4.0 · A− 3.7 · B+ 3.3 · B 3.0 · B− 2.7 · C+ 2.3 · C 2.0 · C− 1.7 · D+ 1.3 · D 1.0 · D− 0.7 · F 0'
+  };
+  var MAX_COURSES = 20;
+  var MAX_CREDITS = 6;
+  var MAX_REMAINING = 60;
+
+  /* 예시 — 4.5 만점 기준 15학점, 총 평점 58.50, GPA 3.90 */
+  var EXAMPLE = [
+    { name: '전공기초', credits: 3, grade: 'A+' },
+    { name: '자료구조', credits: 3, grade: 'A' },
+    { name: '통계학개론', credits: 3, grade: 'B+' },
+    { name: '교양영어', credits: 2, grade: 'A+' },
+    { name: '일반수학', credits: 3, grade: 'B' },
+    { name: '체육', credits: 1, grade: 'A+' }
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function round2(x) { return Math.round(x * 100 + (x >= 0 ? 1e-9 : -1e-9)) / 100; }
+  function fmt2(x) { return (Math.round(x * 100) / 100).toFixed(2); }
+
+  /* ---------- 평점표 ---------- */
+  function gradesFor(scale) {
+    var map = SCALE_POINTS[scale] || SCALE_POINTS['4.5'];
+    return GRADE_ORDER.filter(function (g) { return Object.prototype.hasOwnProperty.call(map, g); });
+  }
+  function pointsOf(scale, grade) {
+    var map = SCALE_POINTS[scale] || SCALE_POINTS['4.5'];
+    if (Object.prototype.hasOwnProperty.call(map, grade)) return map[grade];
+    return null;
+  }
+  /* 만점을 바꿀 때 없는 등급(A− 등)은 같은 글자 등급으로 맞춘다 */
+  function mapGrade(grade, toScale) {
+    if (pointsOf(toScale, grade) !== null) return grade;
+    var base = String(grade).charAt(0);
+    if (pointsOf(toScale, base) !== null) return base;
+    return 'A';
+  }
+
+  /* ---------- 계산 ---------- */
+  function normCourses(courses) {
+    var out = [];
+    if (!Array.isArray(courses)) return out;
+    for (var i = 0; i < courses.length; i++) {
+      var c = courses[i] || {};
+      var cr = parseInt(c.credits, 10);
+      if (!(cr >= 1 && cr <= MAX_CREDITS)) continue;
+      out.push({ id: String(c.id || ('c' + (i + 1))), name: String(c.name || ''), credits: cr, grade: String(c.grade || 'A') });
+    }
+    return out;
+  }
+
+  function calc(courses, scale, goal, remaining) {
+    if (SCALES.indexOf(scale) === -1) scale = '4.5';
+    var smax = SCALE_MAX[scale];
+    var list = normCourses(courses);
+    var credits = 0, pointsX10 = 0;   // pointsX10 = 총 평점 × 10 (정수)
+    for (var i = 0; i < list.length; i++) {
+      var p = pointsOf(scale, list[i].grade);
+      if (p === null) { p = pointsOf(scale, mapGrade(list[i].grade, scale)); }
+      credits += list[i].credits;
+      pointsX10 += list[i].credits * Math.round(p * 10);
+    }
+    var gTen = goal === '' || goal === null || goal === undefined ? NaN : Number(goal);
+    var rem = remaining === '' || remaining === null || remaining === undefined ? NaN : Number(remaining);
+    var r = {
+      ok: true, scale: scale, scaleMax: smax, credits: credits, points: pointsX10 / 10,
+      gpa: null, pct: null, goal: null, remaining: null, needed: null, status: 'none',
+      bracket: null, maxGpa: null, validGoal: false, validRemaining: false, error: ''
+    };
+    if (credits > 0) {
+      var gpaCenti = Math.round(pointsX10 * 10 / credits);
+      r.gpa = gpaCenti / 100;
+      r.pct = Math.round(gpaCenti * 10 / smax) / 10;
+    }
+    /* 목표·남은 학점 검증 */
+    if (isNaN(gTen) || isNaN(rem) || goal === '' || remaining === '') {
+      r.error = '목표 GPA와 남은 학점을 숫자로 입력해 주세요.';
+      r.status = 'invalid';
+      return r;
+    }
+    if (!(gTen >= 0 && gTen <= smax)) {
+      r.error = '목표 GPA는 0 ~ ' + smax + ' 사이로 입력해 주세요.';
+      r.status = 'invalid';
+      return r;
+    }
+    if (!Number.isInteger(rem) || rem < 0 || rem > MAX_REMAINING) {
+      r.error = '남은 학점은 0 ~ ' + MAX_REMAINING + ' 사이 정수로 입력해 주세요.';
+      r.status = 'invalid';
+      return r;
+    }
+    r.validGoal = true; r.validRemaining = true;
+    r.goal = round2(gTen); r.remaining = rem;
+    var total = credits + rem;
+    if (rem === 0 || total === 0) {
+      r.status = 'noRemaining';
+      r.maxGpa = r.gpa;
+      return r;
+    }
+    var goalCenti = Math.round(gTen * 100);
+    var neededCenti = Math.round((goalCenti * total - pointsX10 * 10) / rem);
+    r.needed = neededCenti / 100;
+    var maxPointsX10 = pointsX10 + Math.round(smax * 10) * rem;
+    r.maxGpa = Math.round(maxPointsX10 * 10 / total) / 100;
+    if (neededCenti > Math.round(smax * 100)) {
+      r.status = 'impossible';
+      return r;
+    }
+    if (neededCenti <= 0) { r.status = 'done'; return r; }
+    r.status = 'ok';
+    /* 등급 구간: 필요한 평점과 같거나 가까운 등급 */
+    var grades = gradesFor(scale);
+    var exact = null, lo = null, hi = null;
+    for (var k = 0; k < grades.length; k++) {
+      var gp = Math.round(pointsOf(scale, grades[k]) * 100);
+      if (gp === neededCenti) { exact = grades[k]; break; }
+      if (gp < neededCenti && (lo === null || gp > Math.round(pointsOf(scale, lo) * 100))) lo = grades[k];
+      if (gp > neededCenti && (hi === null || gp < Math.round(pointsOf(scale, hi) * 100))) hi = grades[k];
+    }
+    if (exact) r.bracket = { kind: 'exact', lo: exact, loPt: pointsOf(scale, exact), hi: exact, hiPt: pointsOf(scale, exact) };
+    else if (lo && hi) r.bracket = { kind: 'between', lo: lo, loPt: pointsOf(scale, lo), hi: hi, hiPt: pointsOf(scale, hi) };
+    else if (hi) r.bracket = { kind: 'atleast', lo: hi, loPt: pointsOf(scale, hi), hi: hi, hiPt: pointsOf(scale, hi) };
+    else r.bracket = null;
+    return r;
+  }
+
+  function bracketLabel(br) {
+    if (!br) return '—';
+    if (br.kind === 'exact') return br.lo + ' (' + br.loPt.toFixed(1) + ')';
+    if (br.kind === 'between') return br.lo + ' (' + br.loPt.toFixed(1) + ') ~ ' + br.hi + ' (' + br.hiPt.toFixed(1) + ') 사이';
+    return br.lo + ' (' + br.loPt.toFixed(1) + ') 이상';
+  }
+
+  /* ---------- 상태 ---------- */
+  var state = {
+    scale: '4.5',
+    courses: [],
+    goal: '4.0',
+    remaining: '18',
+    seq: 1
+  };
+  var clearArmed = false;
+
+  function nextId() {
+    state.seq = (state.seq || 1) + 1;
+    return 'c' + state.seq;
+  }
+  function exampleCourses() {
+    var out = [];
+    for (var i = 0; i < EXAMPLE.length; i++) {
+      out.push({ id: 'c' + (i + 1), name: EXAMPLE[i].name, credits: EXAMPLE[i].credits, grade: EXAMPLE[i].grade });
+    }
+    return out;
+  }
+  function defaultState() {
+    return { scale: '4.5', courses: exampleCourses(), goal: '4.0', remaining: '18', seq: EXAMPLE.length + 1 };
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) { state = defaultState(); return; }
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') { state = defaultState(); return; }
+      var sc = SCALES.indexOf(d.scale) !== -1 ? d.scale : '4.5';
+      var list = normCourses(d.courses).map(function (c, i) {
+        return { id: c.id || ('c' + (i + 1)), name: c.name, credits: c.credits, grade: mapGrade(c.grade, sc) };
+      });
+      state = {
+        scale: sc,
+        courses: list,
+        goal: (d.goal === undefined || d.goal === null) ? '4.0' : String(d.goal),
+        remaining: (d.remaining === undefined || d.remaining === null) ? '18' : String(d.remaining),
+        seq: (typeof d.seq === 'number' && d.seq >= 1) ? d.seq : list.length + 1
+      };
+      if (list.length === 0) state.courses = [];
+    } catch (e) { state = defaultState(); }
+  }
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {}
+  }
+
+  var el = {
+    heroBadge: $('heroBadge'), heroBig: $('heroBig'), heroDate: $('heroDate'), heroLine: $('heroLine'),
+    kCredits: $('kCredits'), kPoints: $('kPoints'), kGpa: $('kGpa'), kPct: $('kPct'),
+    courseList: $('courseList'), courseEmpty: $('courseEmpty'), courseMini: $('courseMini'), listMsg: $('listMsg'),
+    cName: $('cName'), cCredits: $('cCredits'), cGrade: $('cGrade'), addBtn: $('addBtn'),
+    copyBtn: $('copyBtn'), exampleBtn: $('exampleBtn'), clearAllBtn: $('clearAllBtn'), resetBtn: $('resetBtn'),
+    scaleSeg: $('scaleSeg'), scaleMini: $('scaleMini'), scaleHint: $('scaleHint'),
+    goal: $('goal'), remaining: $('remaining'), goalMsg: $('goalMsg'),
+    rNeeded: $('rNeeded'), rBracket: $('rBracket'), rMax: $('rMax'), rowNeeded: $('rowNeeded'),
+    rowBracket: $('rowBracket'), rowMax: $('rowMax'), goalNote: $('goalNote'),
+    toast: $('toast')
+  };
+
+  var toastTimer = null;
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 1900);
+  }
+
+  /* ---------- 렌더 ---------- */
+  function buildSelects() {
+    var credHtml = '';
+    for (var i = 1; i <= MAX_CREDITS; i++) credHtml += '<option value="' + i + '">' + i + '학점</option>';
+    el.cCredits.innerHTML = credHtml;
+    el.cCredits.value = '3';
+    buildGradeSelect();
+  }
+  function buildGradeSelect() {
+    var grades = gradesFor(state.scale);
+    var cur = el.cGrade.value;
+    el.cGrade.innerHTML = grades.map(function (g) {
+      var p = pointsOf(state.scale, g);
+      return '<option value="' + esc(g) + '">' + esc(g) + ' (' + p.toFixed(1) + ')</option>';
+    }).join('');
+    if (grades.indexOf(cur) !== -1) el.cGrade.value = cur;
+  }
+
+  function renderCourses() {
+    var grades = gradesFor(state.scale);
+    el.courseMini.textContent = state.courses.length + '과목';
+    if (state.courses.length === 0) {
+      el.courseList.innerHTML = '';
+      el.courseEmpty.hidden = false;
+      return;
+    }
+    el.courseEmpty.hidden = true;
+    el.courseList.innerHTML = state.courses.map(function (c, i) {
+      var opts = grades.map(function (g) {
+        return '<option value="' + esc(g) + '"' + (g === c.grade ? ' selected' : '') + '>' + esc(g) + ' (' + pointsOf(state.scale, g).toFixed(1) + ')</option>';
+      }).join('');
+      var cOpts = '';
+      for (var k = 1; k <= MAX_CREDITS; k++) cOpts += '<option value="' + k + '"' + (k === c.credits ? ' selected' : '') + '>' + k + '학점</option>';
+      return '<div class="course" data-id="' + esc(c.id) + '">' +
+        '<input class="c-name" data-f="name" type="text" maxlength="30" value="' + esc(c.name) + '" aria-label="' + (i + 1) + '번째 과목 이름" placeholder="과목 이름">' +
+        '<select class="c-cred" data-f="credits" aria-label="' + (i + 1) + '번째 과목 학점">' + cOpts + '</select>' +
+        '<select class="c-grade" data-f="grade" aria-label="' + (i + 1) + '번째 과목 성적">' + opts + '</select>' +
+        '<button type="button" class="c-del" data-del aria-label="' + esc(c.name || ('과목 ' + (i + 1))) + ' 삭제" title="과목 삭제">✕</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  function setMsg(node, text) {
+    if (text) { node.textContent = text; node.hidden = false; }
+    else { node.textContent = ''; node.hidden = true; }
+  }
+
+  function renderHeroAndGoal() {
+    var r = calc(state.courses, state.scale, state.goal, state.remaining);
+    var smax = r.scaleMax;
+    el.heroBadge.textContent = state.scale + ' 만점';
+    el.scaleMini.textContent = state.scale + ' 만점';
+    el.scaleHint.textContent = SCALE_DESC[state.scale];
+
+    if (r.credits > 0) {
+      el.heroBig.innerHTML = r.gpa.toFixed(2) + '<small>/ ' + state.scale + '</small>';
+      el.heroDate.innerHTML = '<b>' + r.credits + '학점</b> · 총 평점 <b>' + fmt2(r.points) + '</b> · 100점 환산 <b>' + r.pct.toFixed(1) + '점</b>';
+      el.kCredits.textContent = r.credits + '학점';
+      el.kPoints.textContent = fmt2(r.points);
+      el.kGpa.textContent = r.gpa.toFixed(2);
+      el.kPct.textContent = r.pct.toFixed(1) + '점';
+    } else {
+      el.heroBig.innerHTML = '—<small>/ ' + state.scale + '</small>';
+      el.heroDate.textContent = '과목을 추가하면 GPA가 계산돼요';
+      el.kCredits.textContent = '0학점';
+      el.kPoints.textContent = '0.00';
+      el.kGpa.textContent = '—';
+      el.kPct.textContent = '—';
+    }
+
+    /* 목표 역산 */
+    setMsg(el.goalMsg, r.status === 'invalid' ? r.error : '');
+    el.rowNeeded.classList.remove('is-warn');
+    if (r.status === 'invalid') {
+      el.rNeeded.textContent = '—';
+      el.rBracket.textContent = '—';
+      el.rMax.textContent = '—';
+      el.goalNote.textContent = '';
+      el.heroLine.innerHTML = '목표 GPA와 남은 학점을 확인해 주세요.';
+    } else if (r.status === 'noRemaining') {
+      el.rNeeded.textContent = '—';
+      el.rBracket.textContent = '—';
+      el.rMax.textContent = r.maxGpa === null ? '—' : r.maxGpa.toFixed(2);
+      el.goalNote.innerHTML = '남은 학점이 0이라 목표 역산은 하지 않아요. 남은 학점을 1 이상 넣어 보세요.';
+      el.heroLine.innerHTML = '남은 학점을 넣으면 목표 <b>' + r.goal.toFixed(2) + '</b>에 필요한 평균 평점을 알려 드려요.';
+    } else if (r.status === 'impossible') {
+      el.rowNeeded.classList.add('is-warn');
+      el.rNeeded.textContent = r.needed.toFixed(2) + ' / ' + state.scale + ' (불가)';
+      el.rBracket.textContent = '—';
+      el.rMax.textContent = r.maxGpa.toFixed(2) + ' / ' + state.scale;
+      el.goalNote.innerHTML = '남은 ' + r.remaining + '학점으로는 목표 <b>' + r.goal.toFixed(2) + '</b>에 닿지 못해요. 모두 만점을 받아도 최대 <b>' + r.maxGpa.toFixed(2) + '</b>까지 가능해요.';
+      el.heroLine.innerHTML = '목표 <b>' + r.goal.toFixed(2) + '</b>는 어려워요 — 남은 ' + r.remaining + '학점을 모두 만점 받아도 최대 <b>' + r.maxGpa.toFixed(2) + '</b>까지예요.';
+    } else if (r.status === 'done') {
+      el.rNeeded.textContent = '0.00 (이미 달성)';
+      el.rBracket.textContent = '—';
+      el.rMax.textContent = r.maxGpa === null ? '—' : r.maxGpa.toFixed(2) + ' / ' + state.scale;
+      el.goalNote.innerHTML = '지금 GPA <b>' + (r.gpa === null ? '—' : r.gpa.toFixed(2)) + '</b>로 이미 목표 <b>' + r.goal.toFixed(2) + '</b>를 넘었어요. 남은 학점에서는 0점(F)만 받아도 목표를 지킬 수 있어요.';
+      el.heroLine.innerHTML = '이미 목표 <b>' + r.goal.toFixed(2) + '</b>를 넘었어요 — 남은 ' + r.remaining + '학점은 여유가 있어요.';
+    } else {
+      el.rNeeded.textContent = r.needed.toFixed(2) + ' / ' + state.scale;
+      el.rBracket.textContent = bracketLabel(r.bracket);
+      el.rMax.textContent = r.maxGpa === null ? '—' : r.maxGpa.toFixed(2) + ' / ' + state.scale;
+      var extra = r.needed > smax - 0.5 ? ' 거의 만점을 받아야 해요.' : '';
+      el.goalNote.innerHTML = '목표 <b>' + r.goal.toFixed(2) + '</b>를 위해 남은 ' + r.remaining + '학점에서 평균 <b>' + r.needed.toFixed(2) + '</b> 이상을 받아야 해요.' + extra;
+      el.heroLine.innerHTML = '목표 <b>' + r.goal.toFixed(2) + '</b>까지 남은 ' + r.remaining + '학점에서 필요한 평균 평점은 <b>' + r.needed.toFixed(2) + '</b>' +
+        (r.bracket ? ' (' + esc(bracketLabel(r.bracket)) + ')' : '') + '예요.';
+    }
+    return r;
+  }
+
+  function render() {
+    var segs = el.scaleSeg.querySelectorAll('.seg-btn');
+    for (var i = 0; i < segs.length; i++) segs[i].setAttribute('aria-pressed', segs[i].getAttribute('data-scale') === state.scale ? 'true' : 'false');
+    el.goal.max = state.scale;
+    el.goal.value = state.goal;
+    el.remaining.value = state.remaining;
+    renderCourses();
+    renderHeroAndGoal();
+  }
+
+  /* ---------- 과목 조작 ---------- */
+  function addCourse(name, credits, grade) {
+    name = String(name === undefined || name === null ? '' : name).trim();
+    credits = parseInt(credits, 10);
+    if (!name) return { ok: false, error: '과목 이름을 입력해 주세요.' };
+    if (name.length > 30) return { ok: false, error: '과목 이름은 30자 이하로 입력해 주세요.' };
+    if (!(credits >= 1 && credits <= MAX_CREDITS)) return { ok: false, error: '학점은 1 ~ 6 사이로 골라 주세요.' };
+    if (pointsOf(state.scale, grade) === null) return { ok: false, error: '성적을 다시 골라 주세요.' };
+    if (state.courses.length >= MAX_COURSES) return { ok: false, error: '과목은 ' + MAX_COURSES + '개까지 넣을 수 있어요.' };
+    state.courses.push({ id: nextId(), name: name, credits: credits, grade: grade });
+    save();
+    return { ok: true };
+  }
+  function removeCourse(id) {
+    var before = state.courses.length;
+    state.courses = state.courses.filter(function (c) { return c.id !== id; });
+    if (state.courses.length === before) return false;
+    save();
+    return true;
+  }
+  function setScale(scale) {
+    if (SCALES.indexOf(scale) === -1 || scale === state.scale) return false;
+    state.scale = scale;
+    for (var i = 0; i < state.courses.length; i++) state.courses[i].grade = mapGrade(state.courses[i].grade, scale);
+    var smax = SCALE_MAX[scale];
+    if (state.goal !== '' && Number(state.goal) > smax) state.goal = smax.toFixed(1);
+    save();
+    buildGradeSelect();
+    return true;
+  }
+  function fillExample() {
+    state.courses = exampleCourses();
+    state.scale = '4.5';
+    state.seq = EXAMPLE.length + 1;
+    state.goal = '4.0';
+    state.remaining = '18';
+    save();
+    buildGradeSelect();
+  }
+  function clearAll() {
+    state.courses = [];
+    save();
+  }
+
+  function summary() {
+    var r = calc(state.courses, state.scale, state.goal, state.remaining);
+    if (r.credits === 0) return '';
+    var s = '[학점 계산] ' + state.scale + ' 만점 · ' + r.credits + '학점 · 총 평점 ' + fmt2(r.points) + ' · GPA ' + r.gpa.toFixed(2) + ' (100점 환산 ' + r.pct.toFixed(1) + '점)';
+    if (r.status === 'ok') {
+      s += '\n목표 ' + r.goal.toFixed(2) + ' · 남은 ' + r.remaining + '학점 → 필요 평균 평점 ' + r.needed.toFixed(2) + (r.bracket ? ' (' + bracketLabel(r.bracket) + ')' : '') + ' · 최대 가능 ' + r.maxGpa.toFixed(2);
+    } else if (r.status === 'impossible') {
+      s += '\n목표 ' + r.goal.toFixed(2) + ' · 남은 ' + r.remaining + '학점 → 달성 불가 (최대 ' + r.maxGpa.toFixed(2) + ')';
+    } else if (r.status === 'done') {
+      s += '\n목표 ' + r.goal.toFixed(2) + ' → 이미 달성';
+    }
+    return s;
+  }
+
+  /* ---------- 이벤트 ---------- */
+  el.scaleSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('.seg-btn');
+    if (!b) return;
+    if (setScale(b.getAttribute('data-scale'))) {
+      render();
+      toast(state.scale + ' 만점 기준으로 바꿨어요');
+    }
+    b.blur();
+  });
+
+  el.courseList.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-del]');
+    if (!b) return;
+    var row = b.closest('.course');
+    if (!row) return;
+    var id = row.getAttribute('data-id');
+    var c = null;
+    for (var i = 0; i < state.courses.length; i++) if (state.courses[i].id === id) c = state.courses[i];
+    if (removeCourse(id)) {
+      renderHeroAndGoal();
+      renderCourses();
+      toast((c && c.name ? c.name : '과목') + '을(를) 뺐어요');
+    }
+  });
+  el.courseList.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t.matches || !t.matches('.c-name')) return;
+    var row = t.closest('.course');
+    if (!row) return;
+    var id = row.getAttribute('data-id');
+    for (var i = 0; i < state.courses.length; i++) if (state.courses[i].id === id) state.courses[i].name = t.value;
+    save();
+  });
+  el.courseList.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t.matches || !t.matches('.c-cred, .c-grade')) return;
+    var row = t.closest('.course');
+    if (!row) return;
+    var id = row.getAttribute('data-id');
+    for (var i = 0; i < state.courses.length; i++) {
+      if (state.courses[i].id !== id) continue;
+      if (t.matches('.c-cred')) {
+        var cr = parseInt(t.value, 10);
+        if (cr >= 1 && cr <= MAX_CREDITS) state.courses[i].credits = cr;
+      } else {
+        if (pointsOf(state.scale, t.value) !== null) state.courses[i].grade = t.value;
+      }
+    }
+    save();
+    renderHeroAndGoal();
+  });
+
+  el.addBtn.addEventListener('click', function () {
+    var res = addCourse(el.cName.value, el.cCredits.value, el.cGrade.value);
+    if (!res.ok) {
+      setMsg(el.listMsg, res.error);
+      return;
+    }
+    setMsg(el.listMsg, '');
+    var nm = el.cName.value.trim();
+    el.cName.value = '';
+    renderCourses();
+    renderHeroAndGoal();
+    toast('“' + nm + '” 과목을 추가했어요');
+  });
+  el.cName.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); el.addBtn.click(); }
+  });
+  el.cName.addEventListener('input', function () { setMsg(el.listMsg, ''); });
+
+  el.goal.addEventListener('input', function () { state.goal = this.value; save(); renderHeroAndGoal(); });
+  el.remaining.addEventListener('input', function () { state.remaining = this.value; save(); renderHeroAndGoal(); });
+
+  el.copyBtn.addEventListener('click', function () {
+    var text = summary();
+    if (!text) { toast('복사할 결과가 없어요'); return; }
+    var done = function () { toast('결과를 복사했어요'); };
+    var fail = function () { toast('복사에 실패했어요'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fail);
+    } else {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand('copy'); document.body.removeChild(ta);
+        if (ok) done(); else fail();
+      } catch (err) { fail(); }
+    }
+    this.blur();
+  });
+
+  el.exampleBtn.addEventListener('click', function () {
+    clearArmed = false;
+    el.clearAllBtn.textContent = '모두 지우기';
+    fillExample();
+    render();
+    toast('예시 과목 6개를 채웠어요');
+    this.blur();
+  });
+
+  el.clearAllBtn.addEventListener('click', function () {
+    if (!clearArmed) {
+      clearArmed = true;
+      el.clearAllBtn.textContent = '한 번 더 누르면 지워요';
+      toast('한 번 더 누르면 모든 과목을 지워요');
+      return;
+    }
+    clearArmed = false;
+    el.clearAllBtn.textContent = '모두 지우기';
+    clearAll();
+    render();
+    toast('모든 과목을 지웠어요');
+    this.blur();
+  });
+  el.resetBtn.addEventListener('click', function () {
+    clearArmed = false;
+    el.clearAllBtn.textContent = '모두 지우기';
+    state = defaultState();
+    save();
+    buildGradeSelect();
+    render();
+    toast('기본값으로 되돌렸어요');
+    this.blur();
+  });
+
+  /* ---------- 시작 ---------- */
+  buildSelects();
+  load();
+  buildGradeSelect();
+  setMsg(el.listMsg, '');
+  render();
+
+  window.GPA = {
+    SCALES: SCALES, SCALE_MAX: SCALE_MAX, GRADE_ORDER: GRADE_ORDER, SCALE_POINTS: SCALE_POINTS, EXAMPLE: EXAMPLE,
+    MAX_COURSES: MAX_COURSES, MAX_CREDITS: MAX_CREDITS, MAX_REMAINING: MAX_REMAINING,
+    state: function () {
+      var r = calc(state.courses, state.scale, state.goal, state.remaining);
+      return JSON.parse(JSON.stringify({
+        scale: state.scale, courses: state.courses, goal: state.goal, remaining: state.remaining,
+        result: r, today: todayStr()
+      }));
+    },
+    calc: calc, gradesFor: gradesFor, pointsOf: pointsOf, mapGrade: mapGrade,
+    addCourse: addCourse, removeCourse: removeCourse, setScale: setScale,
+    fillExample: fillExample, clearAll: clearAll, summary: summary, bracketLabel: bracketLabel,
+    setGoal: function (v) { state.goal = String(v); save(); render(); },
+    setRemaining: function (v) { state.remaining = String(v); save(); render(); }
+  };
+})();
+</script>
+</body>
+</html>

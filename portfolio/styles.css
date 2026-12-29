@@ -1055,6 +1055,10 @@ html[data-layout="grid"] .card-foot{display:none}
   animation:toast-countdown var(--toast-dur,5200ms) linear forwards;
 }
 @keyframes toast-countdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+/* 2026-12-29 개선: 되돌리기 토스트 일시정지 — hover·버튼 포커스 중에는 진행 바와 남은 초('멈춤')가 멈춘다 */
+.toast.paused .toast-bar{animation-play-state:paused}
+.toast.paused .toast-sec{opacity:.95}
+.toast.paused .toast-act{background:color-mix(in srgb, var(--bg) 22%, transparent)}
 
 /* ---------------- 반응형 ---------------- */
 @media (min-width:560px){

@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>받아쓰기 연습장 — 초등 맞춤법 문장 받아쓰기</title>
+<meta name="description" content="1~2학년·3~4학년·5~6학년 맞춤법 문장을 듣거나 잠깐 보고 받아쓰는 연습장. 글자별 채점, 띄어쓰기 채점 선택, 맞춤법 포인트, 내 문장 추가까지.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --teal:#2dd4bf;--teal2:#14b8a6;--sky:#38bdf8;--violet:#a78bfa;--rose:#fb7185;--green:#34d399;--amber:#fbbf24;
+    --accent:#2dd4bf;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(45,212,191,.18),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(56,189,248,.12),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(45,212,191,.12))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#04221e;background:rgba(45,212,191,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#99f6e4}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(6,16,24,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--teal);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(45,212,191,.22),transparent 70%),linear-gradient(180deg,#0a2424,#0b161f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#04221e;background:var(--accent)}
+  .qcount{margin-left:auto;font-size:12px;font-weight:900;color:#99f6e4;font-variant-numeric:tabular-nums}
+
+  .prompt{min-height:104px;display:flex;flex-direction:column;justify-content:center;border:1px dashed rgba(45,212,191,.4);border-radius:16px;background:rgba(255,255,255,.03);padding:14px 14px;margin-bottom:10px}
+  .prompt-idle{font-size:13px;font-weight:800;color:var(--dim);word-break:keep-all;line-height:1.65}
+  .prompt-idle b{color:#99f6e4}
+  .prompt-peek{align-items:center;text-align:center}
+  .prompt-peek .pk-text{font-size:clamp(19px,4.6vw,26px);font-weight:900;letter-spacing:-.5px;line-height:1.45;color:#fff;word-break:keep-all;overflow-wrap:anywhere}
+  .prompt-peek .pk-count{font-size:11.5px;font-weight:800;color:#99f6e4;margin-top:8px}
+  html[data-peek="1"] .prompt{border-style:solid;border-color:rgba(45,212,191,.75);background:rgba(45,212,191,.08)}
+
+  .tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .tool{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:900;border-radius:11px;padding:8px 11px;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.045);color:var(--txt);letter-spacing:-.2px;min-width:0}
+  .tool:hover{border-color:rgba(255,255,255,.28)}
+  .tool:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .tool:disabled{opacity:.45;cursor:not-allowed}
+  .tool.primary{border-color:rgba(45,212,191,.55);background:rgba(45,212,191,.14);color:#99f6e4}
+  .tts-msg{display:block;font-size:11.5px;font-weight:800;color:#99f6e4;margin:8px 0 0;min-height:0;word-break:keep-all}
+  .hint-text{display:block;font-size:12px;font-weight:800;color:#fde68a;margin:6px 0 0;word-break:keep-all}
+
+  .field{margin-top:10px;min-width:0}
+  .field label{display:block;font-size:12px;font-weight:900;color:var(--dim);margin-bottom:5px}
+  .field input{width:100%;font:inherit;font-size:16px;font-weight:800;color:var(--txt);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:12px 13px;min-width:0}
+  .field input::placeholder{color:#5f7a8b;font-weight:700}
+  .field input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .field input:disabled{opacity:.55}
+  .form-msg{font-size:12px;font-weight:800;color:#fecdd3;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.4);border-radius:11px;padding:8px 11px;margin:10px 0 0;word-break:keep-all}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:900;border-radius:12px;padding:11px 12px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);letter-spacing:-.2px;min-width:0}
+  .btn:hover{border-color:rgba(255,255,255,.30)}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .btn.primary{border-color:transparent;background:linear-gradient(120deg,rgba(45,212,191,.95),rgba(20,184,166,.9));color:#032621}
+  .btnrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+  .btnrow.one{grid-template-columns:minmax(0,1fr)}
+
+  .result{border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.03);padding:13px;margin-top:12px;min-width:0}
+  .result.ok{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.07)}
+  .result.bad{border-color:rgba(251,113,133,.5);background:rgba(251,113,133,.06)}
+  .res-head{font-size:15px;font-weight:900;letter-spacing:-.3px;margin:0 0 10px;word-break:keep-all}
+  .result.ok .res-head{color:#6ee7b7}
+  .result.bad .res-head{color:#fda4af}
+  .diff-row{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:start;margin-top:6px}
+  .diff-lb{font-size:11px;font-weight:900;color:var(--dim2);padding-top:3px;white-space:nowrap}
+  .diff-chars{white-space:pre-wrap;word-break:break-all;font-size:16px;font-weight:900;letter-spacing:-.2px;line-height:1.6;min-width:0}
+  .diff-chars .ch{display:inline-block;border-radius:4px;padding:0 1px}
+  .diff-chars .ch.ok{color:#a7f3d0}
+  .diff-chars .ch.bad{color:#ffe4e6;background:rgba(251,113,133,.42);text-decoration:underline wavy #fb7185 1px;text-underline-offset:3px}
+  .diff-chars .sp{color:#7f9db1}
+  .point{font-size:12.5px;font-weight:800;color:#fde68a;margin:10px 0 0;word-break:keep-all;line-height:1.6}
+  .point b{color:#fff}
+
+  .done-head{font-size:clamp(19px,4.6vw,24px);font-weight:900;letter-spacing:-.5px;margin:0 0 4px;color:#fff;word-break:keep-all}
+  .done-sub{font-size:12.5px;font-weight:800;color:var(--dim);margin:0 0 12px;word-break:keep-all}
+  .done-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .done-cell{border:1px solid var(--line);border-radius:13px;padding:10px 11px;background:rgba(255,255,255,.03);min-width:0}
+  .done-cell span{display:block;font-size:11px;font-weight:800;color:var(--dim2)}
+  .done-cell b{display:block;font-size:16px;font-weight:900;letter-spacing:-.3px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v.ok{color:#99f6e4}
+
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg-btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:900;border-radius:12px;padding:9px 12px;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);letter-spacing:-.2px;transition:background .15s,border-color .15s,color .15s}
+  .seg-btn:hover{border-color:rgba(255,255,255,.28);color:var(--txt)}
+  .seg-btn[aria-pressed="true"]{border-color:rgba(45,212,191,.7);background:rgba(45,212,191,.16);color:#99f6e4}
+  .seg-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .check-row{display:flex;align-items:flex-start;gap:9px;margin-top:11px;font-size:12.5px;font-weight:800;color:var(--dim);word-break:keep-all;line-height:1.5;cursor:pointer}
+  .check-row input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--teal);flex:0 0 auto}
+  .hint{font-size:11.5px;color:var(--dim2);font-weight:700;margin:8px 0 0;word-break:keep-all;line-height:1.55}
+  .hint b{color:#99f6e4}
+
+  .dots{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}
+  .dot{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:900;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--dim2);font-variant-numeric:tabular-nums}
+  .dot.ok{border-color:rgba(52,211,153,.6);background:rgba(52,211,153,.16);color:#6ee7b7}
+  .dot.retry{border-color:rgba(251,191,36,.6);background:rgba(251,191,36,.14);color:#fde68a}
+  .dot.skip{border-color:rgba(251,113,133,.55);background:rgba(251,113,133,.14);color:#fda4af}
+  .dot.cur{border-color:rgba(45,212,191,.9);background:rgba(45,212,191,.22);color:#e6fffa;box-shadow:0 0 0 2px rgba(45,212,191,.22)}
+
+  .custom-item{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:11px;padding:8px 10px;background:rgba(255,255,255,.025);margin-top:7px;min-width:0}
+  .custom-item .ct{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:800;word-break:keep-all;overflow-wrap:anywhere}
+  .custom-item button{appearance:none;-webkit-appearance:none;flex:0 0 auto;font:inherit;font-size:11.5px;font-weight:900;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.04);color:var(--dim);cursor:pointer;padding:5px 8px}
+  .custom-item button:hover{color:#fecdd3;border-color:rgba(251,113,133,.5)}
+  .add-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:10px}
+  .add-row input{width:100%;font:inherit;font-size:13px;font-weight:800;color:var(--txt);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-width:0}
+  .add-row input::placeholder{color:#5f7a8b}
+  .add-row button{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:900;border-radius:10px;border:1px solid rgba(45,212,191,.5);background:rgba(45,212,191,.14);color:#99f6e4;cursor:pointer;padding:9px 12px}
+  .empty{font-size:12.5px;font-weight:700;color:var(--dim2);text-align:center;padding:10px 8px;word-break:keep-all}
+
+  .rules{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:12.5px;color:#cfe4f1;word-break:keep-all;line-height:1.6}
+  .rules li{padding-left:20px;position:relative}
+  .rules li:before{content:"✓";position:absolute;left:2px;top:0;color:var(--teal);font-weight:900}
+  .rules b{color:#99f6e4}
+  .foot{margin-top:16px;font-size:11.5px;color:var(--dim2);line-height:1.7;word-break:keep-all}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;max-width:calc(100vw - 32px);
+    background:rgba(242,248,252,.96);color:#06131c;font-size:13px;font-weight:800;border-radius:12px;padding:10px 16px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 16px 34px -16px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">받아쓰기 연습장</span>
+  <h1>받아쓰기 연습장</h1>
+  <p class="sub"><b>🔊 듣기</b>나 <b>👀 문장 보기(3초)</b>로 문장을 확인한 뒤, 들은 대로 써 보세요. 글자별로 채점해 주고 <b>맞춤법 포인트</b>도 알려 드려요. <b>1~2학년·3~4학년·5~6학년</b> 문장 24개가 들어 있어요.</p>
+
+  <div class="layout">
+    <div>
+      <section id="hero" aria-label="받아쓰기 문제">
+        <div class="hero-top">
+          <span class="hero-label">받아쓰기</span>
+          <span class="badge" id="heroBadge">3~4학년</span>
+          <span class="qcount" id="qCount">1 / 8</span>
+        </div>
+
+        <div id="playArea">
+          <div class="prompt" id="prompt">
+            <div class="prompt-idle" id="promptIdle"><b>🔊 듣기</b>로 문장을 듣거나 <b>👀 문장 보기</b>로 3초 동안 본 뒤, 들은 대로 아래에 써 보세요.</div>
+            <div class="prompt-peek" id="promptPeek" hidden>
+              <div class="pk-text" id="peekText"></div>
+              <div class="pk-count" id="peekCount">3초 뒤에 숨겨요</div>
+            </div>
+          </div>
+          <div class="tools">
+            <button type="button" class="tool primary" id="ttsBtn">🔊 듣기</button>
+            <button type="button" class="tool" id="peekBtn">👀 문장 보기 (3초)</button>
+            <button type="button" class="tool" id="hintBtn">💡 첫 글자 힌트</button>
+          </div>
+          <span class="tts-msg" id="ttsMsg" role="status" aria-live="polite"></span>
+          <span class="hint-text" id="hintText" role="status" aria-live="polite"></span>
+
+          <div class="field">
+            <label for="answer">들은 문장을 써 보세요</label>
+            <input id="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="예: 오늘은 학교에 가지 않는다.">
+          </div>
+          <p class="form-msg" id="formMsg" role="alert" hidden></p>
+          <div class="btnrow">
+            <button type="button" class="btn primary" id="submitBtn">제출</button>
+            <button type="button" class="btn" id="clearBtn">지우기</button>
+          </div>
+        </div>
+
+        <div class="result" id="resultBox" hidden>
+          <p class="res-head" id="resHead"></p>
+          <div class="diff-row">
+            <span class="diff-lb">내 답안</span>
+            <div class="diff-chars" id="diffUser" aria-label="내 답안 글자별 채점"></div>
+          </div>
+          <div class="diff-row">
+            <span class="diff-lb">정답</span>
+            <div class="diff-chars" id="diffAns" aria-label="정답 글자별 채점"></div>
+          </div>
+          <p class="point" id="resPoint"></p>
+          <div class="btnrow" id="resBtns">
+            <button type="button" class="btn" id="retryBtn">다시 쓰기</button>
+            <button type="button" class="btn primary" id="nextBtn">다음 문장 →</button>
+          </div>
+        </div>
+
+        <div id="doneBox" hidden>
+          <p class="done-head" id="doneHead">문장을 모두 풀었어요!</p>
+          <p class="done-sub" id="doneSub"></p>
+          <div class="done-grid">
+            <div class="done-cell"><span>한 번에 맞춤</span><b id="doneFirst">—</b></div>
+            <div class="done-cell"><span>다시 푼 문장</span><b id="doneRetry">—</b></div>
+            <div class="done-cell"><span>정확도</span><b id="doneAcc">—</b></div>
+          </div>
+          <div class="btnrow one">
+            <button type="button" class="btn primary" id="restartBtn">처음부터 다시</button>
+          </div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi"><div class="k">진행</div><div class="v" id="kProgress">—</div></div>
+          <div class="kpi"><div class="k">한 번에 맞춤</div><div class="v ok" id="kFirst">0</div></div>
+          <div class="kpi"><div class="k">다시 푼 문장</div><div class="v" id="kRetry">0</div></div>
+          <div class="kpi"><div class="k">정확도</div><div class="v" id="kAcc">—</div></div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-h"><h2>① <b>학년 선택</b></h2><span class="mini" id="levelMini">3~4학년</span></div>
+        <div class="seg" id="levelSeg" role="group" aria-label="학년 선택">
+          <button type="button" class="seg-btn" data-lv="g2" aria-pressed="false">1~2학년</button>
+          <button type="button" class="seg-btn" data-lv="g4" aria-pressed="true">3~4학년</button>
+          <button type="button" class="seg-btn" data-lv="g6" aria-pressed="false">5~6학년</button>
+          <button type="button" class="seg-btn" data-lv="custom" aria-pressed="false" hidden>내 문장</button>
+        </div>
+        <label class="check-row" for="spacingChk">
+          <input type="checkbox" id="spacingChk" checked>
+          <span>띄어쓰기까지 맞춰야 정답 (끄면 띄어쓰기는 무시하고 글자만 채점해요)</span>
+        </label>
+        <p class="hint">학년을 바꾸면 그 학년의 첫 문장부터 새로 시작해요.</p>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>② <b>문장 진행</b></h2><span class="mini" id="dotsMini"></span></div>
+        <div class="dots" id="dots" aria-label="문장별 진행 상황"></div>
+        <p class="hint"><span style="color:#6ee7b7">■</span> 한 번에 맞춤 · <span style="color:#fde68a">■</span> 다시 풂 · <span style="color:#fda4af">■</span> 정답 보고 넘김</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>③ <b>내 문장 추가</b></h2><span class="mini" id="customMini">0개</span></div>
+        <div class="add-row">
+          <input id="customInput" type="text" autocomplete="off" maxlength="60" placeholder="연습할 문장을 직접 넣어 보세요" aria-label="내 문장 입력">
+          <button type="button" id="addCustomBtn">+ 추가</button>
+        </div>
+        <p class="form-msg" id="customMsg" role="alert" hidden></p>
+        <div id="customList"></div>
+        <div id="customEmpty" class="empty">아직 추가한 문장이 없어요. 받아쓰기 원하는 문장을 넣어 보세요.</div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>④ <b>이렇게 연습해요</b></h2></div>
+        <ul class="rules">
+          <li><b>🔊 듣기</b>: 브라우저에 한국어 음성이 있으면 문장을 읽어 줘요. 음성이 없으면 <b>👀 문장 보기</b>를 쓰세요.</li>
+          <li><b>👀 문장 보기</b>: 문장을 <b>3초</b> 동안 보여 주고 숨겨요.</li>
+          <li><b>💡 첫 글자 힌트</b>: 첫 글자와 글자 수를 알려 줘요.</li>
+          <li>제출하면 <b>틀린 글자</b>를 빨갛게 표시해 줘요. 틀린 문장은 <b>다시 쓰기</b>로 고쳐 쓸 수 있어요.</li>
+          <li>문장마다 <b>맞춤법 포인트</b>를 알려 줘요. 진행 상황은 이 브라우저에 저장돼요.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">외부 라이브러리·폰트·CDN 요청 0개. 읽어주기는 브라우저의 음성 합성 기능을 쓰며, 어디에도 전송하지 않습니다. 입력한 문장은 localStorage에만 저장됩니다.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORE = 'dictation:v1';
+  var PEEK_MS = 3000;
+  var MAX_CUSTOM = 20;
+  var MAX_LEN = 60;
+
+  var LEVELS = [
+    { id: 'g2', label: '1~2학년' },
+    { id: 'g4', label: '3~4학년' },
+    { id: 'g6', label: '5~6학년' },
+    { id: 'custom', label: '내 문장' }
+  ];
+
+  /* 받아쓰기 문장 — 초등 국어에서 자주 틀리는 맞춤법 위주 */
+  var SENTENCES = [
+    { id: 'g2-1', level: 'g2', text: '오늘은 학교에 가지 않는다.', point: "'않는다' — '안'과 '않'을 구분해요." },
+    { id: 'g2-2', level: 'g2', text: '숙제를 다 하면 놀아도 돼.', point: "'돼' — '되'와 '돼'를 구분해요." },
+    { id: 'g2-3', level: 'g2', text: '할머니께서 주무시고 계신다.', point: "'계신다' — 높임말은 '계시다'예요." },
+    { id: 'g2-4', level: 'g2', text: '며칠 동안 비가 내렸다.', point: "'며칠' — '몇 일'이 아니라 '며칠'이에요." },
+    { id: 'g2-5', level: 'g2', text: '왠지 오늘은 기분이 좋다.', point: "'왠지' — '웬지'가 아니라 '왠지'예요." },
+    { id: 'g2-6', level: 'g2', text: '이제 어떡해?', point: "'어떡해' — '어떻게'가 아니라 '어떡해'예요." },
+    { id: 'g2-7', level: 'g2', text: '감기가 다 나았다.', point: "'나았다' — 병이 낫다의 과거는 '나았다'예요." },
+    { id: 'g2-8', level: 'g2', text: '동생에게 편지를 부쳤다.', point: "'부쳤다' — 편지를 보내다의 '부치다'예요." },
+
+    { id: 'g4-1', level: 'g4', text: '내 생각이 친구와 다르다.', point: "'다르다' — '틀리다'와 구분해요." },
+    { id: 'g4-2', level: 'g4', text: '감기가 다 나으면 학교에 간다.', point: "'나으면' — '낳으면'과 구분해요." },
+    { id: 'g4-3', level: 'g4', text: '친구를 가리지 않고 모두와 논다.', point: "'가리지' — '가르지'와 구분해요." },
+    { id: 'g4-4', level: 'g4', text: '반드시 약속 시간을 지킨다.', point: "'반드시' — '반듯이'와 구분해요." },
+    { id: 'g4-5', level: 'g4', text: '웬 사람이 이렇게 많지?', point: "'웬' — '왠지'의 '왠'과 구분해요." },
+    { id: 'g4-6', level: 'g4', text: '나는 내일까지 숙제를 끝낼게.', point: "'끝낼게' — '끝낼께'가 아니라 '끝낼게'예요." },
+    { id: 'g4-7', level: 'g4', text: '저녁을 먹고 설거지를 했다.', point: "'설거지' — '설겆이'가 아니라 '설거지'예요." },
+    { id: 'g4-8', level: 'g4', text: '우표를 편지 봉투에 붙였다.', point: "'붙였다' — '부쳤다'와 구분해요." },
+
+    { id: 'g6-1', level: 'g6', text: '그는 학생으로서 모범을 보였다.', point: "'으로서' — 자격을 나타낼 때는 '으로서'예요." },
+    { id: 'g6-2', level: 'g6', text: '칼로써 과일을 잘랐다.', point: "'로써' — 수단·도구를 나타낼 때는 '로써'예요." },
+    { id: 'g6-3', level: 'g6', text: '그제야 잘못을 깨달았다.', point: "'깨달았다' — '깨닫다'의 과거형이에요." },
+    { id: 'g6-4', level: 'g6', text: '주전자에 물을 붓는다.', point: "'붓는다' — '붙는다'와 구분해요." },
+    { id: 'g6-5', level: 'g6', text: '설거지를 끝내고 숟가락을 정리했다.', point: "'숟가락' — '숫가락'이 아니라 '숟가락'이에요." },
+    { id: 'g6-6', level: 'g6', text: '그 일은 내가 맡아서 할게.', point: "'할게' — '할께'가 아니라 '할게'예요." },
+    { id: 'g6-7', level: 'g6', text: '하나하나 일일이 확인해야 한다.', point: "'일일이' — '일일히'가 아니라 '일일이'예요." },
+    { id: 'g6-8', level: 'g6', text: '내 바람은 가족이 모두 건강한 것이다.', point: "'바람' — '바램'이 아니라 '바람'이에요." }
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function levelLabel(lv) {
+    for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === lv) return LEVELS[i].label;
+    return lv;
+  }
+
+  /* ---------- 채점 ---------- */
+  function normText(s, spacing) {
+    var t = String(s === null || s === undefined ? '' : s).replace(/\s+/g, ' ').trim();
+    if (!spacing) t = t.replace(/ /g, '');
+    return t;
+  }
+  function gradeAnswer(ans, inp, spacing) {
+    var sp = spacing !== false;
+    var a = normText(ans, sp), u = normText(inp, sp);
+    var A = Array.from(a), U = Array.from(u);
+    var n = Math.max(A.length, U.length);
+    var okCount = 0, wrongIdx = [];
+    for (var i = 0; i < n; i++) {
+      if (i < A.length && i < U.length && A[i] === U[i]) okCount++;
+      else wrongIdx.push(i);
+    }
+    return {
+      ok: a.length > 0 && a === u, a: a, u: u, A: A, U: U, n: n,
+      okCount: okCount, total: A.length, wrongCount: wrongIdx.length, wrongIdx: wrongIdx, spacing: sp
+    };
+  }
+
+  /* ---------- 상태 ---------- */
+  var state = { level: 'g4', spacing: true, idx: 0, phase: 'input', lastInput: '', results: {}, custom: [], seq: 1 };
+  var lastGrade = null;
+  var peekTimer = null, peekTick = null;
+  var clearCustomArmed = null;
+
+  function customSentences() {
+    return state.custom.map(function (c) { return { id: c.id, level: 'custom', text: c.text, point: "내가 추가한 문장이에요." }; });
+  }
+  function listFor(lv) {
+    if (lv === 'custom') return customSentences();
+    return SENTENCES.filter(function (s) { return s.level === lv; });
+  }
+  function currentList() { return listFor(state.level); }
+  function currentSentence() {
+    var list = currentList();
+    return list[state.idx] || null;
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return;
+      var custom = Array.isArray(d.custom) ? d.custom.filter(function (c) { return c && c.id && c.text; }).map(function (c) {
+        return { id: String(c.id), text: String(c.text).slice(0, MAX_LEN) };
+      }) : [];
+      var lv = d.level;
+      if ((lv !== 'g2' && lv !== 'g4' && lv !== 'g6' && lv !== 'custom') || (lv === 'custom' && !custom.length)) lv = 'g4';
+      var results = (d.results && typeof d.results === 'object') ? d.results : {};
+      var cleanRes = {};
+      for (var k in results) {
+        if (!Object.prototype.hasOwnProperty.call(results, k)) continue;
+        var r = results[k] || {};
+        cleanRes[k] = { tries: Math.max(0, parseInt(r.tries, 10) || 0), firstOk: !!r.firstOk, done: !!r.done, skipped: !!r.skipped };
+      }
+      state.custom = custom;
+      state.seq = (typeof d.seq === 'number' && d.seq >= 1) ? d.seq : custom.length + 1;
+      state.level = lv;
+      state.spacing = d.spacing !== false;
+      state.results = cleanRes;
+      var max = listFor(lv).length;
+      state.idx = Math.min(Math.max(0, parseInt(d.idx, 10) || 0), Math.max(0, max - 1));
+      state.phase = (d.phase === 'done' || d.phase === 'result' || d.phase === 'input') ? d.phase : 'input';
+      if (state.phase === 'done' && max === 0) state.phase = 'input';
+      state.lastInput = typeof d.lastInput === 'string' ? d.lastInput : '';
+      if (state.phase === 'result') {
+        var s = currentSentence();
+        if (s && state.lastInput) lastGrade = gradeAnswer(s.text, state.lastInput, state.spacing);
+        else { state.phase = 'input'; state.lastInput = ''; }
+      }
+    } catch (e) {}
+  }
+  function save() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({
+        level: state.level, spacing: state.spacing, idx: state.idx, phase: state.phase,
+        lastInput: state.lastInput, results: state.results, custom: state.custom, seq: state.seq
+      }));
+    } catch (e) {}
+  }
+
+  var el = {
+    heroBadge: $('heroBadge'), qCount: $('qCount'), playArea: $('playArea'), prompt: $('prompt'),
+    promptIdle: $('promptIdle'), promptPeek: $('promptPeek'), peekText: $('peekText'), peekCount: $('peekCount'),
+    ttsBtn: $('ttsBtn'), peekBtn: $('peekBtn'), hintBtn: $('hintBtn'), ttsMsg: $('ttsMsg'), hintText: $('hintText'),
+    answer: $('answer'), formMsg: $('formMsg'), submitBtn: $('submitBtn'), clearBtn: $('clearBtn'),
+    resultBox: $('resultBox'), resHead: $('resHead'), diffUser: $('diffUser'), diffAns: $('diffAns'), resPoint: $('resPoint'),
+    resBtns: $('resBtns'), retryBtn: $('retryBtn'), nextBtn: $('nextBtn'),
+    doneBox: $('doneBox'), doneHead: $('doneHead'), doneSub: $('doneSub'), doneFirst: $('doneFirst'), doneRetry: $('doneRetry'),
+    doneAcc: $('doneAcc'), restartBtn: $('restartBtn'),
+    kProgress: $('kProgress'), kFirst: $('kFirst'), kRetry: $('kRetry'), kAcc: $('kAcc'),
+    levelSeg: $('levelSeg'), levelMini: $('levelMini'), spacingChk: $('spacingChk'),
+    dots: $('dots'), dotsMini: $('dotsMini'),
+    customInput: $('customInput'), addCustomBtn: $('addCustomBtn'), customMsg: $('customMsg'), customList: $('customList'),
+    customEmpty: $('customEmpty'), customMini: $('customMini'),
+    toast: $('toast')
+  };
+
+  var toastTimer = null;
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 1900);
+  }
+  function setMsg(node, text) {
+    if (text) { node.textContent = text; node.hidden = false; }
+    else { node.textContent = ''; node.hidden = true; }
+  }
+
+  function stats() {
+    var list = currentList(), done = 0, firstTry = 0, retried = 0, skipped = 0;
+    for (var i = 0; i < list.length; i++) {
+      var r = state.results[list[i].id];
+      if (!r || !r.done) continue;
+      done++;
+      if (r.firstOk) firstTry++;
+      else if (r.skipped) skipped++;
+      else retried++;
+    }
+    return {
+      total: list.length, done: done, firstTry: firstTry, retried: retried, skipped: skipped,
+      pct: done > 0 ? Math.round(firstTry / done * 100) : null
+    };
+  }
+
+  /* ---------- 진행 동작 ---------- */
+  function clearPeekTimers() {
+    if (peekTimer) { clearTimeout(peekTimer); peekTimer = null; }
+    if (peekTick) { clearInterval(peekTick); peekTick = null; }
+  }
+  function hidePeek() {
+    clearPeekTimers();
+    el.promptPeek.hidden = true;
+    el.promptIdle.hidden = false;
+    document.documentElement.removeAttribute('data-peek');
+    el.peekBtn.disabled = state.phase !== 'input';
+  }
+  function peek() {
+    if (state.phase !== 'input') return false;
+    var s = currentSentence();
+    if (!s) return false;
+    clearPeekTimers();
+    el.peekText.textContent = s.text;
+    el.promptIdle.hidden = true;
+    el.promptPeek.hidden = false;
+    document.documentElement.setAttribute('data-peek', '1');
+    el.peekBtn.disabled = true;
+    var left = Math.round(PEEK_MS / 1000);
+    el.peekCount.textContent = left + '초 뒤에 숨겨요';
+    peekTick = setInterval(function () {
+      left--;
+      if (left > 0) el.peekCount.textContent = left + '초 뒤에 숨겨요';
+    }, 1000);
+    peekTimer = setTimeout(hidePeek, PEEK_MS);
+    return true;
+  }
+  function hint() {
+    if (state.phase !== 'input') return null;
+    var s = currentSentence();
+    if (!s) return null;
+    var chars = Array.from(s.text);
+    var count = Array.from(s.text.replace(/\s/g, '')).length;
+    el.hintText.textContent = '첫 글자: “' + chars[0] + '” · 모두 ' + count + '글자예요.';
+    return { first: chars[0], count: count };
+  }
+  function speak() {
+    var s = currentSentence();
+    if (state.phase !== 'input' || !s) return null;
+    var synth = window.speechSynthesis;
+    if (!synth || typeof window.SpeechSynthesisUtterance === 'undefined') {
+      el.ttsMsg.textContent = '이 브라우저에서는 읽어주기를 지원하지 않아요. 👀 문장 보기로 연습해 주세요.';
+      return { spoke: false, reason: 'unsupported' };
+    }
+    var voices = [];
+    try { voices = synth.getVoices ? synth.getVoices() : []; } catch (e) { voices = []; }
+    var ko = null;
+    for (var i = 0; i < voices.length; i++) {
+      if (/^ko/i.test(voices[i].lang || '') || /korean/i.test(voices[i].name || '')) { ko = voices[i]; break; }
+    }
+    if (!voices.length || !ko) {
+      el.ttsMsg.textContent = '한국어 음성이 없어 읽어 줄 수 없어요. 👀 문장 보기를 눌러 주세요.';
+      return { spoke: false, reason: 'novoice' };
+    }
+    try {
+      synth.cancel();
+      var u = new window.SpeechSynthesisUtterance(s.text);
+      u.lang = 'ko-KR'; u.rate = 0.9;
+      if (ko) u.voice = ko;
+      synth.speak(u);
+      el.ttsMsg.textContent = '문장을 읽어 주고 있어요…';
+      return { spoke: true };
+    } catch (e) {
+      el.ttsMsg.textContent = '읽어주기에 실패했어요. 👀 문장 보기를 눌러 주세요.';
+      return { spoke: false, reason: 'error' };
+    }
+  }
+
+  function submit() {
+    if (state.phase !== 'input') return { ok: false, error: 'phase' };
+    var s = currentSentence();
+    if (!s) return { ok: false, error: 'none' };
+    var raw = String(el.answer.value || '').trim();
+    if (!raw) { setMsg(el.formMsg, '문장을 입력해 주세요.'); return { ok: false, error: 'empty' }; }
+    setMsg(el.formMsg, '');
+    hidePeek();
+    var g = gradeAnswer(s.text, raw, state.spacing);
+    var r = state.results[s.id] || { tries: 0, firstOk: false, done: false, skipped: false };
+    r.tries += 1;
+    if (r.tries === 1) r.firstOk = g.ok;
+    if (g.ok) r.done = true;
+    state.results[s.id] = r;
+    state.lastInput = raw;
+    lastGrade = g;
+    state.phase = 'result';
+    save();
+    render();
+    return { ok: true, correct: g.ok, grade: g };
+  }
+
+  function retry() {
+    if (state.phase !== 'result' || !lastGrade || lastGrade.ok) return false;
+    state.phase = 'input';
+    state.lastInput = '';
+    lastGrade = null;
+    el.answer.value = '';
+    setMsg(el.formMsg, '');
+    save();
+    render();
+    try { el.answer.focus(); } catch (e) {}
+    return true;
+  }
+
+  function next() {
+    if (state.phase !== 'result') return false;
+    var list = currentList();
+    var s = currentSentence();
+    if (!s) return false;
+    var r = state.results[s.id] || { tries: 1, firstOk: false, done: false, skipped: false };
+    if (!lastGrade || !lastGrade.ok) r.skipped = true;
+    r.done = true;
+    state.results[s.id] = r;
+    hidePeek();
+    state.lastInput = '';
+    lastGrade = null;
+    el.answer.value = '';
+    setMsg(el.formMsg, '');
+    if (state.idx + 1 >= list.length) state.phase = 'done';
+    else { state.idx += 1; state.phase = 'input'; }
+    save();
+    render();
+    return true;
+  }
+
+  function resetSession() {
+    hidePeek();
+    state.idx = 0;
+    state.results = {};
+    state.lastInput = '';
+    lastGrade = null;
+    el.answer.value = '';
+    setMsg(el.formMsg, '');
+    el.hintText.textContent = '';
+    el.ttsMsg.textContent = '';
+    state.phase = currentList().length ? 'input' : 'done';
+    save();
+  }
+
+  function setLevel(lv) {
+    if (lv !== 'g2' && lv !== 'g4' && lv !== 'g6' && lv !== 'custom') return false;
+    if (lv === 'custom' && state.custom.length === 0) return false;
+    if (lv === state.level) return false;
+    state.level = lv;
+    resetSession();
+    render();
+    return true;
+  }
+  function setSpacing(b) {
+    state.spacing = !!b;
+    save();
+    render();
+    return state.spacing;
+  }
+
+  function addCustom(text) {
+    var t = String(text === null || text === undefined ? '' : text).replace(/\s+/g, ' ').trim();
+    if (!t) return { ok: false, error: '문장을 입력해 주세요.' };
+    if (Array.from(t).length > MAX_LEN) return { ok: false, error: MAX_LEN + '자 이하로 입력해 주세요.' };
+    if (state.custom.length >= MAX_CUSTOM) return { ok: false, error: '내 문장은 ' + MAX_CUSTOM + '개까지 넣을 수 있어요.' };
+    var all = SENTENCES.concat(customSentences());
+    for (var i = 0; i < all.length; i++) if (all[i].text === t) return { ok: false, error: '이미 있는 문장이에요.' };
+    var id = 'u' + (state.seq++);
+    state.custom.push({ id: id, text: t });
+    if (state.level === 'custom') resetSession();
+    save();
+    render();
+    return { ok: true, id: id, text: t };
+  }
+  function removeCustom(id) {
+    var before = state.custom.length;
+    state.custom = state.custom.filter(function (c) { return c.id !== id; });
+    if (state.custom.length === before) return false;
+    if (state.level === 'custom') {
+      if (state.custom.length === 0) state.level = 'g4';
+      resetSession();
+    }
+    save();
+    render();
+    return true;
+  }
+
+  /* ---------- 렌더 ---------- */
+  function charSpans(arr, other, n) {
+    var html = '';
+    for (var i = 0; i < n; i++) {
+      var has = i < arr.length;
+      var ch = has ? arr[i] : '∅';
+      var ok = i < arr.length && i < other.length && arr[i] === other[i];
+      var cls = ['ch'];
+      if (ch === ' ') cls.push('sp');
+      cls.push(ok ? 'ok' : 'bad');
+      var show = ch === ' ' ? '␣' : esc(ch);
+      html += '<span class="' + cls.join(' ') + '" data-i="' + i + '" data-ok="' + (ok ? '1' : '0') + '">' + show + '</span>';
+    }
+    return html;
+  }
+
+  function renderResult() {
+    if (state.phase !== 'result' || !lastGrade) { el.resultBox.hidden = true; return; }
+    var s = currentSentence();
+    var g = lastGrade;
+    el.resultBox.hidden = false;
+    el.resultBox.classList.toggle('ok', g.ok);
+    el.resultBox.classList.toggle('bad', !g.ok);
+    el.resHead.textContent = g.ok ? '정답이에요! 🎉' : '아쉬워요 — 빨간 글자를 확인해 보세요.';
+    var n = g.n;
+    el.diffUser.innerHTML = charSpans(g.U, g.A, n);
+    el.diffAns.innerHTML = charSpans(g.A, g.U, n);
+    el.resPoint.innerHTML = (s ? '<b>맞춤법 포인트</b> · ' + esc(s.point) : '') +
+      (g.ok ? '' : ' · 틀린 글자 ' + g.wrongCount + '개');
+    el.retryBtn.hidden = g.ok;
+    el.resBtns.classList.toggle('one', g.ok);
+    el.nextBtn.textContent = g.ok ? '다음 문장 →' : '정답 보고 다음 →';
+    el.nextBtn.classList.toggle('primary', g.ok);
+    el.retryBtn.classList.toggle('primary', !g.ok);
+  }
+
+  function renderDots() {
+    var list = currentList();
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = state.results[list[i].id];
+      var cls = 'dot';
+      if (r && r.done) cls += r.firstOk ? ' ok' : (r.skipped ? ' skip' : ' retry');
+      if (i === state.idx && state.phase !== 'done') cls += ' cur';
+      var label = (i + 1) + '번 문장';
+      if (r && r.done) label += r.firstOk ? ' — 한 번에 맞춤' : (r.skipped ? ' — 정답 보고 넘김' : ' — 다시 풀어 맞춤');
+      else if (i === state.idx && state.phase !== 'done') label += ' — 지금';
+      html += '<span class="' + cls + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + (i + 1) + '</span>';
+    }
+    el.dots.innerHTML = html;
+    el.dotsMini.textContent = list.length + '문장';
+  }
+
+  function renderCustom() {
+    var has = state.custom.length > 0;
+    el.customMini.textContent = state.custom.length + '개';
+    el.customEmpty.hidden = has;
+    el.customList.innerHTML = state.custom.map(function (c) {
+      return '<div class="custom-item" data-id="' + esc(c.id) + '"><span class="ct">' + esc(c.text) + '</span>' +
+        '<button type="button" data-rm="' + esc(c.id) + '" aria-label="' + esc(c.text) + ' 삭제">✕</button></div>';
+    }).join('');
+    var cbtn = el.levelSeg.querySelector('.seg-btn[data-lv="custom"]');
+    if (cbtn) cbtn.hidden = !has;
+  }
+
+  function render() {
+    var list = currentList();
+    var label = levelLabel(state.level);
+    var bs = el.levelSeg.querySelectorAll('.seg-btn');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-lv') === state.level ? 'true' : 'false');
+    el.heroBadge.textContent = label;
+    el.levelMini.textContent = label + ' · ' + list.length + '문장';
+    el.spacingChk.checked = state.spacing;
+    el.dotsMini.textContent = list.length + '문장';
+    renderDots();
+    renderCustom();
+
+    var st = stats();
+    el.kProgress.textContent = state.phase === 'done' ? list.length + ' / ' + list.length : (Math.min(state.idx + 1, list.length)) + ' / ' + list.length;
+    el.kFirst.textContent = String(st.firstTry);
+    el.kRetry.textContent = String(st.retried + st.skipped);
+    el.kAcc.textContent = st.pct === null ? '—' : st.pct + '%';
+
+    var playing = state.phase !== 'done';
+    el.playArea.hidden = !playing;
+    el.resultBox.hidden = state.phase !== 'result' || !lastGrade;
+    el.doneBox.hidden = state.phase !== 'done';
+    el.resultBox.hidden = state.phase !== 'result' || !lastGrade;
+    el.qCount.textContent = state.phase === 'done' ? '완료' : (Math.min(state.idx + 1, list.length)) + ' / ' + list.length;
+
+    if (state.phase === 'done') {
+      el.doneHead.textContent = list.length + '문장을 모두 풀었어요! 🎉';
+      el.doneAcc.textContent = st.pct === null ? '—' : st.pct + '%';
+      el.doneFirst.textContent = st.firstTry + ' / ' + list.length;
+      el.doneRetry.textContent = String(st.retried + st.skipped) + '문장';
+      el.doneSub.textContent = st.firstTry === list.length
+        ? '모든 문장을 한 번에 맞혔어요. 정말 잘했어요!'
+        : '한 번에 맞춘 문장 ' + st.firstTry + '개 · 다시 푼 문장 ' + (st.retried + st.skipped) + '개예요. 다시 도전해 보세요.';
+      return;
+    }
+
+    var inputMode = state.phase === 'input';
+    el.answer.disabled = !inputMode;
+    el.submitBtn.disabled = !inputMode;
+    el.clearBtn.disabled = !inputMode;
+    el.ttsBtn.disabled = !inputMode;
+    el.hintBtn.disabled = !inputMode;
+    if (!inputMode) {
+      el.peekBtn.disabled = true;
+    } else if (!peekTimer) {
+      el.peekBtn.disabled = false;
+    }
+    if (inputMode) {
+      el.promptIdle.hidden = !el.promptPeek.hidden;
+    } else {
+      clearPeekTimers();
+      el.promptPeek.hidden = true;
+      el.promptIdle.hidden = false;
+      document.documentElement.removeAttribute('data-peek');
+    }
+    renderResult();
+  }
+
+  /* ---------- 이벤트 ---------- */
+  el.submitBtn.addEventListener('click', function () { submit(); this.blur(); });
+  el.answer.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); submit(); }
+  });
+  el.answer.addEventListener('input', function () { setMsg(el.formMsg, ''); });
+  el.clearBtn.addEventListener('click', function () {
+    el.answer.value = '';
+    setMsg(el.formMsg, '');
+    el.answer.focus();
+    this.blur();
+  });
+  el.retryBtn.addEventListener('click', function () { retry(); this.blur(); });
+  el.nextBtn.addEventListener('click', function () { next(); this.blur(); });
+  el.restartBtn.addEventListener('click', function () { resetSession(); render(); toast('처음부터 다시 시작해요'); this.blur(); });
+  el.ttsBtn.addEventListener('click', function () { speak(); this.blur(); });
+  el.peekBtn.addEventListener('click', function () { peek(); this.blur(); });
+  el.hintBtn.addEventListener('click', function () { hint(); this.blur(); });
+
+  el.levelSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('.seg-btn');
+    if (!b || b.hidden) return;
+    if (setLevel(b.getAttribute('data-lv'))) toast(levelLabel(state.level) + ' 문장으로 시작해요');
+    b.blur();
+  });
+  el.spacingChk.addEventListener('change', function () { setSpacing(this.checked); });
+
+  el.addCustomBtn.addEventListener('click', function () {
+    var res = addCustom(el.customInput.value);
+    if (!res.ok) { setMsg(el.customMsg, res.error); return; }
+    setMsg(el.customMsg, '');
+    el.customInput.value = '';
+    toast('내 문장에 추가했어요');
+    this.blur();
+  });
+  el.customInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); el.addCustomBtn.click(); }
+  });
+  el.customInput.addEventListener('input', function () { setMsg(el.customMsg, ''); });
+  el.customList.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-rm]');
+    if (!b) return;
+    var id = b.getAttribute('data-rm');
+    if (removeCustom(id)) toast('문장을 지웠어요');
+  });
+
+  /* ---------- 시작 ---------- */
+  load();
+  render();
+
+  window.DIC = {
+    LEVELS: LEVELS, SENTENCES: SENTENCES, PEEK_MS: PEEK_MS, MAX_LEN: MAX_LEN, MAX_CUSTOM: MAX_CUSTOM,
+    normText: normText, gradeAnswer: gradeAnswer, levelLabel: levelLabel,
+    state: function () {
+      var list = currentList();
+      var s = currentSentence();
+      return JSON.parse(JSON.stringify({
+        level: state.level, spacing: state.spacing, idx: state.idx, phase: state.phase,
+        total: list.length, sentenceId: s ? s.id : null, sentenceText: s ? s.text : null,
+        results: state.results, stats: stats(), lastInput: state.lastInput,
+        lastGrade: lastGrade ? { ok: lastGrade.ok, okCount: lastGrade.okCount, total: lastGrade.total, wrongCount: lastGrade.wrongCount, wrongIdx: lastGrade.wrongIdx, a: lastGrade.a, u: lastGrade.u } : null,
+        custom: state.custom, customCount: state.custom.length, seq: state.seq,
+        peek: !el.promptPeek.hidden
+      }));
+    },
+    sentences: function (lv) { return JSON.parse(JSON.stringify(listFor(lv || state.level))); },
+    setLevel: setLevel, setSpacing: setSpacing, submit: submit, retry: retry, next: next,
+    resetSession: resetSession, peek: peek, hidePeek: hidePeek, hint: hint, speak: speak,
+    addCustom: addCustom, removeCustom: removeCustom
+  };
+})();
+</script>
+</body>
+</html>

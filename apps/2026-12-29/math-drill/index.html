@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>초등 연산 챌린지 — 덧셈·뺄셈·곱셈·나눗셈 10문제 연습 게임</title>
+<meta name="description" content="초등학생이 10문제씩 덧셈·뺄셈·곱셈·나눗셈을 연습하는 연산 게임. 쉬움·보통·어려움 난이도, 숫자 키패드 입력, 연속 정답·정확도·별점과 최고 기록 저장.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --sky:#38bdf8;--sky2:#0ea5e9;--violet:#a78bfa;--teal:#2dd4bf;--rose:#fb7185;--green:#34d399;--amber:#fbbf24;
+    --accent:#38bdf8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(56,189,248,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(167,139,250,.12),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(167,139,250,.12))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#04222e;background:rgba(56,189,248,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#bae6fd}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(6,16,24,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--sky);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(56,189,248,.26),transparent 70%),linear-gradient(180deg,#0b2230,#0b161f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0}
+  #hero.is-ok{background:radial-gradient(560px 260px at 50% -10%,rgba(52,211,153,.26),transparent 70%),linear-gradient(180deg,#0c2a27,#0b161f)}
+  #hero.is-bad{background:radial-gradient(560px 260px at 50% -10%,rgba(251,113,133,.24),transparent 70%),linear-gradient(180deg,#2a1118,#0b161f)}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#04222e;background:var(--accent)}
+  .qcount{margin-left:auto;font-size:12px;font-weight:900;color:#bae6fd;font-variant-numeric:tabular-nums}
+  .hero-big{font-size:clamp(34px,9vw,52px);font-weight:900;letter-spacing:-1.4px;line-height:1.15;color:#fff;word-break:keep-all;font-variant-numeric:tabular-nums}
+  .hero-big .sym{color:#7dd3fc;margin:0 2px}
+  .answer{display:inline-flex;align-items:center;justify-content:center;min-width:130px;min-height:58px;margin-top:10px;padding:4px 16px;border-radius:16px;border:2px solid rgba(56,189,248,.55);background:rgba(255,255,255,.05);font-size:clamp(28px,7vw,40px);font-weight:900;letter-spacing:-.6px;font-variant-numeric:tabular-nums;color:#e0f6ff}
+  .answer.empty{color:#5f7a8b}
+  #hero.is-ok .answer{border-color:rgba(52,211,153,.8);color:#6ee7b7}
+  #hero.is-bad .answer{border-color:rgba(251,113,133,.8);color:#fda4af}
+  .hero-line{font-size:13.5px;font-weight:900;color:#dceefa;margin:8px 0 0;min-height:1.6em;word-break:keep-all}
+  .hero-line.ok{color:#6ee7b7}
+  .hero-line.bad{color:#fda4af}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:9px 10px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v.ok{color:#7dd3fc}
+
+  .keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .key{appearance:none;-webkit-appearance:none;font:inherit;font-size:22px;font-weight:900;border-radius:14px;padding:14px 0 15px;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);font-variant-numeric:tabular-nums;transition:background .12s,border-color .12s,transform .08s}
+  .key:hover{border-color:rgba(255,255,255,.30)}
+  .key:active{transform:scale(.97)}
+  .key:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .key:disabled{opacity:.38;cursor:not-allowed}
+  .key.fn{font-size:15px;font-weight:900;color:var(--dim)}
+  .key.ok{border-color:transparent;background:linear-gradient(120deg,rgba(56,189,248,.95),rgba(14,165,233,.9));color:#04222e}
+  .key.ok:disabled{background:rgba(255,255,255,.06);color:var(--dim2);border-color:var(--line)}
+
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg-btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;font-weight:900;border-radius:12px;padding:9px 12px;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);letter-spacing:-.2px;transition:background .15s,border-color .15s,color .15s}
+  .seg-btn:hover{border-color:rgba(255,255,255,.28);color:var(--txt)}
+  .seg-btn[aria-pressed="true"]{border-color:rgba(56,189,248,.7);background:rgba(56,189,248,.16);color:#bae6fd}
+  .seg-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .field-label{display:block;font-size:12px;font-weight:900;color:var(--dim);margin:0 0 6px}
+  .field-label + .seg{margin-bottom:12px}
+  .hint{font-size:11.5px;color:var(--dim2);font-weight:700;margin:8px 0 0;word-break:keep-all;line-height:1.55}
+  .hint b{color:#bae6fd}
+
+  .res-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .stars{font-size:30px;letter-spacing:2px;color:#fbbf24;line-height:1}
+  .res-new{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;background:rgba(52,211,153,.9);color:#032b26}
+  .res-sub{font-size:12.5px;font-weight:800;color:var(--dim);margin:4px 0 0;word-break:keep-all}
+  .res-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+  .res-cell{border:1px solid var(--line);border-radius:13px;padding:10px 11px;background:rgba(255,255,255,.03);min-width:0}
+  .res-cell span{display:block;font-size:11px;font-weight:800;color:var(--dim2)}
+  .res-cell b{display:block;font-size:16px;font-weight:900;letter-spacing:-.3px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wrong-list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+  .wrong-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid rgba(251,113,133,.36);border-radius:11px;padding:8px 11px;background:rgba(251,113,133,.07);font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;min-width:0}
+  .wrong-list li b{color:#fecdd3;white-space:nowrap}
+  .wrong-list li span{min-width:0;overflow-wrap:anywhere}
+  .all-ok{font-size:12.5px;font-weight:800;color:#6ee7b7;margin:12px 0 0}
+  .btn{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:900;border-radius:12px;padding:11px 12px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--txt);letter-spacing:-.2px;min-width:0}
+  .btn:hover{border-color:rgba(255,255,255,.30)}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .btn.primary{border-color:transparent;background:linear-gradient(120deg,rgba(56,189,248,.95),rgba(14,165,233,.9));color:#04222e}
+  .btnrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+  .btnrow.one{grid-template-columns:minmax(0,1fr)}
+
+  .rec-rows{display:grid;gap:7px}
+  .rec-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:13px;padding:10px 12px;background:rgba(255,255,255,.025);min-width:0}
+  .rec-row .rk{font-size:12px;font-weight:800;color:var(--dim);word-break:keep-all}
+  .rec-row .rv{font-size:13.5px;font-weight:900;letter-spacing:-.3px;text-align:right;font-variant-numeric:tabular-nums;word-break:keep-all}
+  .rec-row .rv small{display:block;font-size:10.5px;color:var(--dim2);font-weight:700}
+  .rec-row.is-best{border-color:rgba(56,189,248,.5);background:rgba(56,189,248,.07)}
+  .rec-row.is-best .rv{color:#bae6fd}
+
+  .rules{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:12.5px;color:#cfe4f1;word-break:keep-all;line-height:1.6}
+  .rules li{padding-left:20px;position:relative}
+  .rules li:before{content:"✓";position:absolute;left:2px;top:0;color:var(--sky);font-weight:900}
+  .rules b{color:#bae6fd}
+  .foot{margin-top:16px;font-size:11.5px;color:var(--dim2);line-height:1.7;word-break:keep-all}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:60;max-width:calc(100vw - 32px);
+    background:rgba(242,248,252,.96);color:#06131c;font-size:13px;font-weight:800;border-radius:12px;padding:10px 16px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 16px 34px -16px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  @media(max-width:400px){
+    .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .res-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .key{padding:12px 0 13px;font-size:20px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">초등 연산 챌린지</span>
+  <h1>초등 연산 챌린지</h1>
+  <p class="sub">덧셈·뺄셈·곱셈·나눗셈을 <b>10문제씩</b> 풀어 보는 연산 게임이에요. 숫자 키패드로 답을 넣고, <b>정확도·걸린 시간·별점</b>으로 최고 기록에 도전해 보세요.</p>
+
+  <div class="layout">
+    <div>
+      <section id="hero" aria-label="현재 문제">
+        <div class="hero-top">
+          <span class="hero-label">문제</span>
+          <span class="badge" id="heroBadge">섞어서 · 보통</span>
+          <span class="qcount" id="qCount">1 / 10</span>
+        </div>
+        <div class="hero-big" id="heroQ">—</div>
+        <div class="answer empty" id="answerBox"><span id="answerText">?</span></div>
+        <p class="hero-line" id="feedback" role="status" aria-live="polite"></p>
+        <div class="kpis">
+          <div class="kpi"><div class="k">진행</div><div class="v" id="kProgress">—</div></div>
+          <div class="kpi"><div class="k">정답</div><div class="v ok" id="kCorrect">0</div></div>
+          <div class="kpi"><div class="k">연속 정답</div><div class="v" id="kStreak">0</div></div>
+          <div class="kpi"><div class="k">시간</div><div class="v" id="kTime">0:00</div></div>
+        </div>
+      </section>
+
+      <section class="panel" id="keypadPanel" style="margin-top:14px">
+        <div class="hero-top" style="margin-bottom:10px">
+          <span class="hero-label">답 입력</span>
+          <span class="mini" style="margin-left:auto;font-size:11.5px;font-weight:800;color:var(--dim2)">키보드 숫자·Enter도 돼요</span>
+        </div>
+        <div class="keypad" id="keypad" role="group" aria-label="숫자 키패드">
+          <button type="button" class="key" data-k="1">1</button>
+          <button type="button" class="key" data-k="2">2</button>
+          <button type="button" class="key" data-k="3">3</button>
+          <button type="button" class="key" data-k="4">4</button>
+          <button type="button" class="key" data-k="5">5</button>
+          <button type="button" class="key" data-k="6">6</button>
+          <button type="button" class="key" data-k="7">7</button>
+          <button type="button" class="key" data-k="8">8</button>
+          <button type="button" class="key" data-k="9">9</button>
+          <button type="button" class="key fn" data-k="back" aria-label="한 글자 지우기">⌫</button>
+          <button type="button" class="key" data-k="0">0</button>
+          <button type="button" class="key fn ok" data-k="ok">확인</button>
+        </div>
+      </section>
+
+      <section class="panel" id="resultPanel" hidden aria-label="라운드 결과">
+        <div class="panel-h"><h2>🏁 <b>라운드 결과</b></h2><span class="mini" id="resMode"></span></div>
+        <div class="res-top">
+          <span class="stars" id="resStars" aria-label="별점">☆☆☆</span>
+          <span class="res-new" id="resNew" hidden>새 기록!</span>
+        </div>
+        <p class="res-sub" id="resSub"></p>
+        <div class="res-grid">
+          <div class="res-cell"><span>맞은 개수</span><b id="resCorrect">—</b></div>
+          <div class="res-cell"><span>정확도</span><b id="resAcc">—</b></div>
+          <div class="res-cell"><span>걸린 시간</span><b id="resTime">—</b></div>
+        </div>
+        <div id="resWrongWrap"></div>
+        <div class="btnrow one">
+          <button type="button" class="btn primary" id="againBtn">다시 도전</button>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2>① <b>연산·난이도</b></h2><span class="mini" id="setMini">섞어서 · 보통</span></div>
+        <span class="field-label">연산</span>
+        <div class="seg" id="opSeg" role="group" aria-label="연산 선택">
+          <button type="button" class="seg-btn" data-op="add" aria-pressed="false">➕ 덧셈</button>
+          <button type="button" class="seg-btn" data-op="sub" aria-pressed="false">➖ 뺄셈</button>
+          <button type="button" class="seg-btn" data-op="mul" aria-pressed="false">✖️ 곱셈</button>
+          <button type="button" class="seg-btn" data-op="div" aria-pressed="false">➗ 나눗셈</button>
+          <button type="button" class="seg-btn" data-op="mix" aria-pressed="true">🎲 섞어서</button>
+        </div>
+        <span class="field-label">난이도</span>
+        <div class="seg" id="levelSeg" role="group" aria-label="난이도 선택">
+          <button type="button" class="seg-btn" data-lv="easy" aria-pressed="false">쉬움 (1~2학년)</button>
+          <button type="button" class="seg-btn" data-lv="normal" aria-pressed="true">보통 (3~4학년)</button>
+          <button type="button" class="seg-btn" data-lv="hard" aria-pressed="false">어려움 (5~6학년)</button>
+        </div>
+        <p class="hint" id="rangeHint"></p>
+        <p class="hint">연산이나 난이도를 바꾸면 <b>새 10문제</b>가 바로 시작돼요.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>② <b>최고 기록</b></h2><span class="mini" id="recMini">이 모드</span></div>
+        <div class="rec-rows">
+          <div class="rec-row is-best" id="rowBest">
+            <span class="rk">이 모드 최고</span>
+            <span class="rv" id="recBest">아직 기록이 없어요</span>
+          </div>
+          <div class="rec-row" id="rowTotal">
+            <span class="rk">지금까지 푼 문제</span>
+            <span class="rv" id="recTotal">0개</span>
+          </div>
+        </div>
+        <div class="btnrow one">
+          <button type="button" class="btn" id="clearRecBtn">기록 지우기</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2>③ <b>놀이 방법</b></h2></div>
+        <ul class="rules">
+          <li>한 라운드는 <b>10문제</b>예요. 키패드나 키보드로 답을 넣고 <b>확인(Enter)</b>을 눌러요.</li>
+          <li>답을 내면 바로 <b>정답·오답</b>을 알려 주고 다음 문제로 넘어가요.</li>
+          <li>별점: <b>10문제 모두 맞히고 60초 이내 = ★★★</b>, 8개 이상 = ★★, 5개 이상 = ★</li>
+          <li>덧셈·뺄셈은 음수가 나오지 않고, 나눗셈은 <b>나누어떨어지는</b> 문제만 나와요.</li>
+          <li>최고 기록은 연산·난이도별로 이 브라우저에 저장돼요.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">외부 라이브러리·폰트·CDN 요청 0개. 문제는 브라우저에서 바로 만들어지고 기록은 localStorage에만 저장됩니다.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORE = 'math-drill:v1';
+  var TOTAL = 10;
+  var MAX_INPUT = 5;
+  var OPS = ['add', 'sub', 'mul', 'div'];
+  var OP_LABEL = { add: '덧셈', sub: '뺄셈', mul: '곱셈', div: '나눗셈', mix: '섞어서' };
+  var OP_SYM = { add: '+', sub: '−', mul: '×', div: '÷' };
+  var LEVELS = ['easy', 'normal', 'hard'];
+  var LEVEL_LABEL = { easy: '쉬움', normal: '보통', hard: '어려움' };
+  var LEVEL_DESC = { easy: '1~2학년', normal: '3~4학년', hard: '5~6학년' };
+  var RANGE_TEXT = {
+    add: { easy: '한 자리 + 한 자리', normal: '두 자리 + 두 자리', hard: '세 자리 + 두 자리' },
+    sub: { easy: '18 이하 − 한 자리', normal: '두 자리 − 두 자리', hard: '세 자리 − 세 자리' },
+    mul: { easy: '구구단 (한 자리 × 한 자리)', normal: '두 자리 × 한 자리', hard: '두 자리 × 두 자리' },
+    div: { easy: '구구단 나눗셈', normal: '두 자리 ÷ 한 자리', hard: '세 자리 ÷ 두 자리' },
+    mix: { easy: '네 연산 섞어서 · 1~2학년 범위', normal: '네 연산 섞어서 · 3~4학년 범위', hard: '네 연산 섞어서 · 5~6학년 범위' }
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtTime(sec) { return Math.floor(sec / 60) + ':' + pad2(sec % 60); }
+  function starStr(n) { var s = ''; for (var i = 0; i < 3; i++) s += i < n ? '★' : '☆'; return s; }
+  function stars(correct, elapsed) {
+    if (correct === TOTAL && elapsed <= 60) return 3;
+    if (correct >= 8) return 2;
+    if (correct >= 5) return 1;
+    return 0;
+  }
+
+  /* 시드 기반 난수 — 같은 시드면 같은 문제가 나온다 (검증용) */
+  function mulberry32(a) {
+    a = a >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function genQuestion(op, level, rnd) {
+    var o = op;
+    if (op === 'mix') o = OPS[Math.floor(rnd() * 4)];
+    var r = rnd(), r2 = rnd();
+    var a, b, ans;
+    if (o === 'add') {
+      if (level === 'easy') { a = 1 + Math.floor(r * 9); b = 1 + Math.floor(r2 * 9); }
+      else if (level === 'normal') { a = 10 + Math.floor(r * 90); b = 10 + Math.floor(r2 * 90); }
+      else { a = 100 + Math.floor(r * 900); b = 10 + Math.floor(r2 * 90); }
+      ans = a + b;
+    } else if (o === 'sub') {
+      if (level === 'easy') { a = 2 + Math.floor(r * 17); b = 1 + Math.floor(r2 * a); }
+      else if (level === 'normal') { a = 10 + Math.floor(r * 90); b = 10 + Math.floor(r2 * (a - 9)); }
+      else { a = 100 + Math.floor(r * 900); b = 100 + Math.floor(r2 * (a - 99)); }
+      ans = a - b;
+    } else if (o === 'mul') {
+      if (level === 'easy') { a = 1 + Math.floor(r * 9); b = 1 + Math.floor(r2 * 9); }
+      else if (level === 'normal') { a = 10 + Math.floor(r * 90); b = 1 + Math.floor(r2 * 9); }
+      else { a = 10 + Math.floor(r * 90); b = 10 + Math.floor(r2 * 90); }
+      ans = a * b;
+    } else {
+      if (level === 'easy') { b = 2 + Math.floor(r * 8); ans = 1 + Math.floor(r2 * 9); a = b * ans; }
+      else if (level === 'normal') {
+        b = 2 + Math.floor(r * 8);
+        var qmin = Math.ceil(10 / b), qmax = Math.floor(99 / b);
+        ans = qmin + Math.floor(r2 * (qmax - qmin + 1));
+        a = b * ans;
+      } else {
+        b = 11 + Math.floor(r * 89);
+        ans = 2 + Math.floor(r2 * 8);
+        if (b * ans < 100) b = Math.ceil(100 / ans);
+        a = b * ans;
+      }
+    }
+    return { a: a, op: o, b: b, ans: ans };
+  }
+
+  function makeQuestions(op, level, seed, n) {
+    var rnd = mulberry32(seed);
+    var out = [];
+    for (var i = 0; i < n; i++) out.push(genQuestion(op, level, rnd));
+    return out;
+  }
+
+  /* ---------- 상태 ---------- */
+  var state = { op: 'mix', level: 'normal', seed: 1000, records: {} };
+  var round = { qs: [], idx: 0, input: '', correct: 0, wrong: [], streak: 0, maxStreak: 0, elapsed: 0, phase: 'playing', last: null, lastResult: null };
+  var tickTimer = null, advTimer = null, clearArmTimer = null, clearArmed = false;
+
+  function defaultSeed() { return (Date.now() % 1000000000) + 1; }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) { state.seed = defaultSeed(); return; }
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') { state.seed = defaultSeed(); return; }
+      state.op = (d.op === 'mix' || OPS.indexOf(d.op) !== -1) ? d.op : 'mix';
+      state.level = LEVELS.indexOf(d.level) !== -1 ? d.level : 'normal';
+      state.seed = (typeof d.seed === 'number' && d.seed >= 0) ? (d.seed >>> 0) : defaultSeed();
+      state.records = (d.records && typeof d.records === 'object') ? d.records : {};
+    } catch (e) { state.seed = defaultSeed(); state.records = {}; }
+  }
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify({ op: state.op, level: state.level, seed: state.seed, records: state.records })); } catch (e) {}
+  }
+
+  var el = {
+    hero: $('hero'), heroBadge: $('heroBadge'), qCount: $('qCount'), heroQ: $('heroQ'),
+    answerBox: $('answerBox'), answerText: $('answerText'), feedback: $('feedback'),
+    kProgress: $('kProgress'), kCorrect: $('kCorrect'), kStreak: $('kStreak'), kTime: $('kTime'),
+    keypad: $('keypad'), keypadPanel: $('keypadPanel'),
+    resultPanel: $('resultPanel'), resMode: $('resMode'), resStars: $('resStars'), resNew: $('resNew'), resSub: $('resSub'),
+    resCorrect: $('resCorrect'), resAcc: $('resAcc'), resTime: $('resTime'), resWrongWrap: $('resWrongWrap'), againBtn: $('againBtn'),
+    opSeg: $('opSeg'), levelSeg: $('levelSeg'), setMini: $('setMini'), rangeHint: $('rangeHint'),
+    recMini: $('recMini'), recBest: $('recBest'), recTotal: $('recTotal'), rowBest: $('rowBest'), clearRecBtn: $('clearRecBtn'),
+    toast: $('toast')
+  };
+
+  var toastTimer = null;
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 1900);
+  }
+
+  function recKey() { return state.op + '|' + state.level; }
+  function stopTimer() { if (tickTimer) { clearInterval(tickTimer); tickTimer = null; } }
+  function startTimer() {
+    stopTimer();
+    tickTimer = setInterval(function () {
+      if (round.phase === 'done') return;
+      round.elapsed++;
+      el.kTime.textContent = fmtTime(round.elapsed);
+    }, 1000);
+  }
+
+  /* ---------- 라운드 ---------- */
+  function startRound() {
+    clearTimeout(advTimer); advTimer = null;
+    var seed = state.seed >>> 0;
+    round = {
+      qs: makeQuestions(state.op, state.level, seed, TOTAL),
+      idx: 0, input: '', correct: 0, wrong: [], streak: 0, maxStreak: 0, elapsed: 0,
+      phase: 'playing', last: null, lastResult: null
+    };
+    state.seed = (seed + 1) >>> 0;
+    save();
+    startTimer();
+    render();
+  }
+
+  function inputDigit(d) {
+    if (round.phase !== 'playing') return false;
+    if (round.input.length >= MAX_INPUT) return false;
+    if (round.input === '0') round.input = String(d);
+    else round.input += String(d);
+    renderQuiz();
+    return true;
+  }
+  function backspace() {
+    if (round.phase !== 'playing') return false;
+    round.input = round.input.slice(0, -1);
+    renderQuiz();
+    return true;
+  }
+
+  function submit() {
+    if (round.phase !== 'playing') return { ok: false, error: 'phase' };
+    if (round.input === '') { toast('답을 숫자로 입력해 주세요'); return { ok: false, error: 'empty' }; }
+    var q = round.qs[round.idx];
+    var given = parseInt(round.input, 10);
+    var ok = given === q.ans;
+    if (ok) { round.correct++; round.streak++; if (round.streak > round.maxStreak) round.maxStreak = round.streak; }
+    else { round.streak = 0; round.wrong.push({ a: q.a, op: q.op, b: q.b, ans: q.ans, given: given }); }
+    round.last = { ok: ok, given: given, ans: q.ans };
+    round.phase = 'feedback';
+    clearTimeout(advTimer);
+    advTimer = setTimeout(advance, ok ? 700 : 1200);
+    render();
+    return { ok: true, correct: ok, ans: q.ans };
+  }
+
+  function advance() {
+    clearTimeout(advTimer); advTimer = null;
+    if (round.phase !== 'feedback') return false;
+    if (round.idx + 1 >= round.qs.length) { finish(); return true; }
+    round.idx++;
+    round.input = '';
+    round.last = null;
+    round.phase = 'playing';
+    render();
+    return true;
+  }
+
+  function finish() {
+    stopTimer();
+    round.phase = 'done';
+    var st = stars(round.correct, round.elapsed);
+    var key = recKey();
+    var rec = state.records[key] || { bestCorrect: -1, bestTime: null, bestStars: 0, rounds: 0, totalCorrect: 0, totalQ: 0 };
+    rec.rounds = (rec.rounds || 0) + 1;
+    rec.totalCorrect = (rec.totalCorrect || 0) + round.correct;
+    rec.totalQ = (rec.totalQ || 0) + TOTAL;
+    var isNew = (round.correct > rec.bestCorrect) || (round.correct === rec.bestCorrect && (rec.bestTime === null || round.elapsed < rec.bestTime));
+    if (isNew) { rec.bestCorrect = round.correct; rec.bestTime = round.elapsed; }
+    if (st > rec.bestStars) rec.bestStars = st;
+    state.records[key] = rec;
+    save();
+    round.lastResult = {
+      correct: round.correct, elapsed: round.elapsed, stars: st, isNew: isNew,
+      wrong: round.wrong.slice(), maxStreak: round.maxStreak, key: key, op: state.op, level: state.level
+    };
+    render();
+    return round.lastResult;
+  }
+
+  function setOp(op) {
+    if ((op !== 'mix' && OPS.indexOf(op) === -1) || op === state.op) return false;
+    state.op = op; save(); startRound(); return true;
+  }
+  function setLevel(lv) {
+    if (LEVELS.indexOf(lv) === -1 || lv === state.level) return false;
+    state.level = lv; save(); startRound(); return true;
+  }
+  function setSeed(n) { state.seed = (Number(n) >>> 0); save(); return state.seed; }
+  function setElapsed(sec) { round.elapsed = Math.max(0, Math.floor(Number(sec) || 0)); el.kTime.textContent = fmtTime(round.elapsed); return round.elapsed; }
+  function clearRecords() { state.records = {}; save(); render(); }
+
+  /* ---------- 렌더 ---------- */
+  function renderSettings() {
+    var i, bs = el.opSeg.querySelectorAll('.seg-btn');
+    for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-op') === state.op ? 'true' : 'false');
+    bs = el.levelSeg.querySelectorAll('.seg-btn');
+    for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-lv') === state.level ? 'true' : 'false');
+    var label = OP_LABEL[state.op] + ' · ' + LEVEL_LABEL[state.level];
+    el.heroBadge.textContent = label;
+    el.setMini.textContent = label;
+    el.rangeHint.innerHTML = '이 설정의 문제: <b>' + (RANGE_TEXT[state.op] ? RANGE_TEXT[state.op][state.level] : '') + '</b>';
+    el.recMini.textContent = label;
+  }
+
+  function renderQuiz() {
+    el.hero.classList.remove('is-ok', 'is-bad');
+    el.feedback.classList.remove('ok', 'bad');
+    if (round.phase === 'done') {
+      el.qCount.textContent = '완료';
+      el.heroQ.textContent = '🏁 라운드 완료!';
+      el.answerText.textContent = round.correct + ' / ' + TOTAL;
+      el.answerBox.classList.remove('empty');
+      el.feedback.textContent = '아래 결과를 확인하고 다시 도전해 보세요.';
+      el.kProgress.textContent = TOTAL + ' / ' + TOTAL;
+      el.kCorrect.textContent = String(round.correct);
+      el.kStreak.textContent = String(round.maxStreak);
+      el.kTime.textContent = fmtTime(round.elapsed);
+      return;
+    }
+    var q = round.qs[round.idx];
+    el.qCount.textContent = (round.idx + 1) + ' / ' + TOTAL;
+    el.heroQ.innerHTML = q.a + ' <span class="sym">' + OP_SYM[q.op] + '</span> ' + q.b + ' = ?';
+    if (round.input === '') { el.answerText.textContent = '?'; el.answerBox.classList.add('empty'); }
+    else { el.answerText.textContent = round.input; el.answerBox.classList.remove('empty'); }
+    if (round.phase === 'feedback' && round.last) {
+      if (round.last.ok) {
+        el.hero.classList.add('is-ok');
+        el.feedback.classList.add('ok');
+        el.feedback.textContent = '정답! 🎉';
+      } else {
+        el.hero.classList.add('is-bad');
+        el.feedback.classList.add('bad');
+        el.feedback.textContent = '아쉬워요 — 정답은 ' + round.last.ans + '이에요.';
+      }
+    } else {
+      el.feedback.textContent = '';
+    }
+    el.kProgress.textContent = (round.idx + 1) + ' / ' + TOTAL;
+    el.kCorrect.textContent = String(round.correct);
+    el.kStreak.textContent = String(round.streak);
+    el.kTime.textContent = fmtTime(round.elapsed);
+  }
+
+  function renderKeypad() {
+    var bs = el.keypad.querySelectorAll('.key');
+    var lock = round.phase !== 'playing';
+    for (var i = 0; i < bs.length; i++) bs[i].disabled = lock;
+  }
+
+  function renderResult() {
+    if (round.phase !== 'done' || !round.lastResult) { el.resultPanel.hidden = true; return; }
+    var r = round.lastResult;
+    el.resultPanel.hidden = false;
+    el.resMode.textContent = OP_LABEL[r.op] + ' · ' + LEVEL_LABEL[r.level];
+    el.resStars.textContent = starStr(r.stars);
+    el.resStars.setAttribute('aria-label', '별점 ' + r.stars + '/3');
+    el.resNew.hidden = !r.isNew;
+    el.resSub.textContent = r.stars === 3 ? '완벽해요! 60초 안에 모두 맞혔어요.'
+      : r.stars === 2 ? '잘했어요! 8개 이상 맞히면 ★★예요.'
+      : r.stars === 1 ? '좋아요! 5개 이상 맞히면 ★이에요.'
+      : '다시 도전해 봐요 — 5개 이상 맞히면 ★을 받아요.';
+    el.resCorrect.textContent = r.correct + ' / ' + TOTAL;
+    el.resAcc.textContent = (r.correct * 10) + '%';
+    el.resTime.textContent = fmtTime(r.elapsed);
+    if (r.wrong.length === 0) {
+      el.resWrongWrap.innerHTML = '<p class="all-ok">틀린 문제가 없어요 — 모두 맞혔어요! 🎉</p>';
+    } else {
+      el.resWrongWrap.innerHTML = '<ul class="wrong-list" aria-label="틀린 문제">' + r.wrong.map(function (w) {
+        return '<li><span>' + w.a + ' ' + OP_SYM[w.op] + ' ' + w.b + ' = ' + w.ans + '</span><b>내 답 ' + w.given + '</b></li>';
+      }).join('') + '</ul>';
+    }
+  }
+
+  function renderRecords() {
+    var rec = state.records[recKey()];
+    if (!rec) {
+      el.recBest.innerHTML = '아직 기록이 없어요';
+      el.rowBest.classList.remove('is-best');
+    } else {
+      el.rowBest.classList.add('is-best');
+      el.recBest.innerHTML = rec.bestCorrect + ' / ' + TOTAL + ' · ' + fmtTime(rec.bestTime) + ' · ' + starStr(rec.bestStars) +
+        '<small>' + rec.rounds + '판 도전</small>';
+    }
+    var keys = Object.keys(state.records), tq = 0, tc = 0, rounds = 0;
+    for (var i = 0; i < keys.length; i++) {
+      var x = state.records[keys[i]];
+      tq += x.totalQ || 0; tc += x.totalCorrect || 0; rounds += x.rounds || 0;
+    }
+    var acc = tq > 0 ? Math.round(tc / tq * 100) : null;
+    el.recTotal.innerHTML = tq + '개' + (acc === null ? '' : ' · 정확도 ' + acc + '%') + '<small>' + rounds + '판</small>';
+  }
+
+  function render() {
+    renderSettings();
+    renderQuiz();
+    renderKeypad();
+    renderResult();
+    renderRecords();
+  }
+
+  /* ---------- 이벤트 ---------- */
+  el.keypad.addEventListener('click', function (e) {
+    var b = e.target.closest('.key');
+    if (!b || b.disabled) return;
+    var k = b.getAttribute('data-k');
+    if (k === 'back') backspace();
+    else if (k === 'ok') submit();
+    else if (round.phase === 'playing') inputDigit(k);
+    b.blur();
+  });
+
+  el.opSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('.seg-btn');
+    if (!b) return;
+    if (setOp(b.getAttribute('data-op'))) toast(OP_LABEL[state.op] + ' — 새 문제를 시작해요');
+    b.blur();
+  });
+  el.levelSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('.seg-btn');
+    if (!b) return;
+    if (setLevel(b.getAttribute('data-lv'))) toast(LEVEL_LABEL[state.level] + ' 난이도로 새 문제를 시작해요');
+    b.blur();
+  });
+
+  el.againBtn.addEventListener('click', function () {
+    startRound();
+    toast('새 문제 10개를 냈어요');
+    this.blur();
+  });
+
+  el.clearRecBtn.addEventListener('click', function () {
+    if (!clearArmed) {
+      clearArmed = true;
+      el.clearRecBtn.textContent = '한 번 더 누르면 지워요';
+      toast('한 번 더 누르면 기록을 지워요');
+      clearTimeout(clearArmTimer);
+      clearArmTimer = setTimeout(function () { clearArmed = false; el.clearRecBtn.textContent = '기록 지우기'; }, 4000);
+      return;
+    }
+    clearArmed = false;
+    clearTimeout(clearArmTimer);
+    el.clearRecBtn.textContent = '기록 지우기';
+    clearRecords();
+    toast('기록을 지웠어요');
+    this.blur();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.key >= '0' && e.key <= '9' && e.key.length === 1) {
+      e.preventDefault();
+      if (round.phase === 'playing') inputDigit(e.key);
+      return;
+    }
+    if (e.key === 'Backspace') {
+      e.preventDefault();
+      if (round.phase === 'playing') backspace();
+      return;
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (round.phase === 'playing') submit();
+      else if (round.phase === 'feedback') advance();
+      return;
+    }
+  });
+
+  /* ---------- 시작 ---------- */
+  load();
+  startRound();
+
+  window.DR = {
+    TOTAL: TOTAL, OPS: OPS, LEVELS: LEVELS, OP_LABEL: OP_LABEL, OP_SYM: OP_SYM, LEVEL_LABEL: LEVEL_LABEL,
+    mulberry32: mulberry32, genQuestion: genQuestion, makeQuestions: makeQuestions, stars: stars, starStr: starStr, fmtTime: fmtTime,
+    state: function () {
+      return JSON.parse(JSON.stringify({
+        op: state.op, level: state.level, seed: state.seed, records: state.records,
+        round: {
+          qs: round.qs, idx: round.idx, input: round.input, correct: round.correct, wrong: round.wrong,
+          streak: round.streak, maxStreak: round.maxStreak, elapsed: round.elapsed, phase: round.phase,
+          last: round.last, lastResult: round.lastResult
+        }
+      }));
+    },
+    questions: function () { return JSON.parse(JSON.stringify(round.qs)); },
+    startRound: startRound, inputDigit: inputDigit, backspace: backspace, submit: submit, advance: advance,
+    setOp: setOp, setLevel: setLevel, setSeed: setSeed, setElapsed: setElapsed, clearRecords: clearRecords
+  };
+})();
+</script>
+</body>
+</html>

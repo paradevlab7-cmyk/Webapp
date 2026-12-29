@@ -271,13 +271,61 @@
 
   var toastTimer = null, toastSecTimer = null;
   var TOAST_ACT_MS = 5200, TOAST_MSG_MS = 1900;
+  var toastDeadline = 0, toastRemaining = 0, toastPaused = false, toastKind = null;
   /* 2026-12-18 개선: 토스트에 선택적 동작 버튼(되돌리기)을 붙일 수 있다 — action = {label, fn}
      2026-12-20 개선: 동작 토스트에 남은 시간 진행 버(span.toast-bar)를 붙인다
      2026-12-26 개선: 동작 토스트에 남은 초 숫자(span.toast-sec — '5초'→'1초')를 붙인다
-     2026-12-27 개선: 동작 버튼(.toast-act)에 문맥이 담긴 aria-label·title — action.ariaLabel 우선, 없으면 '메시지 — 라벨' */
-  function toast(msg, action) {
+     2026-12-27 개선: 동작 버튼(.toast-act)에 문맥이 담긴 aria-label·title — action.ariaLabel 우선, 없으면 '메시지 — 라벨'
+     2026-12-29 개선: 동작 토스트에 마우스를 올리거나 되돌리기 버튼에 포커스하면 남은 시간을 멈춘다 — 남은 초가 '멈춤'으로 바뀌고 진행 바도 멈춘다 */
+  function toastStopTimers() {
     clearTimeout(toastTimer);
     clearInterval(toastSecTimer);
+    toastTimer = null;
+    toastSecTimer = null;
+  }
+  function toastPaintSec() {
+    var sec = el.toast.querySelector('.toast-sec');
+    if (!sec) return;
+    if (toastPaused) { sec.textContent = '멈춤'; return; }
+    var n = Math.max(1, Math.round((toastDeadline - Date.now()) / 1000));
+    sec.textContent = n + '초';
+  }
+  function toastHide() {
+    toastStopTimers();
+    toastPaused = false;
+    toastKind = null;
+    el.toast.classList.remove('show');
+    el.toast.classList.remove('has-act');
+    el.toast.classList.remove('paused');
+  }
+  function toastExpire() {
+    toastHide();
+    el.toast.style.removeProperty('--toast-dur');
+  }
+  function toastPause() {
+    if (toastKind !== 'act' || toastPaused) return false;
+    toastStopTimers();
+    toastRemaining = Math.max(0, toastDeadline - Date.now());
+    toastPaused = true;
+    el.toast.classList.add('paused');
+    toastPaintSec();
+    return true;
+  }
+  function toastResume() {
+    if (toastKind !== 'act' || !toastPaused) return false;
+    toastPaused = false;
+    el.toast.classList.remove('paused');
+    toastDeadline = Date.now() + toastRemaining;
+    toastPaintSec();
+    toastSecTimer = setInterval(toastPaintSec, 200);
+    toastTimer = setTimeout(toastExpire, toastRemaining);
+    return true;
+  }
+  function toast(msg, action) {
+    toastStopTimers();
+    toastPaused = false;
+    toastKind = null;
+    el.toast.classList.remove('paused');
     el.toast.innerHTML = '';
     el.toast.classList.toggle('has-act', !!action);
     if (action) el.toast.style.setProperty('--toast-dur', TOAST_ACT_MS + 'ms');
@@ -295,8 +343,10 @@
       actBtn.setAttribute('aria-label', actLabel);
       actBtn.title = actLabel;
       actBtn.addEventListener('click', function () {
-        clearTimeout(toastTimer);
-        clearInterval(toastSecTimer);
+        toastStopTimers();
+        toastPaused = false;
+        toastKind = null;
+        el.toast.classList.remove('paused');
         el.toast.classList.remove('show');
         el.toast.classList.remove('has-act');
         el.toast.style.removeProperty('--toast-dur');
@@ -312,22 +362,36 @@
       bar.className = 'toast-bar';
       bar.setAttribute('aria-hidden', 'true');
       el.toast.appendChild(bar);
-      var deadline = Date.now() + TOAST_ACT_MS;
-      var paintSec = function () {
-        var n = Math.max(1, Math.round((deadline - Date.now()) / 1000));
-        sec.textContent = n + '초';
-      };
-      paintSec();
-      toastSecTimer = setInterval(paintSec, 200);
+      toastDeadline = Date.now() + TOAST_ACT_MS;
+      toastRemaining = TOAST_ACT_MS;
+      toastKind = 'act';
+      toastPaintSec();
+      toastSecTimer = setInterval(toastPaintSec, 200);
+    } else {
+      toastKind = 'msg';
     }
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () {
-      clearInterval(toastSecTimer);
-      el.toast.classList.remove('show');
-      el.toast.classList.remove('has-act');
-    }, action ? TOAST_ACT_MS : TOAST_MSG_MS);
+    toastTimer = setTimeout(toastExpire, action ? TOAST_ACT_MS : TOAST_MSG_MS);
   }
+  /* 2026-12-29 개선: 되돌리기 토스트 일시정지 — 마우스를 올리거나 되돌리기 버튼에 포커스가 있는 동안 남은 시간·진행 바가 멈춘다 */
+  el.toast.addEventListener('mouseenter', function () { toastPause(); });
+  el.toast.addEventListener('mouseleave', function () {
+    if (toastKind !== 'act' || !toastPaused) return;
+    var a = document.activeElement;
+    if (a && a.classList && a.classList.contains('toast-act') && el.toast.contains(a)) return;
+    toastResume();
+  });
+  el.toast.addEventListener('focusin', function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains('toast-act')) toastPause();
+  });
+  el.toast.addEventListener('focusout', function (e) {
+    if (toastKind !== 'act' || !toastPaused) return;
+    var to = e.relatedTarget;
+    if (to && el.toast.contains(to)) return;
+    if (el.toast.matches(':hover')) return;
+    toastResume();
+  });
 
   /* ------------------------------ 데이터 ------------------------------ */
   function load() {
