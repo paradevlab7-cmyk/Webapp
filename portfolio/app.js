@@ -68,7 +68,8 @@
     modalBody: $('#modalBody'),
     modalClose: $('#modalClose'),
     modalBackdrop: $('#modalBackdrop'),
-    toast: $('#toast')
+    toast: $('#toast'),
+    toastLive: $('#toastLive')
   };
 
   var state = {
@@ -276,7 +277,19 @@
      2026-12-20 개선: 동작 토스트에 남은 시간 진행 버(span.toast-bar)를 붙인다
      2026-12-26 개선: 동작 토스트에 남은 초 숫자(span.toast-sec — '5초'→'1초')를 붙인다
      2026-12-27 개선: 동작 버튼(.toast-act)에 문맥이 담긴 aria-label·title — action.ariaLabel 우선, 없으면 '메시지 — 라벨'
-     2026-12-29 개선: 동작 토스트에 마우스를 올리거나 되돌리기 버튼에 포커스하면 남은 시간을 멈춘다 — 남은 초가 '멈춤'으로 바뀌고 진행 바도 멈춘다 */
+     2026-12-29 개선: 동작 토스트에 마우스를 올리거나 되돌리기 버튼에 포커스하면 남은 시간을 멈춘다 — 남은 초가 '멈춤'으로 바뀌고 진행 바도 멈춘다
+    2026-12-30 개선: 일시정지·재개 상태를 스크린리더에도 알린다 — 화면 밖 전용 영역(#toastLive, role=status aria-live=polite)에 문구를 넣는다 */
+  var toastLiveTimer = null;
+  function toastAnnounce(text) {
+    if (!el.toastLive) return;
+    clearTimeout(toastLiveTimer);
+    toastLiveTimer = null;
+    el.toastLive.textContent = '';
+    if (!text) return;
+    /* 같은 문구를 다시 넣어도 읽어 주도록 한 틱 뒤에 넣는다 */
+    toastLiveTimer = setTimeout(function () { if (el.toastLive) el.toastLive.textContent = text; }, 20);
+  }
+  function toastRemainSec() { return Math.max(1, Math.round(toastRemaining / 1000)); }
   function toastStopTimers() {
     clearTimeout(toastTimer);
     clearInterval(toastSecTimer);
@@ -292,6 +305,7 @@
   }
   function toastHide() {
     toastStopTimers();
+    toastAnnounce('');
     toastPaused = false;
     toastKind = null;
     el.toast.classList.remove('show');
@@ -309,6 +323,7 @@
     toastPaused = true;
     el.toast.classList.add('paused');
     toastPaintSec();
+    toastAnnounce('되돌리기 시간을 멈췄어요. 남은 시간 ' + toastRemainSec() + '초');
     return true;
   }
   function toastResume() {
@@ -319,10 +334,12 @@
     toastPaintSec();
     toastSecTimer = setInterval(toastPaintSec, 200);
     toastTimer = setTimeout(toastExpire, toastRemaining);
+    toastAnnounce('되돌리기 시간을 다시 진행해요. 남은 시간 ' + toastRemainSec() + '초');
     return true;
   }
   function toast(msg, action) {
     toastStopTimers();
+    toastAnnounce('');
     toastPaused = false;
     toastKind = null;
     el.toast.classList.remove('paused');
@@ -344,6 +361,7 @@
       actBtn.title = actLabel;
       actBtn.addEventListener('click', function () {
         toastStopTimers();
+        toastAnnounce('');
         toastPaused = false;
         toastKind = null;
         el.toast.classList.remove('paused');

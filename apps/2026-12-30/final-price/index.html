@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>할인·쿠폰 최종가 계산기 — 겹쳐 쓴 할인을 순서대로 계산</title>
+<meta name="description" content="정가·수량과 여러 개의 정률·정액 할인, 쿠폰, 배송비를 넣으면 최종 결제 금액과 실질 할인율을 단계별로 계산하는 할인 계산기. 여러 상품의 최종가를 저장해 최저가를 비교할 수 있습니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --accent:#38bdf8;--accent2:#0284c7;--violet:#a78bfa;--teal:#2dd4bf;--rose:#fb7185;--green:#34d399;--amber:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(56,189,248,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(45,212,191,.10),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(167,139,250,.14))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#062332;background:rgba(56,189,248,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#bae6fd}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(56,189,248,.26),transparent 70%),linear-gradient(180deg,#0f2334,#0b161f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0;margin-bottom:14px}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#062332;background:var(--accent)}
+  .hero-big{font-size:clamp(34px,9vw,52px);font-weight:900;letter-spacing:-1.6px;line-height:1.12;color:#fff;word-break:keep-all;font-variant-numeric:tabular-nums}
+  .hero-big small{font-size:.4em;font-weight:800;margin-left:3px;color:#bae6fd;letter-spacing:-.4px}
+  .hero-sub{font-size:13px;font-weight:800;color:#dceefa;margin-top:4px;word-break:keep-all;font-variant-numeric:tabular-nums}
+  .hero-sub b{color:#7dd3fc}
+  .hero-line{font-size:12.5px;color:#cfe6f5;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.65;overflow-wrap:anywhere}
+  .hero-line b{color:#7dd3fc}
+  .hero-line.bad{color:#fecdd3}
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(6,16,24,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--accent);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .frow{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .frow .full{grid-column:1 / -1}
+  .field{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .field label{font-size:11.5px;font-weight:800;color:var(--dim2);letter-spacing:-.1px}
+  .field input,.field select{width:100%;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:11px;color:var(--txt);font-size:16px;font-weight:800;padding:10px 11px;outline:none;font-variant-numeric:tabular-nums}
+  .field input:focus,.field select:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,248,.16)}
+  .field input::placeholder{color:#5f7c8f;font-weight:600}
+  .field .unit{font-size:11px;color:var(--dim2);font-weight:700}
+
+  .steps{display:grid;gap:8px}
+  .step{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:14px;padding:9px 10px;min-width:0}
+  .step-top{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}
+  .step-n{flex:0 0 auto;width:22px;height:22px;border-radius:999px;display:grid;place-items:center;font-size:11.5px;font-weight:900;background:rgba(56,189,248,.18);color:#7dd3fc}
+  .step select.stype{flex:0 0 auto;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:9px;color:var(--txt);font-size:13px;font-weight:800;padding:7px 6px;outline:none;max-width:92px}
+  .step input.sval{flex:1 1 60px;min-width:0;width:100%;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:9px;color:var(--txt);font-size:15px;font-weight:800;padding:7px 8px;outline:none;font-variant-numeric:tabular-nums;text-align:right}
+  .step .sunit{flex:0 0 auto;font-size:12px;font-weight:800;color:var(--dim2);width:14px;text-align:center}
+  .step select.stype:focus,.step input.sval:focus{border-color:rgba(56,189,248,.65)}
+  .sbtn{flex:0 0 auto;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--dim);font-size:13px;font-weight:900;cursor:pointer;display:grid;place-items:center;padding:0}
+  .sbtn:hover{color:var(--txt);border-color:rgba(255,255,255,.25)}
+  .sbtn:disabled{opacity:.35;cursor:default}
+  .sbtn.sdel:hover{color:#fecdd3;border-color:rgba(251,113,133,.5)}
+  .step-res{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+  .sdisc{color:#fda4af}
+  .sarrow{color:var(--dim2)}
+  .safter{color:#86efac}
+  .sform{color:var(--dim2);font-weight:700;margin-left:auto;font-size:11px;text-align:right;overflow-wrap:anywhere}
+
+  .addrow{display:flex;gap:6px;align-items:stretch;margin-top:10px;flex-wrap:wrap}
+  .addrow select{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:11px;color:var(--txt);font-size:13px;font-weight:800;padding:9px 8px;outline:none}
+  .addrow input{flex:1 1 90px;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:11px;color:var(--txt);font-size:15px;font-weight:800;padding:9px 10px;outline:none;font-variant-numeric:tabular-nums}
+  .addrow input::placeholder{color:#5f7c8f;font-weight:600}
+  .btn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:13px;font-weight:800;border-radius:11px;padding:9px 13px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:rgba(255,255,255,.26)}
+  .btn.primary{background:linear-gradient(120deg,#38bdf8,#0ea5e9);color:#04212f;border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.danger.armed{background:rgba(251,113,133,.22);border-color:rgba(251,113,133,.55);color:#fecdd3}
+  .btn:disabled{opacity:.4;cursor:default}
+  .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .chip{border:1px solid rgba(56,189,248,.30);background:rgba(56,189,248,.10);color:#bae6fd;font-size:12px;font-weight:800;border-radius:999px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+  .chip:hover{background:rgba(56,189,248,.2)}
+  .chip:disabled{opacity:.4;cursor:default}
+  .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+
+  .calc-lines{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .calc-lines li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;font-weight:800;color:#dceefa;padding:7px 10px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);font-variant-numeric:tabular-nums;min-width:0}
+  .calc-lines li .cl-l{min-width:0;overflow-wrap:anywhere}
+  .calc-lines li .cl-r{flex:0 0 auto;white-space:nowrap}
+  .calc-lines li.is-disc .cl-r{color:#fda4af}
+  .calc-lines li.is-ship .cl-r{color:#fbbf24}
+  .calc-lines li.is-base .cl-r{color:#dceefa}
+  .calc-lines li.is-final{background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.42);color:#e0f6ff;font-size:15px;font-weight:900}
+  .calc-lines li.is-final .cl-r{color:#7dd3fc}
+  .calc-lines li.is-empty{justify-content:center;color:var(--dim2);font-weight:700;font-size:12.5px}
+  .calc-foot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px;font-size:12.5px;font-weight:800;color:var(--dim);flex-wrap:wrap}
+  .calc-foot b{color:#7dd3fc;font-variant-numeric:tabular-nums}
+
+  .saved{display:grid;gap:7px}
+  .saved-item{border:1px solid var(--line);border-radius:13px;padding:9px 10px;background:rgba(255,255,255,.03);display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+  .saved-item.best{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.07)}
+  .saved-main{flex:1 1 150px;min-width:0}
+  .saved-name{font-size:13.5px;font-weight:900;letter-spacing:-.2px;overflow-wrap:anywhere}
+  .saved-sub{font-size:11.5px;font-weight:700;color:var(--dim2);word-break:keep-all}
+  .saved-price{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;color:#e0f6ff}
+  .saved-best{font-size:10.5px;font-weight:900;color:#062b1c;background:#34d399;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .saved-btns{display:flex;gap:5px}
+  .sbtn.sload{width:auto;padding:0 9px;font-size:11.5px;font-weight:800;height:28px}
+  .empty{font-size:12.5px;color:var(--dim2);font-weight:700;text-align:center;padding:14px 8px;border:1px dashed rgba(255,255,255,.14);border-radius:13px;word-break:keep-all}
+
+  .hint{font-size:11.5px;color:var(--dim2);margin:10px 0 0;line-height:1.6;word-break:keep-all}
+
+  #msg{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);background:#e0f6ff;color:#04212f;font-size:13px;font-weight:900;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 28px);text-align:center;z-index:50}
+  #msg.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">실용·계산</span>
+  <h1>할인·쿠폰 최종가 계산기</h1>
+  <p class="sub">정가와 수량, 여러 개의 <b>정률(%) 할인·정액 쿠폰</b>, 배송비를 넣으면 실제로 낼 <b>최종 결제 금액</b>을 순서대로 계산합니다. 쓴 할인이 정말 이득인지 실질 할인율로 확인하고, 여러 상품의 최종가를 저장해 <b>최저가</b>를 비교해 보세요.</p>
+
+  <section id="hero" aria-live="polite">
+    <div class="hero-top">
+      <span class="hero-label">최종 결제 금액</span>
+      <span class="badge" id="heroBadge">최종 결제</span>
+    </div>
+    <div class="hero-big" id="heroBig">—</div>
+    <div class="hero-sub" id="heroSub">—</div>
+    <div class="hero-line" id="heroLine"></div>
+    <div class="kpis">
+      <div class="kpi"><div class="k">정가 합계</div><div class="v" id="kSubtotal">—</div></div>
+      <div class="kpi"><div class="k">총 할인액</div><div class="v" id="kDiscount">—</div></div>
+      <div class="kpi"><div class="k">실질 할인율</div><div class="v" id="kRate">—</div></div>
+      <div class="kpi"><div class="k">배송비</div><div class="v" id="kShip">—</div></div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2><b>1</b> 상품 정보</h2><span class="mini">원 단위 · 숫자만</span></div>
+        <div class="frow">
+          <div class="field full">
+            <label for="pName">상품 이름 (선택)</label>
+            <input id="pName" type="text" maxlength="30" placeholder="예: 무선 이어폰" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="pPrice">정가 (1개)</label>
+            <input id="pPrice" type="text" inputmode="numeric" maxlength="10" placeholder="59000" autocomplete="off">
+            <span class="unit">원</span>
+          </div>
+          <div class="field">
+            <label for="pQty">수량</label>
+            <input id="pQty" type="text" inputmode="numeric" maxlength="2" placeholder="1" autocomplete="off">
+            <span class="unit">개 (1~99)</span>
+          </div>
+          <div class="field full">
+            <label for="pShip">배송비 (무료면 0)</label>
+            <input id="pShip" type="text" inputmode="numeric" maxlength="7" placeholder="3000" autocomplete="off">
+            <span class="unit">원</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2><b>2</b> 할인·쿠폰 단계</h2><span class="mini" id="stepCount">0 / 8단계</span></div>
+        <div class="steps" id="stepList"></div>
+        <div class="addrow">
+          <select id="newType" aria-label="추가할 할인 유형">
+            <option value="pct">정률 %</option>
+            <option value="amt">정액 원</option>
+          </select>
+          <input id="newVal" type="text" inputmode="decimal" maxlength="10" placeholder="10 또는 3000" aria-label="추가할 할인 값" autocomplete="off">
+          <button type="button" class="btn primary" id="addStepBtn">＋ 추가</button>
+        </div>
+        <div class="quick" aria-label="빠른 추가">
+          <button type="button" class="chip" data-quick="pct:10">+ 10% 할인</button>
+          <button type="button" class="chip" data-quick="pct:5">+ 5% 할인</button>
+          <button type="button" class="chip" data-quick="amt:3000">+ 3,000원 쿠폰</button>
+          <button type="button" class="chip" data-quick="amt:5000">+ 5,000원 쿠폰</button>
+        </div>
+        <p class="hint">할인은 위에서부터 차례대로 적용합니다. 정률 할인은 그 시점의 남은 금액에 곱하고 <b>원 단위 반올림</b>하며, 정액 쿠폰은 남은 금액까지만 깎습니다.</p>
+        <div class="actions">
+          <button type="button" class="btn" id="exampleBtn">예시 채우기</button>
+          <button type="button" class="btn" id="copyBtn">결과 복사</button>
+          <button type="button" class="btn" id="saveBtn">비교 목록에 저장</button>
+          <button type="button" class="btn danger" id="clearBtn">모두 지우기</button>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2><b>3</b> 계산 내역</h2><span class="mini" id="calcNote">단계별로 적용</span></div>
+        <ul class="calc-lines" id="calcLines"></ul>
+        <div class="calc-foot"><span id="sumFootL">총 할인액</span><span id="sumFootR">—</span></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2><b>4</b> 최저가 비교</h2><span class="mini" id="savedCount">0개 저장</span></div>
+        <div class="saved" id="savedList"></div>
+        <div class="empty" id="savedEmpty">아직 저장한 계산이 없어요. 마음에 드는 계산을 <b>비교 목록에 저장</b>해 보세요.</div>
+        <p class="hint">저장한 계산 중 최종 결제 금액이 가장 낮은 것에 <b>최저가</b> 표시가 붙습니다. <b>불러오기</b>로 그 계산을 다시 열어 고칠 수 있어요.</p>
+      </section>
+    </div>
+  </div>
+</div>
+<div id="msg" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  'use strict';
+  var STORE = 'final-price:v1';
+  var MAX_STEPS = 8, MAX_PRICE = 10000000, MAX_SHIP = 1000000, MAX_QTY = 99, MAX_SAVED = 12;
+
+  var EXAMPLE = {
+    name: '무선 이어폰',
+    price: '59000', qty: '1', shipping: '3000',
+    steps: [{ type: 'pct', value: '10' }, { type: 'amt', value: '3000' }, { type: 'pct', value: '5' }]
+  };
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function exampleState() {
+    return { name: EXAMPLE.name, price: EXAMPLE.price, qty: EXAMPLE.qty, shipping: EXAMPLE.shipping,
+      steps: clone(EXAMPLE.steps), saved: [] };
+  }
+
+  var state = exampleState();
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function won(n) { return fmt(n) + '원'; }
+  function trimNum(x) { return String(Math.round(x * 100) / 100); }
+
+  /* ---------- 입력 해석 ---------- */
+  function parseDigits(v) {
+    var s = String(v == null ? '' : v).replace(/[^\d]/g, '');
+    if (s === '') return null;
+    var n = parseInt(s, 10);
+    return isNaN(n) ? null : n;
+  }
+  /* 정률 값 → 백분의 1 단위 정수 (10% → 1000, 12.5% → 1250) */
+  function parsePct100(v) {
+    var s = String(v == null ? '' : v).replace(/[^\d.]/g, '').replace(/\.(?=.*\.)/g, '');
+    if (s === '' || s === '.') return null;
+    var f = parseFloat(s);
+    if (isNaN(f)) return null;
+    return Math.round(f * 100);
+  }
+
+  /* ---------- 계산 ---------- */
+  function compute(st) {
+    var out = { status: 'ok', error: '', badIndex: -1, price: 0, qty: 0, subtotal: 0, shipping: 0,
+      steps: [], discountTotal: 0, after: 0, final: 0, rate: 0 };
+    var price = parseDigits(st.price);
+    if (price === null || price < 1 || price > MAX_PRICE) {
+      out.status = 'invalid';
+      out.error = '정가를 1 ~ 10,000,000원 사이 숫자로 입력해 주세요.';
+      return out;
+    }
+    var qty = parseDigits(st.qty);
+    if (qty === null || qty < 1 || qty > MAX_QTY) {
+      out.status = 'invalid';
+      out.error = '수량은 1 ~ 99 사이 정수로 입력해 주세요.';
+      return out;
+    }
+    var ship = parseDigits(st.shipping);
+    if (ship === null || ship < 0 || ship > MAX_SHIP) {
+      out.status = 'invalid';
+      out.error = '배송비를 0 ~ 1,000,000원 사이 숫자로 입력해 주세요(무료면 0).';
+      return out;
+    }
+    out.price = price; out.qty = qty; out.shipping = ship;
+    var subtotal = price * qty;
+    out.subtotal = subtotal;
+    var cur = subtotal;
+    var steps = [];
+    for (var i = 0; i < st.steps.length; i++) {
+      var s = st.steps[i] || {};
+      if (s.type === 'pct') {
+        var p100 = parsePct100(s.value);
+        if (p100 === null || p100 <= 0 || p100 > 10000) {
+          out.status = 'invalid';
+          out.badIndex = i;
+          out.error = (i + 1) + '번째 할인율을 0.01 ~ 100% 사이 숫자로 입력해 주세요.';
+          out.steps = steps;
+          return out;
+        }
+        var disc = Math.floor((cur * p100 + 5000) / 10000);   /* 원 단위 반올림 */
+        if (disc > cur) disc = cur;
+        steps.push({ type: 'pct', value: p100 / 100, p100: p100, before: cur, discount: disc, after: cur - disc,
+          label: trimNum(p100 / 100) + '% 할인', formula: fmt(cur) + '원 × ' + trimNum(p100 / 100) + '%' });
+        cur = cur - disc;
+      } else {
+        var a = parseDigits(s.value);
+        if (a === null || a < 1 || a > MAX_PRICE) {
+          out.status = 'invalid';
+          out.badIndex = i;
+          out.error = (i + 1) + '번째 쿠폰 금액을 1 ~ 10,000,000원 사이 숫자로 입력해 주세요.';
+          out.steps = steps;
+          return out;
+        }
+        var d2 = Math.min(a, cur);
+        steps.push({ type: 'amt', value: a, before: cur, discount: d2, after: cur - d2,
+          label: won(a) + ' 쿠폰', formula: '남은 금액에서 ' + fmt(d2) + '원 차감' });
+        cur = cur - d2;
+      }
+    }
+    out.steps = steps;
+    out.after = cur;
+    out.final = cur + ship;
+    out.discountTotal = subtotal - cur;
+    out.rate = subtotal > 0 ? Math.round(out.discountTotal / subtotal * 1000) / 10 : 0;
+    return out;
+  }
+
+  /* ---------- 요소 ---------- */
+  var el = {
+    heroBadge: $('heroBadge'), heroBig: $('heroBig'), heroSub: $('heroSub'), heroLine: $('heroLine'),
+    kSubtotal: $('kSubtotal'), kDiscount: $('kDiscount'), kRate: $('kRate'), kShip: $('kShip'),
+    pName: $('pName'), pPrice: $('pPrice'), pQty: $('pQty'), pShip: $('pShip'),
+    stepList: $('stepList'), stepCount: $('stepCount'), newType: $('newType'), newVal: $('newVal'), addStepBtn: $('addStepBtn'),
+    exampleBtn: $('exampleBtn'), copyBtn: $('copyBtn'), saveBtn: $('saveBtn'), clearBtn: $('clearBtn'),
+    calcLines: $('calcLines'), calcNote: $('calcNote'), sumFootL: $('sumFootL'), sumFootR: $('sumFootR'),
+    savedList: $('savedList'), savedEmpty: $('savedEmpty'), savedCount: $('savedCount'),
+    msg: $('msg')
+  };
+
+  var msgTimer = null;
+  function toast(text) {
+    el.msg.textContent = text;
+    el.msg.classList.add('show');
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () { el.msg.classList.remove('show'); }, 2200);
+  }
+
+  function persist() {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* 저장 불가 환경 무시 */ }
+  }
+
+  /* ---------- 할인 단계 목록 렌더 ---------- */
+  function renderSteps() {
+    var html = '';
+    for (var i = 0; i < state.steps.length; i++) {
+      var s = state.steps[i];
+      var unit = s.type === 'pct' ? '%' : '원';
+      html += '<div class="step" data-i="' + i + '">' +
+        '<div class="step-top">' +
+        '<span class="step-n">' + (i + 1) + '</span>' +
+        '<select class="stype" aria-label="' + (i + 1) + '번째 할인 유형">' +
+        '<option value="pct"' + (s.type === 'pct' ? ' selected' : '') + '>정률 %</option>' +
+        '<option value="amt"' + (s.type === 'amt' ? ' selected' : '') + '>정액 원</option>' +
+        '</select>' +
+        '<input class="sval" type="text" inputmode="decimal" maxlength="10" aria-label="' + (i + 1) + '번째 할인 값" value="' + esc(s.value) + '" autocomplete="off">' +
+        '<span class="sunit">' + unit + '</span>' +
+        '<button type="button" class="sbtn sup" data-act="up" aria-label="' + (i + 1) + '번째 할인 위로"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+        '<button type="button" class="sbtn sdown" data-act="down" aria-label="' + (i + 1) + '번째 할인 아래로"' + (i === state.steps.length - 1 ? ' disabled' : '') + '>↓</button>' +
+        '<button type="button" class="sbtn sdel" data-act="del" aria-label="' + (i + 1) + '번째 할인 삭제">✕</button>' +
+        '</div>' +
+        '<div class="step-res"><span class="sdisc">—</span><span class="sarrow">→</span><span class="safter">—</span><span class="sform"></span></div>' +
+        '</div>';
+    }
+    if (state.steps.length === 0) {
+      html = '<div class="empty">할인 단계가 없어요. 정가 그대로 계산합니다. 아래에서 할인을 추가해 보세요.</div>';
+    }
+    el.stepList.innerHTML = html;
+    el.stepCount.textContent = state.steps.length + ' / ' + MAX_STEPS + '단계';
+    el.addStepBtn.disabled = state.steps.length >= MAX_STEPS;
+    el.newVal.disabled = state.steps.length >= MAX_STEPS;
+    el.newType.disabled = state.steps.length >= MAX_STEPS;
+    var chips = document.querySelectorAll('.chip[data-quick]');
+    for (var c = 0; c < chips.length; c++) chips[c].disabled = state.steps.length >= MAX_STEPS;
+  }
+
+  function paintStepResults(r) {
+    var rows = el.stepList.querySelectorAll('.step');
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      var disc = row.querySelector('.sdisc');
+      var after = row.querySelector('.safter');
+      var form = row.querySelector('.sform');
+      if (r.status === 'ok' && r.steps[i]) {
+        disc.textContent = '−' + won(r.steps[i].discount);
+        after.textContent = won(r.steps[i].after);
+        form.textContent = r.steps[i].formula;
+      } else if (r.steps && r.steps[i]) {
+        disc.textContent = '−' + won(r.steps[i].discount);
+        after.textContent = won(r.steps[i].after);
+        form.textContent = r.steps[i].formula;
+      } else {
+        disc.textContent = '—';
+        after.textContent = '—';
+        form.textContent = '';
+      }
+    }
+  }
+
+  function paintCalcLines(r) {
+    var html = '';
+    if (r.status !== 'ok') {
+      html = '<li class="is-empty">' + esc(r.error) + '</li>';
+      el.calcLines.innerHTML = html;
+      el.calcNote.textContent = '입력 확인 필요';
+      el.sumFootL.textContent = '안내';
+      el.sumFootR.textContent = r.error;
+      return;
+    }
+    el.calcNote.textContent = r.steps.length + '단계 적용';
+    html += '<li class="is-base"><span class="cl-l">정가 ' + won(r.price) + ' × ' + r.qty + '개</span><span class="cl-r">' + won(r.subtotal) + '</span></li>';
+    for (var i = 0; i < r.steps.length; i++) {
+      var s = r.steps[i];
+      html += '<li class="is-disc"><span class="cl-l">' + (i + 1) + '. ' + esc(s.label) + ' <span class="sform">(' + esc(s.formula) + ')</span></span><span class="cl-r">−' + won(s.discount) + ' → ' + won(s.after) + '</span></li>';
+    }
+    html += '<li class="is-ship"><span class="cl-l">배송비</span><span class="cl-r">+' + won(r.shipping) + '</span></li>';
+    html += '<li class="is-final"><span class="cl-l">최종 결제 금액</span><span class="cl-r">' + won(r.final) + '</span></li>';
+    el.calcLines.innerHTML = html;
+    el.sumFootL.textContent = '총 할인액 ' + won(r.discountTotal) + ' · 실질 할인율 ' + r.rate.toFixed(1) + '%';
+    el.sumFootR.textContent = '정가 합계 ' + won(r.subtotal) + ' → 최종 ' + won(r.final);
+  }
+
+  function paintSaved() {
+    var n = state.saved.length;
+    el.savedCount.textContent = n + '개 저장';
+    el.savedEmpty.hidden = n > 0;
+    if (n === 0) { el.savedList.innerHTML = ''; return; }
+    var min = null;
+    for (var i = 0; i < n; i++) {
+      if (min === null || state.saved[i].final < min) min = state.saved[i].final;
+    }
+    var bestIdx = -1;
+    for (var j = 0; j < n; j++) {
+      if (state.saved[j].final === min) { bestIdx = j; break; }
+    }
+    var html = '';
+    for (var k = 0; k < n; k++) {
+      var it = state.saved[k];
+      var best = (k === bestIdx && n > 1);
+      html += '<div class="saved-item' + (best ? ' best' : '') + '" data-k="' + k + '">' +
+        '<div class="saved-main"><div class="saved-name">' + esc(it.name) + ' ' + (best ? '<span class="saved-best">최저가</span>' : '') + '</div>' +
+        '<div class="saved-sub">정가 ' + won(it.subtotal) + ' · ' + won(it.discountTotal) + ' 절약 (' + it.rate.toFixed(1) + '%) · ' + esc(it.when) + '</div></div>' +
+        '<div class="saved-price">' + won(it.final) + '</div>' +
+        '<div class="saved-btns"><button type="button" class="sbtn sload" data-act="load" aria-label="' + esc(it.name) + ' 계산 불러오기">불러오기</button>' +
+        '<button type="button" class="sbtn sdel" data-act="delsaved" aria-label="' + esc(it.name) + ' 저장 삭제">✕</button></div>' +
+        '</div>';
+    }
+    el.savedList.innerHTML = html;
+  }
+
+  function paint() {
+    var r = compute(state);
+    paintStepResults(r);
+    paintCalcLines(r);
+    if (r.status === 'ok') {
+      var free = r.after === 0;
+      el.heroBadge.textContent = free ? '전액 할인' : '최종 결제';
+      el.heroBig.innerHTML = fmt(r.final) + '<small>원</small>';
+      el.heroSub.innerHTML = '정가 합계 ' + won(r.subtotal) + ' → <b>' + won(r.final) + '</b> · <b>' + won(r.discountTotal) + ' 절약 (' + r.rate.toFixed(1) + '%)</b>';
+      var chain = '정가 ' + won(r.subtotal);
+      for (var i = 0; i < r.steps.length; i++) {
+        chain += ' → ' + esc(r.steps[i].label) + ' <b>−' + won(r.steps[i].discount) + '</b>';
+      }
+      if (r.shipping > 0) chain += ' → 배송비 <b>+' + won(r.shipping) + '</b>';
+      chain += ' → <b>' + won(r.final) + '</b>';
+      el.heroLine.className = 'hero-line';
+      el.heroLine.innerHTML = chain;
+      el.kSubtotal.textContent = won(r.subtotal);
+      el.kDiscount.textContent = won(r.discountTotal);
+      el.kRate.textContent = r.rate.toFixed(1) + '%';
+      el.kShip.textContent = r.shipping === 0 ? '무료' : won(r.shipping);
+    } else {
+      el.heroBadge.textContent = '입력 확인';
+      el.heroBig.textContent = '—';
+      el.heroSub.textContent = r.error;
+      el.heroLine.className = 'hero-line bad';
+      el.heroLine.textContent = '입력을 고치면 다시 계산해요.';
+      el.kSubtotal.textContent = '—';
+      el.kDiscount.textContent = '—';
+      el.kRate.textContent = '—';
+      el.kShip.textContent = '—';
+    }
+    el.copyBtn.disabled = r.status !== 'ok';
+    el.saveBtn.disabled = r.status !== 'ok';
+  }
+
+  /* ---------- state 동기화 (입력 → state) ---------- */
+  function syncFromInputs() {
+    state.name = el.pName.value;
+    state.price = el.pPrice.value;
+    state.qty = el.pQty.value;
+    state.shipping = el.pShip.value;
+  }
+  function writeInputs() {
+    el.pName.value = state.name;
+    el.pPrice.value = state.price;
+    el.pQty.value = state.qty;
+    el.pShip.value = state.shipping;
+  }
+
+  /* ---------- 동작 ---------- */
+  function addStep(type, value) {
+    if (state.steps.length >= MAX_STEPS) { toast('할인은 최대 ' + MAX_STEPS + '단계까지 넣을 수 있어요.'); return false; }
+    var tv = String(value == null ? '' : value).trim();
+    if (type === 'pct') {
+      var p100 = parsePct100(tv);
+      if (p100 === null || p100 <= 0 || p100 > 10000) { toast('할인율은 0.01 ~ 100% 사이로 넣어 주세요.'); return false; }
+    } else {
+      var a = parseDigits(tv);
+      if (a === null || a < 1 || a > MAX_PRICE) { toast('쿠폰 금액은 1 ~ 10,000,000원 사이로 넣어 주세요.'); return false; }
+    }
+    state.steps.push({ type: type, value: tv });
+    renderSteps();
+    paint();
+    persist();
+    return true;
+  }
+  function removeStep(i) {
+    if (i < 0 || i >= state.steps.length) return;
+    state.steps.splice(i, 1);
+    renderSteps(); paint(); persist();
+  }
+  function moveStep(i, dir) {
+    var j = i + dir;
+    if (i < 0 || j < 0 || i >= state.steps.length || j >= state.steps.length) return;
+    var t = state.steps[i]; state.steps[i] = state.steps[j]; state.steps[j] = t;
+    renderSteps(); paint(); persist();
+  }
+
+  el.stepList.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t.classList.contains('sval')) return;
+    var row = t.closest('.step');
+    var i = parseInt(row.getAttribute('data-i'), 10);
+    if (state.steps[i]) { state.steps[i].value = t.value; }
+    paint(); persist();
+  });
+  el.stepList.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t.classList.contains('stype')) return;
+    var row = t.closest('.step');
+    var i = parseInt(row.getAttribute('data-i'), 10);
+    if (!state.steps[i]) return;
+    state.steps[i].type = t.value;
+    if (t.value === 'pct' && (parsePct100(state.steps[i].value) === null || parsePct100(state.steps[i].value) > 10000)) state.steps[i].value = '10';
+    if (t.value === 'amt' && (parseDigits(state.steps[i].value) === null || /[.]/.test(String(state.steps[i].value)))) state.steps[i].value = '3000';
+    row.querySelector('.sunit').textContent = t.value === 'pct' ? '%' : '원';
+    row.querySelector('.sval').value = state.steps[i].value;
+    paint(); persist();
+  });
+  el.stepList.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    var row = btn.closest('.step');
+    var i = parseInt(row.getAttribute('data-i'), 10);
+    var act = btn.getAttribute('data-act');
+    if (act === 'up') {
+      moveStep(i, -1);
+      var ni = i - 1;
+      var tgt = el.stepList.querySelector('.step[data-i="' + ni + '"] ' + (ni === 0 ? '.sdown' : '.sup'));
+      if (tgt) tgt.focus();
+    } else if (act === 'down') {
+      moveStep(i, 1);
+      var nj = i + 1;
+      var tgt2 = el.stepList.querySelector('.step[data-i="' + nj + '"] ' + (nj === state.steps.length - 1 ? '.sup' : '.sdown'));
+      if (tgt2) tgt2.focus();
+    } else if (act === 'del') {
+      removeStep(i);
+      toast('할인 단계를 지웠어요.');
+    }
+  });
+
+  el.addStepBtn.addEventListener('click', function () {
+    var val = el.newVal.value.trim();
+    if (val === '') {
+      val = el.newType.value === 'pct' ? '10' : '3000';
+      el.newVal.value = val;
+    }
+    if (addStep(el.newType.value, val)) { el.newVal.value = ''; }
+  });
+  el.newVal.addEventListener('keydown', function (e) { if (e.key === 'Enter') el.addStepBtn.click(); });
+
+  var quickBtns = document.querySelectorAll('.chip[data-quick]');
+  for (var q = 0; q < quickBtns.length; q++) {
+    (function (b) {
+      b.addEventListener('click', function () {
+        var parts = b.getAttribute('data-quick').split(':');
+        addStep(parts[0], parts[1]);
+      });
+    })(quickBtns[q]);
+  }
+
+  ['pName', 'pPrice', 'pQty', 'pShip'].forEach(function (k) {
+    el[k].addEventListener('input', function () { syncFromInputs(); paint(); persist(); });
+  });
+
+  el.exampleBtn.addEventListener('click', function () {
+    state.name = EXAMPLE.name; state.price = EXAMPLE.price; state.qty = EXAMPLE.qty; state.shipping = EXAMPLE.shipping;
+    state.steps = clone(EXAMPLE.steps);
+    writeInputs(); renderSteps(); paint(); persist();
+    toast('예시 계산을 채웠어요.');
+  });
+
+  var clearArmed = false, clearTimer = null;
+  function disarmClear() {
+    clearArmed = false;
+    clearTimeout(clearTimer);
+    el.clearBtn.classList.remove('armed');
+    el.clearBtn.textContent = '모두 지우기';
+  }
+  el.clearBtn.addEventListener('click', function () {
+    if (!clearArmed) {
+      clearArmed = true;
+      el.clearBtn.classList.add('armed');
+      el.clearBtn.textContent = '정말 비울까요?';
+      clearTimer = setTimeout(disarmClear, 3000);
+      return;
+    }
+    disarmClear();
+    state.name = ''; state.price = ''; state.qty = '1'; state.shipping = '0'; state.steps = [];
+    writeInputs(); renderSteps(); paint(); persist();
+    toast('입력을 비웠어요.');
+  });
+
+  function summaryText(r) {
+    var lines = [];
+    var nm = (state.name || '').trim() || '상품';
+    lines.push('[' + nm + '] 최종 결제 ' + won(r.final));
+    lines.push('정가 ' + won(r.price) + ' × ' + r.qty + '개 = ' + won(r.subtotal));
+    for (var i = 0; i < r.steps.length; i++) {
+      var s = r.steps[i];
+      lines.push((i + 1) + ') ' + s.label + ' −' + won(s.discount) + ' → ' + won(s.after));
+    }
+    lines.push('배송비 +' + won(r.shipping));
+    lines.push('최종 ' + won(r.final) + ' · 총 ' + won(r.discountTotal) + ' 절약 (' + r.rate.toFixed(1) + '%)');
+    return lines.join('\n');
+  }
+  el.copyBtn.addEventListener('click', function () {
+    var r = compute(state);
+    if (r.status !== 'ok') return;
+    var text = summaryText(r);
+    function done() { toast('계산 결과를 복사했어요.'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+    } else fallbackCopy(text, done);
+  });
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    if (ok) done(); else toast('복사에 실패했어요.');
+  }
+
+  el.saveBtn.addEventListener('click', function () {
+    var r = compute(state);
+    if (r.status !== 'ok') { toast(r.error); return; }
+    if (state.saved.length >= MAX_SAVED) { toast('비교 목록은 ' + MAX_SAVED + '개까지 저장할 수 있어요.'); return; }
+    var nm = (state.name || '').trim() || ('계산 ' + (state.saved.length + 1));
+    state.saved.push({ id: Date.now(), name: nm, price: r.price, qty: r.qty, shipping: r.shipping,
+      steps: clone(state.steps), subtotal: r.subtotal, discountTotal: r.discountTotal, rate: r.rate, final: r.final, when: todayStr() });
+    paintSaved(); persist();
+    toast('"' + nm + '" 계산을 저장했어요.');
+  });
+
+  el.savedList.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    var box = btn.closest('.saved-item');
+    var k = parseInt(box.getAttribute('data-k'), 10);
+    var it = state.saved[k];
+    if (!it) return;
+    if (btn.getAttribute('data-act') === 'load') {
+      state.name = it.name; state.price = String(it.price); state.qty = String(it.qty); state.shipping = String(it.shipping);
+      state.steps = clone(it.steps);
+      writeInputs(); renderSteps(); paint(); persist();
+      toast('"' + it.name + '" 계산을 불러왔어요.');
+    } else if (btn.getAttribute('data-act') === 'delsaved') {
+      state.saved.splice(k, 1);
+      paintSaved(); persist();
+      toast('저장한 계산을 지웠어요.');
+    }
+  });
+
+  /* ---------- 저장된 상태 불러오기 ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return false;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return false;
+      var st = exampleState();
+      if (typeof d.name === 'string') st.name = d.name;
+      if (typeof d.price === 'string' || typeof d.price === 'number') st.price = String(d.price);
+      if (typeof d.qty === 'string' || typeof d.qty === 'number') st.qty = String(d.qty);
+      if (typeof d.shipping === 'string' || typeof d.shipping === 'number') st.shipping = String(d.shipping);
+      if (Array.isArray(d.steps)) {
+        st.steps = [];
+        for (var i = 0; i < d.steps.length && i < MAX_STEPS; i++) {
+          var s = d.steps[i] || {};
+          var v = String(s.value == null ? '' : s.value);
+          if (s.type === 'amt') st.steps.push({ type: 'amt', value: v });
+          else if (s.type === 'pct') st.steps.push({ type: 'pct', value: v });
+        }
+      } else if (d.steps === undefined) {
+        st.steps = clone(EXAMPLE.steps);
+      }
+      if (Array.isArray(d.saved)) {
+        for (var j = 0; j < d.saved.length && j < MAX_SAVED; j++) {
+          var it = d.saved[j];
+          if (it && typeof it.name === 'string' && typeof it.final === 'number' && Array.isArray(it.steps)) {
+            st.saved.push(it);
+          }
+        }
+      }
+      state = st;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- 공개 API (검증용) ---------- */
+  window.FP = {
+    state: function () { return clone(state); },
+    compute: function (st) { return compute(st || state); },
+    addStep: addStep, removeStep: removeStep, moveStep: moveStep,
+    clearAll: function () {
+      state.name = ''; state.price = ''; state.qty = '1'; state.shipping = '0'; state.steps = []; state.saved = [];
+      writeInputs(); renderSteps(); paint(); paintSaved(); persist();
+    },
+    loadSaved: function (k) {
+      var it = state.saved[k]; if (!it) return false;
+      state.name = it.name; state.price = String(it.price); state.qty = String(it.qty); state.shipping = String(it.shipping);
+      state.steps = clone(it.steps); writeInputs(); renderSteps(); paint(); persist(); return true;
+    },
+    summary: function () { var r = compute(state); return r.status === 'ok' ? summaryText(r) : ''; },
+    toastText: function () { return el.msg.textContent; }
+  };
+
+  /* ---------- 시작 ---------- */
+  if (!load()) { state = exampleState(); }
+  writeInputs();
+  renderSteps();
+  paint();
+  paintSaved();
+})();
+</script>
+</body>
+</html>

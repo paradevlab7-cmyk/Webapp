@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>물건 보관 위치 찾기 — 어디 뒀더라: 집 안 물건 둔 곳 기록장</title>
+<meta name="description" content="여권, 공구, 계절용품, 충전선처럼 자주 까먹는 집 안 물건의 보관 위치를 이름·장소·분류·메모로 기록하고, 검색과 장소별 보기, 최근 찾은 순으로 빠르게 찾는 물건 위치 기록장.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --accent:#2dd4bf;--accent2:#0d9488;--sky:#38bdf8;--violet:#a78bfa;--rose:#fb7185;--green:#34d399;--amber:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(45,212,191,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(56,189,248,.10),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(167,139,250,.14))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#04231f;background:rgba(45,212,191,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#99f6e4}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(45,212,191,.26),transparent 70%),linear-gradient(180deg,#0c2430,#0b161f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0;margin-bottom:14px}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#04231f;background:var(--accent)}
+  .hero-big{font-size:clamp(34px,9vw,52px);font-weight:900;letter-spacing:-1.6px;line-height:1.12;color:#fff;word-break:keep-all;font-variant-numeric:tabular-nums}
+  .hero-big small{font-size:.4em;font-weight:800;margin-left:3px;color:#99f6e4;letter-spacing:-.4px}
+  .hero-sub{font-size:13px;font-weight:800;color:#d7f3ef;margin-top:4px;word-break:keep-all;font-variant-numeric:tabular-nums}
+  .hero-sub b{color:#5eead4;overflow-wrap:anywhere}
+  .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(max-width:939px){.layout > .col-list{order:-1}}   /* 모바일: 찾기 목록을 먼저, 추가 폼은 아래 */
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(6,16,24,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--accent);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .field{display:flex;flex-direction:column;gap:4px;min-width:0;margin-bottom:10px}
+  .field label{font-size:11.5px;font-weight:800;color:var(--dim2);letter-spacing:-.1px}
+  .field input,.field select{width:100%;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:11px;color:var(--txt);font-size:16px;font-weight:800;padding:10px 11px;outline:none}
+  .field input::placeholder{color:#5f7c8f;font-weight:600}
+  .field input:focus,.field select:focus{border-color:rgba(45,212,191,.65);box-shadow:0 0 0 3px rgba(45,212,191,.16)}
+  .field .cnt{font-size:11px;color:var(--dim2);font-weight:700;text-align:right}
+  .form-msg{font-size:12px;font-weight:800;color:#fecdd3;min-height:1.2em;margin:0 0 8px;word-break:keep-all}
+  .form-actions{display:flex;gap:6px;flex-wrap:wrap}
+
+  .btn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:13px;font-weight:800;border-radius:11px;padding:9px 13px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:rgba(255,255,255,.26)}
+  .btn.primary{background:linear-gradient(120deg,#2dd4bf,#0d9488);color:#04231f;border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.danger.armed{background:rgba(251,113,133,.22);border-color:rgba(251,113,133,.55);color:#fecdd3}
+  .btn:disabled{opacity:.4;cursor:default}
+  .tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+
+  .toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:stretch;margin-bottom:10px}
+  .searchbox{position:relative;flex:1 1 170px;min-width:0}
+  .searchbox input{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;color:var(--txt);font-size:15px;font-weight:800;padding:10px 38px 10px 12px;outline:none}
+  .searchbox input::placeholder{color:#5f7c8f;font-weight:600}
+  .searchbox input:focus{border-color:rgba(45,212,191,.65)}
+  .searchbox .qclear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:9px;border:0;background:rgba(255,255,255,.08);color:var(--dim);font-size:13px;font-weight:900;cursor:pointer;display:grid;place-items:center}
+  .searchbox .qclear:hover{color:var(--txt)}
+  .toolbar select{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;color:var(--txt);font-size:13px;font-weight:800;padding:9px 8px;outline:none}
+  .toolbar .tgbtn{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--dim);font-size:12.5px;font-weight:800;border-radius:12px;padding:9px 11px;cursor:pointer;white-space:nowrap}
+  .toolbar .tgbtn[aria-pressed="true"]{background:rgba(45,212,191,.18);border-color:rgba(45,212,191,.6);color:#99f6e4}
+  .result-note{font-size:12px;font-weight:800;color:var(--dim2);margin:0 0 8px;word-break:keep-all}
+
+  .groups{display:grid;gap:12px}
+  .group{border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:10px;background:rgba(255,255,255,.02);min-width:0}
+  .group-h{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 2px 8px;font-size:13.5px;font-weight:900;letter-spacing:-.2px;color:#ccfbf1;word-break:keep-all;overflow-wrap:anywhere}
+  .group-h .gpin{font-size:13px}
+  .group-h .gcount{font-size:11px;font-weight:900;color:#04231f;background:rgba(45,212,191,.9);border-radius:999px;padding:1px 8px;white-space:nowrap}
+  .items{display:grid;gap:8px}
+
+  .item{background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(8,20,30,.98));border:1px solid var(--line);border-radius:15px;padding:11px 12px;min-width:0}
+  .item-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px}
+  .cat{font-size:11px;font-weight:900;border-radius:999px;padding:2px 9px;background:rgba(255,255,255,.07);color:var(--dim);white-space:nowrap}
+  .cat.doc{background:rgba(167,139,250,.18);color:#ddd3ff}
+  .cat.tool{background:rgba(251,191,36,.16);color:#fde68a}
+  .cat.season{background:rgba(56,189,248,.16);color:#bae6fd}
+  .cat.tech{background:rgba(45,212,191,.16);color:#99f6e4}
+  .cat.kitchen{background:rgba(251,113,133,.16);color:#fecdd3}
+  .cat.etc{background:rgba(255,255,255,.07);color:var(--dim)}
+  .found{font-size:11px;font-weight:900;border-radius:999px;padding:2px 9px;background:rgba(52,211,153,.16);color:#6ee7b7;white-space:nowrap}
+  .iname{margin:0;font-size:16px;font-weight:900;letter-spacing:-.3px;word-break:keep-all;overflow-wrap:anywhere}
+  .iplace{font-size:13px;font-weight:800;color:#99f6e4;margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}
+  .imemo{font-size:12.5px;font-weight:700;color:var(--dim);margin:3px 0 0;word-break:keep-all;overflow-wrap:anywhere}
+  .ifoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:7px}
+  .iadded{font-size:11px;font-weight:700;color:var(--dim2);white-space:nowrap}
+  .ibtn{display:flex;gap:5px;flex-wrap:wrap}
+  .sbtn{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--dim);font-size:12px;font-weight:800;border-radius:9px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+  .sbtn:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .sbtn.foundbtn{color:#6ee7b7;border-color:rgba(52,211,153,.35)}
+  .sbtn.foundbtn:hover{background:rgba(52,211,153,.16)}
+  .sbtn.delbtn:hover{color:#fecdd3;border-color:rgba(251,113,133,.5)}
+  mark{background:rgba(250,204,21,.35);color:#fff;border-radius:4px;padding:0 1px}
+
+  .empty{font-size:12.5px;color:var(--dim2);font-weight:700;text-align:center;padding:18px 10px;border:1px dashed rgba(255,255,255,.14);border-radius:14px;word-break:keep-all;line-height:1.7}
+  .hint{font-size:11.5px;color:var(--dim2);margin:10px 0 0;line-height:1.6;word-break:keep-all}
+
+  #msg{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);background:#d7f3ef;color:#04231f;font-size:13px;font-weight:900;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 28px);text-align:center;z-index:50}
+  #msg.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">일상·도구</span>
+  <h1>물건 보관 위치 찾기 — 어디 뒀더라</h1>
+  <p class="sub">여권, 공구, 계절용품, 충전선… <b>“분명 집 어딘가에 뒀는데”</b> 하는 물건의 보관 위치를 이름·장소·분류·메모로 적어 두고, <b>검색</b>과 <b>장소별 보기</b>, <b>최근 찾은 순</b>으로 바로 찾아보세요. 찾은 물건에는 <b>찾음</b>을 눌러 마지막으로 찾은 날도 남길 수 있어요.</p>
+
+  <section id="hero" aria-live="polite">
+    <div class="hero-top">
+      <span class="hero-label">기록한 물건</span>
+      <span class="badge" id="heroBadge">집 안 기록장</span>
+    </div>
+    <div class="hero-big" id="heroBig">0<small>개</small></div>
+    <div class="hero-sub" id="heroSub">아직 기록한 물건이 없어요.</div>
+    <div class="kpis">
+      <div class="kpi"><div class="k">물건</div><div class="v" id="statCount">0개</div></div>
+      <div class="kpi"><div class="k">보관 장소</div><div class="v" id="statPlaces">0곳</div></div>
+      <div class="kpi"><div class="k">분류</div><div class="v" id="statCats">0종</div></div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div class="col-form">
+      <section class="panel">
+        <div class="panel-h"><h2><b>＋</b> <span id="formTitle">물건 추가</span></h2><span class="mini" id="formMode">새 물건</span></div>
+        <div class="field">
+          <label for="fName">물건 이름 (필수)</label>
+          <input id="fName" type="text" maxlength="30" placeholder="예: 여권" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="fPlace">보관 장소 (필수)</label>
+          <input id="fPlace" type="text" maxlength="40" placeholder="예: 안방 옷장 위 서랍" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="fCat">분류</label>
+          <select id="fCat">
+            <option value="doc">📄 서류·카드</option>
+            <option value="tool">🔧 공구·생활</option>
+            <option value="season">🧳 계절용품</option>
+            <option value="tech">🔌 전자·충전</option>
+            <option value="kitchen">🍳 주방</option>
+            <option value="etc">📦 기타</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fMemo">메모 (선택)</label>
+          <input id="fMemo" type="text" maxlength="60" placeholder="예: 유효기간 2029년" autocomplete="off">
+        </div>
+        <p class="form-msg" id="formMsg" role="alert"></p>
+        <div class="form-actions">
+          <button type="button" class="btn primary" id="saveBtn">물건 추가</button>
+          <button type="button" class="btn" id="cancelEdit" hidden>수정 취소</button>
+        </div>
+        <div class="tools">
+          <button type="button" class="btn" id="exampleBtn">예시 채우기</button>
+          <button type="button" class="btn" id="copyBtn">목록 복사</button>
+          <button type="button" class="btn danger" id="clearBtn">모두 지우기</button>
+        </div>
+        <p class="hint">같은 이름의 물건은 두 번 기록되지 않아요. 이미 있으면 어디에 있는지 알려 줘요.</p>
+      </section>
+    </div>
+
+    <div class="col-list">
+      <section class="panel">
+        <div class="panel-h"><h2><b>🔎</b> 물건 찾기</h2><span class="mini" id="listNote">전체 보기</span></div>
+        <div class="toolbar">
+          <div class="searchbox">
+            <input id="q" type="search" placeholder="이름·장소·메모로 검색" aria-label="물건 검색" autocomplete="off">
+            <button type="button" class="qclear" id="qClear" aria-label="검색어 지우기" hidden>✕</button>
+          </div>
+          <select id="sortSel" aria-label="정렬">
+            <option value="new">최근 추가순</option>
+            <option value="name">이름순</option>
+            <option value="place">장소순</option>
+            <option value="found">최근 찾은순</option>
+          </select>
+          <button type="button" class="tgbtn" id="groupBtn" aria-pressed="false">📍 장소별 보기</button>
+        </div>
+        <p class="result-note" id="resultNote" hidden></p>
+        <div class="groups" id="itemList"></div>
+        <div class="empty" id="emptyAll">아직 기록한 물건이 없어요.<br>아래 <b>물건 추가</b>에서 첫 물건을 넣거나 <b>예시 채우기</b>로 먼저 둘러보세요.</div>
+        <div class="empty" id="emptySearch" hidden>검색 결과가 없어요. 다른 낱말로 찾아보세요.</div>
+      </section>
+    </div>
+  </div>
+</div>
+<div id="msg" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  'use strict';
+  var STORE = 'where-stored:v1';
+  var MAX_ITEMS = 200, MAX_NAME = 30, MAX_PLACE = 40, MAX_MEMO = 60;
+  var CATS = [
+    { id: 'doc', label: '서류·카드', icon: '📄' },
+    { id: 'tool', label: '공구·생활', icon: '🔧' },
+    { id: 'season', label: '계절용품', icon: '🧳' },
+    { id: 'tech', label: '전자·충전', icon: '🔌' },
+    { id: 'kitchen', label: '주방', icon: '🍳' },
+    { id: 'etc', label: '기타', icon: '📦' }
+  ];
+  function catOf(id) {
+    for (var i = 0; i < CATS.length; i++) if (CATS[i].id === id) return CATS[i];
+    return CATS[CATS.length - 1];
+  }
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function dateStr(ms) {
+    var d = new Date(ms);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function todayStr() { return dateStr(Date.now()); }
+  function daysAgoStr(n) { return dateStr(Date.now() - n * 86400000); }
+  var DAY_MS = 86400000;
+
+  /* 예시 — 집 안에서 자주 까먹는 물건 6개 (6곳 · 5분류) */
+  function exampleItems() {
+    var now = Date.now();
+    return [
+      { id: 1006, name: '여권', place: '안방 옷장 위 서랍', cat: 'doc', memo: '유효기간 2029년', added: daysAgoStr(14), foundAt: now - 2 * DAY_MS },
+      { id: 1005, name: '건전지·충전선', place: '거실 TV장 가운데 서랍', cat: 'tech', memo: 'AA 4개, USB-C 케이블', added: daysAgoStr(11), foundAt: null },
+      { id: 1004, name: '겨울 이불', place: '작은방 침대 밑', cat: 'season', memo: '압축팩에 넣어 둠', added: daysAgoStr(9), foundAt: null },
+      { id: 1003, name: '공구함', place: '베란다 다용도실 선반', cat: 'tool', memo: '드라이버·망치·줄자', added: daysAgoStr(7), foundAt: null },
+      { id: 1002, name: '비상약', place: '주방 상부장 오른쪽', cat: 'etc', memo: '밴드·소독약·체온계', added: daysAgoStr(5), foundAt: null },
+      { id: 1001, name: '등기서류', place: '책상 서랍 두 번째 칸', cat: 'doc', memo: '주민등록등본·가족관계증명서', added: daysAgoStr(3), foundAt: null }
+    ];
+  }
+
+  function freshState() {
+    return { items: [], sort: 'new', view: 'all' };
+  }
+  var state = freshState();
+  var editingId = null;
+
+  var el = {
+    heroBadge: $('heroBadge'), heroBig: $('heroBig'), heroSub: $('heroSub'),
+    statCount: $('statCount'), statPlaces: $('statPlaces'), statCats: $('statCats'),
+    formTitle: $('formTitle'), formMode: $('formMode'), fName: $('fName'), fPlace: $('fPlace'), fCat: $('fCat'), fMemo: $('fMemo'),
+    formMsg: $('formMsg'), saveBtn: $('saveBtn'), cancelEdit: $('cancelEdit'),
+    exampleBtn: $('exampleBtn'), copyBtn: $('copyBtn'), clearBtn: $('clearBtn'),
+    q: $('q'), qClear: $('qClear'), sortSel: $('sortSel'), groupBtn: $('groupBtn'), listNote: $('listNote'), resultNote: $('resultNote'),
+    itemList: $('itemList'), emptyAll: $('emptyAll'), emptySearch: $('emptySearch'), msg: $('msg')
+  };
+
+  var query = '';
+  var msgTimer = null;
+  function toast(text) {
+    el.msg.textContent = text;
+    el.msg.classList.add('show');
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () { el.msg.classList.remove('show'); }, 2200);
+  }
+  function setFormMsg(text) { el.formMsg.textContent = text || ''; }
+
+  function persist() {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* 무시 */ }
+  }
+
+  /* ---------- 데이터 동작 ---------- */
+  function cleanText(v, max) {
+    return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
+  }
+  function findByName(name, exceptId) {
+    var low = name.toLowerCase();
+    for (var i = 0; i < state.items.length; i++) {
+      var it = state.items[i];
+      if (it.id === exceptId) continue;
+      if (it.name.toLowerCase() === low) return it;
+    }
+    return null;
+  }
+  function nextId() {
+    var max = 0;
+    for (var i = 0; i < state.items.length; i++) if (state.items[i].id > max) max = state.items[i].id;
+    return Math.max(max + 1, Date.now() % 1000000000);
+  }
+
+  function addItem(name, place, cat, memo) {
+    var nm = cleanText(name, MAX_NAME), pl = cleanText(place, MAX_PLACE), mm = cleanText(memo, MAX_MEMO);
+    var ct = catOf(cat).id;
+    if (nm === '') return { ok: false, error: '물건 이름을 적어 주세요.' };
+    if (pl === '') return { ok: false, error: '보관 장소를 적어 주세요. (예: 안방 옷장 위 서랍)' };
+    if (state.items.length >= MAX_ITEMS) return { ok: false, error: '물건은 ' + MAX_ITEMS + '개까지 기록할 수 있어요.' };
+    var dup = findByName(nm, null);
+    if (dup) return { ok: false, error: '"' + dup.name + '" — 이미 기록돼 있어요: ' + dup.place, dup: dup };
+    var it = { id: nextId(), name: nm, place: pl, cat: ct, memo: mm, added: todayStr(), foundAt: null };
+    state.items.push(it);
+    persist();
+    render();
+    return { ok: true, id: it.id };
+  }
+
+  function updateItem(id, name, place, cat, memo) {
+    var it = null;
+    for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) it = state.items[i];
+    if (!it) return { ok: false, error: '고치려는 물건을 찾지 못했어요.' };
+    var nm = cleanText(name, MAX_NAME), pl = cleanText(place, MAX_PLACE), mm = cleanText(memo, MAX_MEMO);
+    if (nm === '') return { ok: false, error: '물건 이름을 적어 주세요.' };
+    if (pl === '') return { ok: false, error: '보관 장소를 적어 주세요.' };
+    var dup = findByName(nm, id);
+    if (dup) return { ok: false, error: '"' + dup.name + '" — 이미 기록돼 있어요: ' + dup.place, dup: dup };
+    it.name = nm; it.place = pl; it.cat = catOf(cat).id; it.memo = mm;
+    persist();
+    render();
+    return { ok: true, id: id };
+  }
+
+  function removeItem(id) {
+    for (var i = 0; i < state.items.length; i++) {
+      if (state.items[i].id === id) {
+        var name = state.items[i].name;
+        state.items.splice(i, 1);
+        persist(); render();
+        return { ok: true, name: name };
+      }
+    }
+    return { ok: false };
+  }
+
+  function markFound(id) {
+    for (var i = 0; i < state.items.length; i++) {
+      if (state.items[i].id === id) {
+        state.items[i].foundAt = Date.now();
+        persist(); render();
+        return { ok: true, item: clone(state.items[i]) };
+      }
+    }
+    return { ok: false };
+  }
+
+  function setSort(s) {
+    if (['new', 'name', 'place', 'found'].indexOf(s) < 0) return;
+    state.sort = s; persist(); render();
+  }
+  function setView(v) {
+    state.view = v === 'place' ? 'place' : 'all';
+    persist(); render();
+  }
+  function setQuery(q) {
+    query = String(q == null ? '' : q);
+    el.q.value = query;
+    el.qClear.hidden = query === '';
+    render();
+  }
+  function loadExample() {
+    state.items = exampleItems();
+    editingId = null; resetForm();
+    persist(); render();
+  }
+  function clearAll() {
+    state.items = []; editingId = null; resetForm();
+    persist(); render();
+  }
+
+  /* ---------- 정렬·필터 ---------- */
+  function relFound(ms) {
+    if (!ms) return '';
+    var now = Date.now();
+    var d0 = new Date(now); d0.setHours(0, 0, 0, 0);
+    var d1 = new Date(ms); d1.setHours(0, 0, 0, 0);
+    var diff = Math.round((d0.getTime() - d1.getTime()) / DAY_MS);
+    if (diff <= 0) return '오늘 찾음';
+    if (diff === 1) return '어제 찾음';
+    if (diff < 7) return diff + '일 전 찾음';
+    return dateStr(ms) + ' 찾음';
+  }
+  function matches(it, q) {
+    if (!q) return true;
+    var low = q.trim().toLowerCase();
+    if (!low) return true;
+    return it.name.toLowerCase().indexOf(low) >= 0 || it.place.toLowerCase().indexOf(low) >= 0 ||
+      (it.memo || '').toLowerCase().indexOf(low) >= 0 || catOf(it.cat).label.toLowerCase().indexOf(low) >= 0;
+  }
+  function sortItems(arr, mode) {
+    var out = arr.slice();
+    if (mode === 'name') {
+      out.sort(function (a, b) { return a.name.localeCompare(b.name, 'ko') || (b.id - a.id); });
+    } else if (mode === 'place') {
+      out.sort(function (a, b) { return a.place.localeCompare(b.place, 'ko') || a.name.localeCompare(b.name, 'ko'); });
+    } else if (mode === 'found') {
+      out.sort(function (a, b) {
+        var fa = a.foundAt || 0, fb = b.foundAt || 0;
+        if (fa !== fb) return fb - fa;
+        return (b.added > a.added ? 1 : b.added < a.added ? -1 : 0) || (b.id - a.id);
+      });
+    } else {
+      out.sort(function (a, b) {
+        if (a.added !== b.added) return a.added > b.added ? -1 : 1;
+        return b.id - a.id;
+      });
+    }
+    return out;
+  }
+  function hl(text, q) {
+    var e = esc(text == null ? '' : text);
+    var needle = String(q || '').trim();
+    if (!needle) return e;
+    try {
+      var re = new RegExp(esc(needle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+      return e.replace(re, function (m) { return '<mark>' + m + '</mark>'; });
+    } catch (err) { return e; }
+  }
+
+  /* ---------- 그리기 ---------- */
+  function itemHtml(it) {
+    var c = catOf(it.cat);
+    var f = relFound(it.foundAt);
+    return '<article class="item" data-id="' + it.id + '">' +
+      '<div class="item-top"><span class="cat ' + c.id + '">' + c.icon + ' ' + esc(c.label) + '</span>' +
+      (f ? '<span class="found">' + esc(f) + '</span>' : '') + '</div>' +
+      '<h3 class="iname">' + hl(it.name, query) + '</h3>' +
+      '<div class="iplace">📍 ' + hl(it.place, query) + '</div>' +
+      (it.memo ? '<p class="imemo">' + hl(it.memo, query) + '</p>' : '') +
+      '<div class="ifoot"><span class="iadded">' + esc(it.added) + ' 추가</span>' +
+      '<span class="ibtn"><button type="button" class="sbtn foundbtn" data-act="found">찾음</button>' +
+      '<button type="button" class="sbtn" data-act="edit">수정</button>' +
+      '<button type="button" class="sbtn delbtn" data-act="del" aria-label="' + esc(it.name) + ' 삭제">✕</button></span></div>' +
+      '</article>';
+  }
+
+  function render() {
+    var all = state.items;
+    var list = sortItems(all.filter(function (it) { return matches(it, query); }), state.sort);
+    /* 통계 */
+    var places = {}, cats = {};
+    for (var i = 0; i < all.length; i++) { places[all[i].place] = 1; cats[all[i].cat] = 1; }
+    var nPlaces = Object.keys(places).length, nCats = Object.keys(cats).length;
+    el.statCount.textContent = all.length + '개';
+    el.statPlaces.textContent = nPlaces + '곳';
+    el.statCats.textContent = nCats + '종';
+    el.heroBig.innerHTML = all.length + '<small>개</small>';
+    if (all.length === 0) {
+      el.heroSub.textContent = '아직 기록한 물건이 없어요. 첫 물건을 추가해 보세요.';
+    } else {
+      var latest = null;
+      for (var k = 0; k < all.length; k++) if (all[k].foundAt && (!latest || all[k].foundAt > latest.foundAt)) latest = all[k];
+      el.heroSub.innerHTML = '<b>' + nPlaces + '곳</b>에 나눠 보관 · 최근 찾음: <b>' + (latest ? esc(latest.name) + ' (' + esc(relFound(latest.foundAt)) + ')' : '아직 없음') + '</b>';
+    }
+    var sortLabel = state.sort === 'name' ? '이름순' : state.sort === 'place' ? '장소순' : state.sort === 'found' ? '최근 찾은순' : '최근 추가순';
+    el.listNote.textContent = (state.view === 'place' ? '장소별 보기 · ' : '전체 보기 · ') + sortLabel;
+    el.groupBtn.setAttribute('aria-pressed', state.view === 'place' ? 'true' : 'false');
+    el.sortSel.value = state.sort;
+
+    /* 빈 상태 */
+    if (all.length === 0) {
+      el.itemList.innerHTML = '';
+      el.emptyAll.hidden = false;
+      el.emptySearch.hidden = true;
+      el.resultNote.hidden = true;
+      return;
+    }
+    el.emptyAll.hidden = true;
+    if (list.length === 0) {
+      el.itemList.innerHTML = '';
+      el.emptySearch.hidden = false;
+      el.resultNote.hidden = false;
+      el.resultNote.textContent = '"' + query.trim() + '" 검색 결과 0개';
+      return;
+    }
+    el.emptySearch.hidden = true;
+    el.resultNote.hidden = !(query.trim() !== '');
+    if (query.trim() !== '') el.resultNote.textContent = '"' + query.trim() + '" 검색 결과 ' + list.length + '개';
+
+    var html = '';
+    if (state.view === 'place') {
+      var order = [], map = {};
+      for (var j = 0; j < list.length; j++) {
+        var pl = list[j].place;
+        if (!map[pl]) { map[pl] = []; order.push(pl); }
+        map[pl].push(list[j]);
+      }
+      order.sort(function (a, b) { return a.localeCompare(b, 'ko'); });
+      for (var o = 0; o < order.length; o++) {
+        var arr = map[order[o]];
+        html += '<section class="group"><h3 class="group-h"><span class="gpin">📍</span>' + hl(order[o], query) +
+          '<span class="gcount">' + arr.length + '개</span></h3><div class="items">';
+        for (var a = 0; a < arr.length; a++) html += itemHtml(arr[a]);
+        html += '</div></section>';
+      }
+    } else {
+      html = '<div class="items">';
+      for (var m = 0; m < list.length; m++) html += itemHtml(list[m]);
+      html += '</div>';
+    }
+    el.itemList.innerHTML = html;
+  }
+
+  /* ---------- 폼 ---------- */
+  function resetForm() {
+    editingId = null;
+    el.fName.value = ''; el.fPlace.value = ''; el.fCat.value = 'doc'; el.fMemo.value = '';
+    el.formTitle.textContent = '물건 추가';
+    el.formMode.textContent = '새 물건';
+    el.saveBtn.textContent = '물건 추가';
+    el.cancelEdit.hidden = true;
+    setFormMsg('');
+  }
+  function startEdit(id) {
+    for (var i = 0; i < state.items.length; i++) {
+      if (state.items[i].id === id) {
+        var it = state.items[i];
+        editingId = id;
+        el.fName.value = it.name; el.fPlace.value = it.place; el.fCat.value = it.cat; el.fMemo.value = it.memo || '';
+        el.formTitle.textContent = '물건 수정';
+        el.formMode.textContent = '고치는 중';
+        el.saveBtn.textContent = '수정 저장';
+        el.cancelEdit.hidden = false;
+        setFormMsg('');
+        try { el.fName.focus(); el.fName.select(); } catch (e) { /* 무시 */ }
+        return true;
+      }
+    }
+    return false;
+  }
+
+  el.saveBtn.addEventListener('click', function () {
+    var res = editingId === null
+      ? addItem(el.fName.value, el.fPlace.value, el.fCat.value, el.fMemo.value)
+      : updateItem(editingId, el.fName.value, el.fPlace.value, el.fCat.value, el.fMemo.value);
+    if (!res.ok) { setFormMsg(res.error); toast(res.error.replace(/\s*—.*$/, '')); return; }
+    var wasEdit = editingId !== null;
+    var nm = cleanText(el.fName.value, MAX_NAME);
+    resetForm();
+    toast(wasEdit ? '"' + nm + '" 기록을 고쳤어요.' : '"' + nm + '" 기록을 추가했어요.');
+  });
+  el.cancelEdit.addEventListener('click', function () { resetForm(); toast('수정을 취소했어요.'); });
+  [el.fName, el.fPlace, el.fMemo].forEach(function (inp) {
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') el.saveBtn.click(); });
+    inp.addEventListener('input', function () { if (el.formMsg.textContent) setFormMsg(''); });
+  });
+
+  el.itemList.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-act]');
+    if (!b) return;
+    var art = b.closest('.item');
+    var id = parseInt(art.getAttribute('data-id'), 10);
+    var act = b.getAttribute('data-act');
+    if (act === 'found') {
+      var r = markFound(id);
+      if (r.ok) toast('"' + r.item.name + '" 찾았어요 — ' + r.item.place);
+    } else if (act === 'edit') {
+      startEdit(id);
+    } else if (act === 'del') {
+      var d = removeItem(id);
+      if (d.ok) toast('"' + d.name + '" 기록을 지웠어요.');
+    }
+  });
+
+  el.q.addEventListener('input', function () {
+    query = el.q.value;
+    el.qClear.hidden = query === '';
+    render();
+  });
+  el.qClear.addEventListener('click', function () { setQuery(''); try { el.q.focus(); } catch (e) { /* 무시 */ } });
+  el.sortSel.addEventListener('change', function () { setSort(el.sortSel.value); });
+  el.groupBtn.addEventListener('click', function () { setView(state.view === 'place' ? 'all' : 'place'); });
+
+  el.exampleBtn.addEventListener('click', function () { loadExample(); toast('예시 물건 6개를 채웠어요.'); });
+
+  el.copyBtn.addEventListener('click', function () {
+    if (state.items.length === 0) { toast('복사할 물건이 없어요.'); return; }
+    var list = sortItems(state.items, 'place');
+    var lines = ['[어디 뒀더라] 물건 보관 위치 ' + list.length + '개'];
+    var curPlace = null;
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      if (it.place !== curPlace) { curPlace = it.place; lines.push(''); lines.push('📍 ' + curPlace); }
+      lines.push('- ' + it.name + ' (' + catOf(it.cat).label + ')' + (it.memo ? ' — ' + it.memo : '') + (it.foundAt ? ' [' + relFound(it.foundAt) + ']' : ''));
+    }
+    var text = lines.join('\n').replace(/^\n/, '');
+    function done() { toast('물건 목록을 복사했어요.'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+    } else fallbackCopy(text, done);
+  });
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    if (ok) done(); else toast('복사에 실패했어요.');
+  }
+
+  var clearArmed = false, clearTimer = null;
+  function disarmClear() {
+    clearArmed = false;
+    clearTimeout(clearTimer);
+    el.clearBtn.classList.remove('armed');
+    el.clearBtn.textContent = '모두 지우기';
+  }
+  el.clearBtn.addEventListener('click', function () {
+    if (!clearArmed) {
+      clearArmed = true;
+      el.clearBtn.classList.add('armed');
+      el.clearBtn.textContent = '정말 지울까요?';
+      clearTimer = setTimeout(disarmClear, 3000);
+      return;
+    }
+    disarmClear();
+    clearAll();
+    toast('모든 기록을 지웠어요.');
+  });
+
+  /* ---------- 저장 불러오기 ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return false;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return false;
+      var st = freshState();
+      if (d.sort === 'new' || d.sort === 'name' || d.sort === 'place' || d.sort === 'found') st.sort = d.sort;
+      if (d.view === 'place' || d.view === 'all') st.view = d.view;
+      if (Array.isArray(d.items)) {
+        for (var i = 0; i < d.items.length && i < MAX_ITEMS; i++) {
+          var it = d.items[i];
+          if (!it || typeof it.name !== 'string' || typeof it.place !== 'string') continue;
+          st.items.push({
+            id: typeof it.id === 'number' ? it.id : (i + 1),
+            name: cleanText(it.name, MAX_NAME), place: cleanText(it.place, MAX_PLACE),
+            cat: catOf(it.cat).id, memo: cleanText(it.memo || '', MAX_MEMO),
+            added: typeof it.added === 'string' ? it.added : todayStr(),
+            foundAt: typeof it.foundAt === 'number' ? it.foundAt : null
+          });
+        }
+      }
+      state = st;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- 공개 API (검증용) ---------- */
+  window.WS = {
+    CATS: CATS,
+    state: function () { return clone(state); },
+    query: function () { return query; },
+    add: function (name, place, cat, memo) { return addItem(name, place, cat, memo); },
+    update: function (id, name, place, cat, memo) { return updateItem(id, name, place, cat, memo); },
+    remove: function (id) { return removeItem(id); },
+    markFound: function (id) { return markFound(id); },
+    setSort: setSort, setView: setView, setQuery: setQuery,
+    loadExample: loadExample, clearAll: clearAll,
+    visibleIds: function () {
+      return sortItems(state.items.filter(function (it) { return matches(it, query); }), state.sort).map(function (it) { return it.id; });
+    },
+    relFound: relFound,
+    exampleItems: exampleItems,
+    isEditing: function () { return editingId; },
+    toastText: function () { return el.msg.textContent; }
+  };
+
+  /* ---------- 시작 ---------- */
+  if (!load()) { state = freshState(); state.items = exampleItems(); }
+  resetForm();
+  render();
+})();
+</script>
+</body>
+</html>

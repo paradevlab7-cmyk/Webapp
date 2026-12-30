@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>사자성어 퀴즈 — 뜻·초성으로 맞히는 사자성어 10문제</title>
+<meta name="description" content="사자성어 50개의 뜻이나 초성을 보고 알맞은 사자성어를 고르는 10문제 퀴즈. 뜻 보고 맞히기, 초성 보고 맞히기, 섞어서 모드와 별점·연속 정답·최고 기록·오답 정리가 있습니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --accent:#a78bfa;--accent2:#8b5cf6;--sky:#38bdf8;--teal:#2dd4bf;--rose:#fb7185;--green:#34d399;--amber:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(167,139,250,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(56,189,248,.10),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:860px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(167,139,250,.14))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#1e1233;background:rgba(167,139,250,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 16px;max-width:760px;word-break:keep-all}
+  .sub b{color:#ddd3ff}
+
+  .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .seg-btn{flex:1 1 auto;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);font-size:13px;font-weight:800;border-radius:12px;padding:10px 10px;cursor:pointer;white-space:nowrap;min-width:0}
+  .seg-btn:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .seg-btn[aria-pressed="true"]{background:rgba(167,139,250,.20);border-color:rgba(167,139,250,.62);color:#efe9ff}
+
+  .hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .hud-item{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:9px 10px;min-width:0}
+  .hk{font-size:11px;font-weight:800;color:var(--dim2);white-space:nowrap}
+  .hv{font-size:16px;font-weight:900;letter-spacing:-.4px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prog{height:7px;border-radius:999px;background:rgba(255,255,255,.08);margin:10px 0 14px;overflow:hidden}
+  .prog-fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#a78bfa,#38bdf8);transition:width .25s}
+
+  .qcard{background:radial-gradient(560px 260px at 50% -10%,rgba(167,139,250,.24),transparent 70%),linear-gradient(180deg,#161a33,#0b161f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:16px 15px;min-height:152px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+  .qtype{font-size:11.5px;font-weight:900;letter-spacing:.06em;color:#d8ccff;background:rgba(167,139,250,.18);border:1px solid rgba(167,139,250,.35);border-radius:999px;padding:3px 10px;align-self:flex-start}
+  .qtext{font-size:clamp(19px,5vw,26px);font-weight:900;letter-spacing:-.5px;line-height:1.42;word-break:keep-all;overflow-wrap:anywhere}
+  .qtext.cho{font-size:clamp(30px,9vw,46px);letter-spacing:6px;font-weight:900}
+  .qhint{font-size:12.5px;color:var(--dim2);font-weight:700;word-break:keep-all}
+
+  .options{display:grid;gap:8px;grid-template-columns:repeat(1,minmax(0,1fr));margin-top:12px}
+  @media(min-width:560px){.options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .opt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:rgba(13,30,43,.9);color:var(--txt);border-radius:15px;padding:14px 13px;font-size:17px;font-weight:900;letter-spacing:-.3px;cursor:pointer;min-width:0;transition:border-color .12s,transform .12s,background .12s}
+  .opt:hover:not(:disabled){border-color:rgba(167,139,250,.6);transform:translateY(-1px)}
+  .opt:disabled{cursor:default}
+  .opt-n{flex:0 0 auto;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:900;background:rgba(255,255,255,.08);color:var(--dim)}
+  .opt-w{min-width:0;overflow-wrap:anywhere}
+  .opt.correct{border-color:rgba(52,211,153,.7);background:rgba(52,211,153,.16);color:#c7f9e4}
+  .opt.correct .opt-n{background:#34d399;color:#062b1c}
+  .opt.wrong{border-color:rgba(251,113,133,.7);background:rgba(251,113,133,.14);color:#ffe0e5}
+  .opt.wrong .opt-n{background:#fb7185;color:#360a12}
+  .opt.dim{opacity:.45}
+
+  .fb{margin-top:12px;background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(6,16,24,.98));border:1px solid var(--line);border-radius:18px;padding:14px}
+  .fb-title{font-size:16px;font-weight:900;letter-spacing:-.3px}
+  .fb-title.ok{color:#6ee7b7}
+  .fb-title.bad{color:#fda4af}
+  .fb-mean{font-size:13.5px;color:#dceefa;font-weight:700;margin:6px 0 12px;word-break:keep-all;line-height:1.65}
+  .fb-extra{font-size:12px;color:var(--dim2);font-weight:700;margin:0 0 12px}
+
+  .btn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:14px;font-weight:800;border-radius:12px;padding:11px 16px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:rgba(255,255,255,.26)}
+  .btn.primary{background:linear-gradient(120deg,#a78bfa,#8b5cf6);color:#1a1033;border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.07)}
+  .btn.danger.armed{background:rgba(251,113,133,.22);border-color:rgba(251,113,133,.55);color:#fecdd3}
+  .btn.small{font-size:12px;padding:7px 11px;border-radius:10px}
+  .btn:disabled{opacity:.4;cursor:default}
+
+  .result{background:radial-gradient(560px 260px at 50% -10%,rgba(167,139,250,.26),transparent 70%),linear-gradient(180deg,#161a33,#0b161f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:18px 15px;text-align:center}
+  .res-stars{font-size:34px;letter-spacing:4px;color:#fbbf24;line-height:1.2}
+  .res-score{font-size:clamp(34px,9vw,50px);font-weight:900;letter-spacing:-1.4px;font-variant-numeric:tabular-nums}
+  .res-score small{font-size:.4em;color:#ddd3ff;font-weight:800;letter-spacing:-.3px}
+  .res-sub{font-size:13.5px;font-weight:800;color:#dceefa;margin-top:2px}
+  .res-best{display:inline-block;font-size:12px;font-weight:900;border-radius:999px;padding:4px 12px;margin-top:9px;background:rgba(255,255,255,.07);color:var(--dim)}
+  .res-best.new{background:rgba(52,211,153,.2);color:#6ee7b7;border:1px solid rgba(52,211,153,.5)}
+  .wrong-title{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2);margin:16px 0 6px;text-align:left}
+  .wrong-list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px;text-align:left}
+  .wrong-list li{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:13px;font-weight:800;word-break:keep-all;overflow-wrap:anywhere}
+  .wrong-list li b{color:#ddd3ff}
+  .wrong-list li span{display:block;font-size:12px;font-weight:700;color:var(--dim);margin-top:2px}
+  .wrong-none{font-size:13px;font-weight:800;color:#6ee7b7;margin:0 0 14px;text-align:left}
+
+  .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .bestline{font-size:12.5px;font-weight:800;color:var(--dim);word-break:keep-all}
+  .bestline b{color:#ddd3ff}
+  .seednote{font-size:11.5px;color:var(--dim2);font-weight:700;margin-top:12px;text-align:center;word-break:keep-all}
+
+  #msg{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);background:#efe9ff;color:#1a1033;font-size:13px;font-weight:900;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 28px);text-align:center;z-index:50}
+  #msg.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">게임·두뇌</span>
+  <h1>사자성어 퀴즈</h1>
+  <p class="sub">사자성어 <b>50개</b>의 뜻이나 초성을 보고 알맞은 사자성어를 고르는 <b>10문제</b> 퀴즈입니다. 뜻을 알면 초성도 쉽게 읽혀요. 별점·연속 정답·최고 기록에 도전하고, 틀린 사자성어는 뜻과 함께 정리해 두세요.</p>
+
+  <div class="seg" id="modeSeg" role="group" aria-label="퀴즈 유형">
+    <button type="button" class="seg-btn" data-mode="mean" aria-pressed="false">뜻 보고 맞히기</button>
+    <button type="button" class="seg-btn" data-mode="choseong" aria-pressed="false">초성 보고 맞히기</button>
+    <button type="button" class="seg-btn" data-mode="mix" aria-pressed="true">섞어서</button>
+  </div>
+
+  <div class="hud">
+    <div class="hud-item"><div class="hk">문제</div><div class="hv" id="qNum">1 / 10</div></div>
+    <div class="hud-item"><div class="hk">정답</div><div class="hv" id="scoreVal">0</div></div>
+    <div class="hud-item"><div class="hk">연속</div><div class="hv" id="streakVal">0</div></div>
+    <div class="hud-item"><div class="hk">시간</div><div class="hv" id="timeVal">0:00</div></div>
+  </div>
+  <div class="prog"><div class="prog-fill" id="progFill"></div></div>
+
+  <div id="quizArea">
+    <div class="qcard" id="qCard">
+      <div class="qtype" id="qType">뜻 보고 맞히기</div>
+      <div class="qtext" id="qText">—</div>
+      <div class="qhint" id="qHint">알맞은 사자성어를 고르세요</div>
+    </div>
+    <div class="options" id="options"></div>
+    <div class="fb" id="fb" hidden>
+      <div class="fb-title" id="fbTitle"></div>
+      <div class="fb-mean" id="fbMean"></div>
+      <div class="fb-extra" id="fbExtra"></div>
+      <button type="button" class="btn primary" id="nextBtn">다음 문제 →</button>
+    </div>
+  </div>
+
+  <div class="result" id="result" hidden>
+    <div class="res-stars" id="resStars" aria-hidden="true">☆☆☆</div>
+    <div class="res-score" id="resScore">0<small> / 10</small></div>
+    <div class="res-sub" id="resSub">정확도 0% · 0:00</div>
+    <div class="res-best" id="resBest"></div>
+    <div class="wrong-title" id="wrongTitle">틀린 문제</div>
+    <ul class="wrong-list" id="wrongList"></ul>
+    <p class="wrong-none" id="wrongNone" hidden>전부 맞혔어요! 아주 좋아요.</p>
+    <button type="button" class="btn primary" id="againBtn">다시 도전</button>
+  </div>
+
+  <div class="foot">
+    <div class="bestline" id="bestLine">최고 기록 없음</div>
+    <button type="button" class="btn small danger" id="clearBestBtn">기록 지우기</button>
+  </div>
+  <p class="seednote" id="seedNote">판 번호 —</p>
+</div>
+<div id="msg" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  'use strict';
+  var STORE = 'idiom-quiz:v1';
+  var ROUND_LEN = 10;
+  var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+
+  /* 사자성어 50선 — 표준 국어 표기(대법원·국립국어원 사전 기준) */
+  var IDIOMS = [
+    { w: '일석이조', h: '一石二鳥', m: '돌 하나로 두 마리 새를 잡음 — 한 가지 방법으로 두 가지 이득을 얻음', g: 'dual' },
+    { w: '온고지신', h: '溫故知新', m: '옛것을 익히고 그것을 바탕으로 새것을 앎' },
+    { w: '자급자족', h: '自給自足', m: '스스로 생산해서 스스로 충당함' },
+    { w: '일심동체', h: '一心同體', m: '한마음으로 굳게 뭉쳐 하나가 됨' },
+    { w: '고진감래', h: '苦盡甘來', m: '고생이 끝나면 즐거움이 옴' },
+    { w: '유시유종', h: '有始有終', m: '시작한 일은 반드시 끝을 맺음', g: 'persist' },
+    { w: '새옹지마', h: '塞翁之馬', m: '인생의 화와 복은 예측할 수 없음' },
+    { w: '와신상담', h: '臥薪嘗膽', m: '원수를 갚으려고 괴로움을 참고 견딤' },
+    { w: '일거양득', h: '一擧兩得', m: '한 가지 일을 해서 두 가지 이익을 얻음', g: 'dual' },
+    { w: '등고자비', h: '登高自卑', m: '높이 오르려면 낮은 곳부터 시작해야 함' },
+    { w: '수락석출', h: '水落石出', m: '물이 빠지자 돌이 드러남 — 진상이 밝혀짐' },
+    { w: '백발백중', h: '百發百中', m: '쏘는 대로 모두 맞힘' },
+    { w: '사면초가', h: '四面楚歌', m: '적에게 둘러싸여 고립된 처지' },
+    { w: '대기만성', h: '大器晩成', m: '큰 그릇은 늦게 이루어짐' },
+    { w: '우공이산', h: '愚公移山', m: '쉬지 않고 노력하면 결국 이룸' },
+    { w: '전화위복', h: '轉禍爲福', m: '재앙이 바뀌어 복이 됨' },
+    { w: '동고동락', h: '同苦同樂', m: '괴로움도 즐거움도 함께함' },
+    { w: '이심전심', h: '以心傳心', m: '말하지 않아도 마음이 서로 통함' },
+    { w: '상부상조', h: '相扶相助', m: '서로 도와줌' },
+    { w: '견물생심', h: '見物生心', m: '물건을 보면 갖고 싶은 마음이 생김' },
+    { w: '동문서답', h: '東問西答', m: '묻는 말에 엉뚱하게 대답함' },
+    { w: '칠전팔도', h: '七顚八倒', m: '여러 번 넘어지고 다시 일어섬' },
+    { w: '청경우독', h: '晴耕雨讀', m: '날이 맑으면 밭 갈고 비가 오면 책을 읽음' },
+    { w: '일각천금', h: '一刻千金', m: '짧은 시간도 천금처럼 귀함' },
+    { w: '난공불락', h: '難攻不落', m: '공격하기 어렵고 쉽게 함락되지 않음' },
+    { w: '일진일퇴', h: '一進一退', m: '나아갔다 물러섰다 함' },
+    { w: '진퇴양난', h: '進退兩難', m: '나아가기도 물러서기도 어려움' },
+    { w: '전광석화', h: '電光石火', m: '번개와 불꽃처럼 매우 빠름' },
+    { w: '풍전등화', h: '風前燈火', m: '바람 앞의 등불처럼 매우 위태로움' },
+    { w: '고립무원', h: '孤立無援', m: '외롭고 도와줄 사람이 없음' },
+    { w: '다다익선', h: '多多益善', m: '많을수록 좋음' },
+    { w: '삼고초려', h: '三顧草廬', m: '세 번 찾아가 정성껏 예를 갖춤' },
+    { w: '지피지기', h: '知彼知己', m: '적을 알고 나를 알면 위태롭지 않음' },
+    { w: '백전백승', h: '百戰百勝', m: '싸울 때마다 다 이김' },
+    { w: '수불석권', h: '手不釋卷', m: '책을 손에서 놓지 않음' },
+    { w: '일취월장', h: '日就月將', m: '날로 달로 자라남' },
+    { w: '망양보뢰', h: '亡羊補牢', m: '양을 잃고 나서야 울타리를 고침 — 뒤늦게 대비함' },
+    { w: '타산지석', h: '他山之石', m: '다른 산의 돌도 나를 갈고닦는 데 쓸 수 있음' },
+    { w: '일필휘지', h: '一筆揮之', m: '한 번에 거침없이 써 내려감' },
+    { w: '초지일관', h: '初志一貫', m: '처음 세운 뜻을 끝까지 바꾸지 않음', g: 'persist' },
+    { w: '지성감천', h: '至誠感天', m: '지극한 정성은 하늘을 감동시킴' },
+    { w: '인산인해', h: '人山人海', m: '사람이 산과 바다처럼 많음' },
+    { w: '금상첨화', h: '錦上添花', m: '비단 위에 꽃을 더함 — 좋은 일에 좋은 일이 더해짐' },
+    { w: '설상가상', h: '雪上加霜', m: '눈 위에 서리를 더함 — 나쁜 일에 나쁜 일이 겹침' },
+    { w: '유비무환', h: '有備無患', m: '미리 준비하면 근심이 없음' },
+    { w: '반신반의', h: '半信半疑', m: '반쯤 믿고 반쯤 의심함' },
+    { w: '자화자찬', h: '自畫自讚', m: '자기 그림에 스스로 칭찬함 — 스스로 자랑함' },
+    { w: '이구동성', h: '異口同聲', m: '여러 사람이 한목소리로 말함' },
+    { w: '내우외환', h: '內憂外患', m: '안팎의 걱정거리가 함께 있음' },
+    { w: '부전자전', h: '父傳子傳', m: '아버지가 아들에게 전함' }
+  ];
+  var MODE_LABEL = { mean: '뜻 보고 맞히기', choseong: '초성 보고 맞히기', mix: '섞어서' };
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function choseong(word) {
+    var out = '';
+    for (var i = 0; i < word.length; i++) {
+      var c = word.charCodeAt(i);
+      if (c >= 0xAC00 && c <= 0xD7A3) out += CHO.charAt(Math.floor((c - 0xAC00) / 588));
+      else out += word.charAt(i);
+    }
+    return out;
+  }
+  function fmtTime(sec) {
+    var s = Math.max(0, Math.floor(sec));
+    return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
+  }
+  function starsText(n) {
+    var s = '';
+    for (var i = 0; i < 3; i++) s += i < n ? '★' : '☆';
+    return s;
+  }
+  function stars(score, time) {
+    if (score === ROUND_LEN && time <= 45) return 3;
+    if (score >= 8) return 2;
+    if (score >= 5) return 1;
+    return 0;
+  }
+  /* mulberry32 — 같은 씨앗이면 같은 문제가 나온다 */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function genRound(seed, mode) {
+    var rnd = mulberry32(seed);
+    var n = IDIOMS.length;
+    var order = [];
+    for (var i = 0; i < n; i++) order.push(i);
+    for (var k = n - 1; k > 0; k--) {
+      var j = Math.floor(rnd() * (k + 1));
+      var tmp = order[k]; order[k] = order[j]; order[j] = tmp;
+    }
+    var qs = [];
+    for (var q = 0; q < ROUND_LEN; q++) {
+      var ci = order[q];
+      var type = mode === 'mix' ? (rnd() < 0.5 ? 'mean' : 'choseong') : mode;
+      var ciCho = choseong(IDIOMS[ci].w);
+      var cands = [];
+      for (var d = 0; d < n; d++) {
+        if (d === ci) continue;
+        if (type === 'choseong' && choseong(IDIOMS[d].w) === ciCho) continue;
+        if (type === 'mean' && IDIOMS[d].g && IDIOMS[ci].g && IDIOMS[d].g === IDIOMS[ci].g) continue;
+        cands.push(d);
+      }
+      var picks = [];
+      var cm = cands.slice();
+      for (var p = 0; p < 3; p++) {
+        var r = Math.floor(rnd() * cm.length);
+        picks.push(cm.splice(r, 1)[0]);
+      }
+      var pos = Math.floor(rnd() * 4);
+      var options = [];
+      var pi = 0;
+      for (var o = 0; o < 4; o++) {
+        if (o === pos) options.push(ci); else options.push(picks[pi++]);
+      }
+      qs.push({ idiom: ci, type: type, options: options, answer: pos });
+    }
+    return qs;
+  }
+
+  /* ---------- 상태 ---------- */
+  function freshState() {
+    return {
+      mode: 'mix',
+      seed: 20261230,
+      round: null,
+      best: { mean: { score: -1, time: 0, stars: 0 }, choseong: { score: -1, time: 0, stars: 0 }, mix: { score: -1, time: 0, stars: 0 } },
+      rounds: 0
+    };
+  }
+  var state = freshState();
+
+  var el = {
+    modeSeg: $('modeSeg'), qNum: $('qNum'), scoreVal: $('scoreVal'), streakVal: $('streakVal'), timeVal: $('timeVal'),
+    progFill: $('progFill'), quizArea: $('quizArea'), qCard: $('qCard'), qType: $('qType'), qText: $('qText'), qHint: $('qHint'),
+    options: $('options'), fb: $('fb'), fbTitle: $('fbTitle'), fbMean: $('fbMean'), fbExtra: $('fbExtra'), nextBtn: $('nextBtn'),
+    result: $('result'), resStars: $('resStars'), resScore: $('resScore'), resSub: $('resSub'), resBest: $('resBest'),
+    wrongTitle: $('wrongTitle'), wrongList: $('wrongList'), wrongNone: $('wrongNone'), againBtn: $('againBtn'),
+    bestLine: $('bestLine'), clearBestBtn: $('clearBestBtn'), seedNote: $('seedNote'), msg: $('msg')
+  };
+
+  var msgTimer = null;
+  function toast(text) {
+    el.msg.textContent = text;
+    el.msg.classList.add('show');
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () { el.msg.classList.remove('show'); }, 2200);
+  }
+
+  function persist() {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* 무시 */ }
+  }
+
+  /* ---------- 판 진행 ---------- */
+  function startRound(mode) {
+    var m = (mode === 'mean' || mode === 'choseong' || mode === 'mix') ? mode : state.mode;
+    state.mode = m;
+    var seed = state.seed;
+    state.seed = seed + 1;
+    state.round = { seed: seed, mode: m, qs: genRound(seed, m), idx: 0, correct: 0, wrong: [], streak: 0, maxStreak: 0,
+      elapsed: 0, phase: 'play', chosen: -1, newBest: false };
+    persist();
+    paint();
+  }
+
+  function choose(i) {
+    var r = state.round;
+    if (!r || r.phase !== 'play') return false;
+    if (i < 0 || i > 3) return false;
+    var q = r.qs[r.idx];
+    r.chosen = i;
+    r.phase = 'feedback';
+    if (i === q.answer) {
+      r.correct += 1;
+      r.streak += 1;
+      if (r.streak > r.maxStreak) r.maxStreak = r.streak;
+    } else {
+      r.wrong.push(r.idx);
+      r.streak = 0;
+    }
+    persist();
+    paint();
+    return i === q.answer;
+  }
+
+  function finishRound() {
+    var r = state.round;
+    r.phase = 'result';
+    var b = state.best[r.mode] || { score: -1, time: 0, stars: 0 };
+    var st = stars(r.correct, r.elapsed);
+    var better = r.correct > b.score || (r.correct === b.score && r.correct >= 0 && r.elapsed < b.time) || b.score < 0;
+    if (better) {
+      state.best[r.mode] = { score: r.correct, time: r.elapsed, stars: st };
+      r.newBest = true;
+    } else {
+      r.newBest = false;
+    }
+    state.rounds += 1;
+    persist();
+    paint();
+  }
+
+  function next() {
+    var r = state.round;
+    if (!r || r.phase !== 'feedback') return false;
+    if (r.idx >= ROUND_LEN - 1) { finishRound(); return true; }
+    r.idx += 1;
+    r.chosen = -1;
+    r.phase = 'play';
+    persist();
+    paint();
+    return true;
+  }
+
+  /* ---------- 그리기 ---------- */
+  function paintHud() {
+    var r = state.round;
+    var idx = r ? r.idx : 0;
+    el.qNum.textContent = (idx + 1) + ' / ' + ROUND_LEN;
+    el.scoreVal.textContent = String(r ? r.correct : 0);
+    el.streakVal.textContent = String(r ? r.streak : 0);
+    el.timeVal.textContent = fmtTime(r ? r.elapsed : 0);
+    var done = r ? (r.phase === 'result' ? ROUND_LEN : idx + (r.phase === 'feedback' ? 1 : 0)) : 0;
+    el.progFill.style.width = (done / ROUND_LEN * 100) + '%';
+  }
+
+  function paintBestLine() {
+    var b = state.best[state.mode];
+    el.bestLine.innerHTML = '<b>' + esc(MODE_LABEL[state.mode]) + '</b> 최고 ' +
+      (b && b.score >= 0 ? (b.score + '/10 · ' + fmtTime(b.time) + ' · ' + starsText(b.stars)) : '기록 없음');
+  }
+
+  function paint() {
+    var r = state.round;
+    var segs = el.modeSeg.querySelectorAll('.seg-btn');
+    for (var i = 0; i < segs.length; i++) {
+      segs[i].setAttribute('aria-pressed', segs[i].getAttribute('data-mode') === state.mode ? 'true' : 'false');
+    }
+    paintBestLine();
+    paintHud();
+    el.seedNote.textContent = '판 번호 ' + (r ? r.seed : state.seed) + ' · 같은 번호는 같은 문제';
+    if (!r) return;
+
+    if (r.phase === 'result') {
+      el.quizArea.hidden = true;
+      el.result.hidden = false;
+      var st = stars(r.correct, r.elapsed);
+      el.resStars.textContent = starsText(st);
+      el.resScore.innerHTML = r.correct + '<small> / ' + ROUND_LEN + '</small>';
+      el.resSub.textContent = '정확도 ' + Math.round(r.correct / ROUND_LEN * 100) + '% · ' + fmtTime(r.elapsed) + ' · 최대 연속 ' + r.maxStreak;
+      var b = state.best[r.mode];
+      if (r.newBest) {
+        el.resBest.className = 'res-best new';
+        el.resBest.textContent = '새 기록! ' + MODE_LABEL[r.mode] + ' 최고 ' + r.correct + '/10 · ' + fmtTime(r.elapsed);
+      } else {
+        el.resBest.className = 'res-best';
+        el.resBest.textContent = '최고 기록 ' + (b && b.score >= 0 ? b.score + '/10 · ' + fmtTime(b.time) : '없음');
+      }
+      var html = '';
+      for (var w = 0; w < r.wrong.length; w++) {
+        var qn = r.qs[r.wrong[w]];
+        var it = IDIOMS[qn.idiom];
+        html += '<li><b>' + esc(it.w) + ' (' + esc(it.h) + ')</b><span>' + esc(it.m) + '</span></li>';
+      }
+      el.wrongList.innerHTML = html;
+      el.wrongList.hidden = r.wrong.length === 0;
+      el.wrongNone.hidden = r.wrong.length !== 0;
+      el.wrongTitle.hidden = r.wrong.length === 0;
+      return;
+    }
+
+    el.quizArea.hidden = false;
+    el.result.hidden = true;
+    var q = r.qs[r.idx];
+    var it = IDIOMS[q.idiom];
+    el.qNum.textContent = (r.idx + 1) + ' / ' + ROUND_LEN;
+    if (q.type === 'mean') {
+      el.qType.textContent = '뜻 보고 맞히기';
+      el.qText.className = 'qtext';
+      el.qText.textContent = it.m;
+      el.qHint.textContent = '이 뜻에 맞는 사자성어를 고르세요';
+    } else {
+      el.qType.textContent = '초성 보고 맞히기';
+      el.qText.className = 'qtext cho';
+      var cho = choseong(it.w);
+      el.qText.textContent = cho.split('').join(' ');
+      el.qHint.textContent = '초성 ' + cho.length + '글자에 맞는 사자성어를 고르세요';
+    }
+    var oh = '';
+    for (var o = 0; o < 4; o++) {
+      var wIdx = q.options[o];
+      var cls = 'opt';
+      if (r.phase === 'feedback') {
+        if (o === q.answer) cls += ' correct';
+        else if (o === r.chosen) cls += ' wrong';
+        else cls += ' dim';
+      }
+      oh += '<button type="button" class="' + cls + '" data-i="' + o + '"' + (r.phase === 'feedback' ? ' disabled' : '') +
+        '><span class="opt-n">' + (o + 1) + '</span><span class="opt-w">' + esc(IDIOMS[wIdx].w) + '</span></button>';
+    }
+    el.options.innerHTML = oh;
+
+    if (r.phase === 'feedback') {
+      var ok = r.chosen === q.answer;
+      el.fb.hidden = false;
+      el.fbTitle.className = 'fb-title ' + (ok ? 'ok' : 'bad');
+      el.fbTitle.textContent = ok ? ('정답! ' + it.w + ' (' + it.h + ')') : ('아쉬워요 · 정답은 ' + it.w + ' (' + it.h + ')');
+      el.fbMean.textContent = it.m;
+      el.fbExtra.textContent = '초성 ' + choseong(it.w).split('').join(' ') + ' · 출제 ' + (r.idx + 1) + '/' + ROUND_LEN +
+        (ok ? (' · 연속 ' + r.streak) : ' · 이번 판 오답 ' + r.wrong.length + '개');
+      el.nextBtn.textContent = r.idx >= ROUND_LEN - 1 ? '결과 보기 →' : '다음 문제 →';
+    } else {
+      el.fb.hidden = true;
+    }
+  }
+
+  /* ---------- 이벤트 ---------- */
+  el.modeSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('.seg-btn');
+    if (!b) return;
+    var m = b.getAttribute('data-mode');
+    if (m === state.mode && state.round && state.round.phase !== 'result' && state.round.idx === 0 && state.round.phase === 'play' && state.round.correct === 0) return;
+    startRound(m);
+    toast(MODE_LABEL[m] + ' — 새 10문제를 시작해요.');
+  });
+
+  el.options.addEventListener('click', function (e) {
+    var b = e.target.closest('.opt');
+    if (!b || b.disabled) return;
+    var i = parseInt(b.getAttribute('data-i'), 10);
+    choose(i);
+  });
+
+  el.nextBtn.addEventListener('click', function () { next(); });
+  el.againBtn.addEventListener('click', function () { startRound(state.mode); });
+
+  var clearArmed = false, clearTimer = null;
+  function disarmClear() {
+    clearArmed = false;
+    clearTimeout(clearTimer);
+    el.clearBestBtn.classList.remove('armed');
+    el.clearBestBtn.textContent = '기록 지우기';
+  }
+  el.clearBestBtn.addEventListener('click', function () {
+    if (!clearArmed) {
+      clearArmed = true;
+      el.clearBestBtn.classList.add('armed');
+      el.clearBestBtn.textContent = '정말 지울까요?';
+      clearTimer = setTimeout(disarmClear, 3000);
+      return;
+    }
+    disarmClear();
+    state.best = freshState().best;
+    state.rounds = 0;
+    persist();
+    paintBestLine();
+    toast('최고 기록을 지웠어요.');
+  });
+
+  /* ---------- 1초 타이머 ---------- */
+  setInterval(function () {
+    var r = state.round;
+    if (!r || r.phase === 'result') return;
+    r.elapsed += 1;
+    el.timeVal.textContent = fmtTime(r.elapsed);
+  }, 1000);
+
+  /* ---------- 저장 불러오기 ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return false;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return false;
+      var st = freshState();
+      if (d.mode === 'mean' || d.mode === 'choseong' || d.mode === 'mix') st.mode = d.mode;
+      if (typeof d.seed === 'number' && isFinite(d.seed)) st.seed = Math.floor(d.seed);
+      if (typeof d.rounds === 'number' && d.rounds >= 0) st.rounds = Math.floor(d.rounds);
+      if (d.best && typeof d.best === 'object') {
+        ['mean', 'choseong', 'mix'].forEach(function (m) {
+          var b = d.best[m];
+          if (b && typeof b.score === 'number' && typeof b.time === 'number') {
+            st.best[m] = { score: b.score, time: b.time, stars: b.stars || 0 };
+          }
+        });
+      }
+      if (d.round && typeof d.round === 'object' && Array.isArray(d.round.qs) && d.round.qs.length === ROUND_LEN) {
+        var ok = true;
+        for (var i = 0; i < d.round.qs.length; i++) {
+          var q = d.round.qs[i];
+          if (!q || typeof q.idiom !== 'number' || !Array.isArray(q.options) || q.options.length !== 4 || typeof q.answer !== 'number') { ok = false; break; }
+        }
+        if (ok && (d.round.phase === 'play' || d.round.phase === 'feedback' || d.round.phase === 'result')) {
+          var rr = d.round;
+          if (rr.idx < 0 || rr.idx >= ROUND_LEN) rr.idx = 0;
+          st.round = {
+            seed: rr.seed, mode: rr.mode, qs: rr.qs, idx: rr.idx, correct: rr.correct || 0,
+            wrong: Array.isArray(rr.wrong) ? rr.wrong : [], streak: rr.streak || 0, maxStreak: rr.maxStreak || 0,
+            elapsed: rr.elapsed || 0, phase: rr.phase, chosen: typeof rr.chosen === 'number' ? rr.chosen : -1,
+            newBest: !!rr.newBest
+          };
+          if (st.round.phase !== 'feedback') st.round.chosen = -1;
+        }
+      }
+      state = st;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- 공개 API (검증용) ---------- */
+  window.IDI = {
+    IDIOMS: IDIOMS,
+    state: function () { return clone(state); },
+    choseong: choseong,
+    genRound: genRound,
+    stars: stars,
+    fmtTime: fmtTime,
+    startRound: startRound,
+    choose: choose,
+    next: next,
+    setMode: function (m) { startRound(m); },
+    setSeed: function (n) { state.seed = n; },
+    setElapsed: function (sec) { if (state.round) { state.round.elapsed = Math.max(0, Math.floor(sec)); el.timeVal.textContent = fmtTime(state.round.elapsed); } persist(); },
+    clearBest: function () { state.best = freshState().best; state.rounds = 0; persist(); paint(); },
+    idiom: function (i) { return clone(IDIOMS[i]); }
+  };
+
+  /* ---------- 시작 ---------- */
+  if (!load()) { state = freshState(); }
+  if (!state.round) {
+    var seed = state.seed;
+    state.seed = seed + 1;
+    state.round = { seed: seed, mode: state.mode, qs: genRound(seed, state.mode), idx: 0, correct: 0, wrong: [],
+      streak: 0, maxStreak: 0, elapsed: 0, phase: 'play', chosen: -1, newBest: false };
+    persist();
+  }
+  paint();
+})();
+</script>
+</body>
+</html>
