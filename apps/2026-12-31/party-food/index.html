@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>파티 음식 양 계산기 — 인원과 시간에 맞춘 음식·음료 수량</title>
+<meta name="description" content="파티 인원(어른·어린이), 식사·간식 여부, 파티 시간을 넣으면 치킨·피자·고기·음료·종이컵 등 메뉴별로 필요한 양과 수량을 계산해 주는 파티 음식 양 계산기.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --accent:#2dd4bf;--accent2:#0d9488;--violet:#a78bfa;--sky:#38bdf8;--rose:#fb7185;--green:#34d399;--amber:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(45,212,191,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(56,189,248,.10),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(167,139,250,.14))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#04211d;background:rgba(45,212,191,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#a7f3d0}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(45,212,191,.26),transparent 70%),linear-gradient(180deg,#0f2334,#0b161f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0;margin-bottom:14px}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#04211d;background:var(--accent)}
+  .hero-big{font-size:clamp(34px,9vw,52px);font-weight:900;letter-spacing:-1.6px;line-height:1.12;color:#fff;word-break:keep-all;font-variant-numeric:tabular-nums}
+  .hero-big small{font-size:.4em;font-weight:800;margin-left:3px;color:#a7f3d0;letter-spacing:-.4px}
+  .hero-sub{font-size:13px;font-weight:800;color:#dceefa;margin-top:4px;word-break:keep-all;font-variant-numeric:tabular-nums}
+  .hero-sub b{color:#5eead4}
+  .hero-line{font-size:12.5px;color:#cfe6f5;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.65;overflow-wrap:anywhere}
+  .hero-line b{color:#5eead4}
+  .hero-line.bad{color:#fecdd3}
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(6,16,24,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--accent);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .frow{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .field{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .field label{font-size:11.5px;font-weight:800;color:var(--dim2);letter-spacing:-.1px}
+  .field input{width:100%;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:11px;color:var(--txt);font-size:16px;font-weight:800;padding:10px 11px;outline:none;font-variant-numeric:tabular-nums}
+  .field input:focus{border-color:rgba(45,212,191,.65);box-shadow:0 0 0 3px rgba(45,212,191,.16)}
+  .field input::placeholder{color:#5f7c8f;font-weight:600}
+  .field .unit{font-size:11px;color:var(--dim2);font-weight:700}
+
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg-btn{flex:1 1 auto;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);font-size:13px;font-weight:800;border-radius:12px;padding:9px 8px;cursor:pointer;white-space:nowrap;min-width:0}
+  .seg-btn:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .seg-btn[aria-pressed="true"]{background:rgba(45,212,191,.20);border-color:rgba(45,212,191,.62);color:#ccfbf1}
+  .seg-lb{font-size:11.5px;font-weight:800;color:var(--dim2);margin:12px 0 5px;display:block}
+
+  .menu-grid{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  @media(min-width:420px){.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .mchip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);font-size:13px;font-weight:800;border-radius:12px;padding:9px 9px;cursor:pointer;min-width:0;text-align:left}
+  .mchip:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .mchip[aria-pressed="true"]{background:rgba(45,212,191,.16);border-color:rgba(45,212,191,.6);color:#e6fffb}
+  .mchip .mi{flex:0 0 auto;font-size:16px;line-height:1}
+  .mchip .mn{min-width:0;overflow-wrap:anywhere}
+  .menu-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+
+  .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+  .btn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:13px;font-weight:800;border-radius:11px;padding:9px 13px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:rgba(255,255,255,.26)}
+  .btn.primary{background:linear-gradient(120deg,#2dd4bf,#14b8a6);color:#04211d;border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.danger.armed{background:rgba(251,113,133,.22);border-color:rgba(251,113,133,.55);color:#fecdd3}
+  .btn:disabled{opacity:.4;cursor:default}
+
+  .rows{display:grid;gap:8px}
+  .row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:14px;padding:10px 11px;min-width:0}
+  .row-ico{flex:0 0 auto;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:rgba(45,212,191,.14)}
+  .row-main{flex:1 1 120px;min-width:0}
+  .row-name{font-size:13.5px;font-weight:900;letter-spacing:-.2px;overflow-wrap:anywhere}
+  .row-detail{font-size:11.5px;color:var(--dim2);font-weight:700;word-break:keep-all;overflow-wrap:anywhere}
+  .row-qty{flex:0 0 auto;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .row-qty b{font-size:19px;font-weight:900;letter-spacing:-.5px;color:#5eead4}
+  .row-qty small{font-size:11.5px;font-weight:800;color:#a7f3d0;margin-left:2px}
+  .empty{font-size:12.5px;color:var(--dim2);font-weight:700;text-align:center;padding:14px 8px;border:1px dashed rgba(255,255,255,.14);border-radius:13px;word-break:keep-all}
+  .hint{font-size:11.5px;color:var(--dim2);margin:10px 0 0;line-height:1.6;word-break:keep-all}
+  .basis{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:12px;color:#cfe6f5;font-weight:700;word-break:keep-all}
+  .basis li{display:flex;justify-content:space-between;gap:8px}
+  .basis li span:last-child{color:#5eead4;font-weight:900;white-space:nowrap}
+
+  #msg{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);background:#ccfbf1;color:#04211d;font-size:13px;font-weight:900;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 28px);text-align:center;z-index:50}
+  #msg.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">일상·도구</span>
+  <h1>파티 음식 양 계산기</h1>
+  <p class="sub">몇 명이 모여 <b>얼마나 오래</b> 먹는지 넣으면 <b>치킨 몇 마리, 피자 몇 판, 고기 몇 g, 음료 몇 병, 종이컵 몇 팩</b>인지 메뉴별로 계산해 줍니다. 어린이는 어른의 0.7인분으로 셈해요.</p>
+
+  <section id="hero" aria-live="polite">
+    <div class="hero-top">
+      <span class="hero-label">필요한 양</span>
+      <span class="badge" id="heroBadge">식사 파티</span>
+    </div>
+    <div class="hero-big" id="heroBig">—</div>
+    <div class="hero-sub" id="heroSub">—</div>
+    <div class="hero-line" id="heroLine"></div>
+    <div class="kpis">
+      <div class="kpi"><div class="k">모인 사람</div><div class="v" id="kPeople">—</div></div>
+      <div class="kpi"><div class="k">환산 인원</div><div class="v" id="kEquiv">—</div></div>
+      <div class="kpi"><div class="k">기준 인분</div><div class="v" id="kFood">—</div></div>
+      <div class="kpi"><div class="k">선택 메뉴</div><div class="v" id="kMenus">—</div></div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2><b>1</b> 파티 정보</h2><span class="mini">인원 1~100명</span></div>
+        <div class="frow">
+          <div class="field">
+            <label for="adults">어른</label>
+            <input id="adults" type="text" inputmode="numeric" maxlength="3" value="6" placeholder="6" autocomplete="off">
+            <span class="unit">명 (1.0인분)</span>
+          </div>
+          <div class="field">
+            <label for="kids">어린이</label>
+            <input id="kids" type="text" inputmode="numeric" maxlength="3" value="2" placeholder="0" autocomplete="off">
+            <span class="unit">명 (0.7인분)</span>
+          </div>
+        </div>
+        <span class="seg-lb">무엇을 먹나요?</span>
+        <div class="seg" id="kindSeg" role="group" aria-label="파티 성격">
+          <button type="button" class="seg-btn" data-kind="meal" aria-pressed="true">🍚 식사 파티</button>
+          <button type="button" class="seg-btn" data-kind="snack" aria-pressed="false">🍿 간식 파티</button>
+        </div>
+        <span class="seg-lb">얼마나 오래 모이나요?</span>
+        <div class="seg" id="timeSeg" role="group" aria-label="파티 시간">
+          <button type="button" class="seg-btn" data-time="2" aria-pressed="false">2시간 이내</button>
+          <button type="button" class="seg-btn" data-time="3" aria-pressed="true">3시간쯤</button>
+          <button type="button" class="seg-btn" data-time="4" aria-pressed="false">4시간 이상</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2><b>2</b> 메뉴 고르기</h2><span class="mini" id="selCount">0 / 12 선택</span></div>
+        <div class="menu-grid" id="menuGrid"></div>
+        <div class="menu-actions">
+          <button type="button" class="btn" id="allBtn">전체 해제</button>
+          <button type="button" class="btn" id="exampleBtn">예시</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2><b>3</b> 계산 기준</h2><span class="mini">참고용 기준</span></div>
+        <ul class="basis">
+          <li><span>어른 1명</span><span>1.0인분</span></li>
+          <li><span>어린이 1명</span><span>0.7인분</span></li>
+          <li><span>식사 파티 / 간식 파티</span><span>×1.0 / ×0.6</span></li>
+          <li><span>2시간 이내 / 3시간쯤 / 4시간 이상</span><span>×1.0 / ×1.15 / ×1.3</span></li>
+        </ul>
+        <p class="hint">모든 수량은 일반적인 모임을 기준으로 잡은 <b>참고용 기준</b>이에요. 먹는 양이 많은 모임이라면 한 단계 넉넉하게 준비하세요. 계산 결과는 이 기기에만 저장됩니다.</p>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2><b>4</b> 준비할 양</h2><span class="mini" id="rowsNote">메뉴별 수량</span></div>
+        <div class="rows" id="rows"></div>
+        <div class="empty" id="empty">고른 메뉴가 없어요. 왼쪽에서 먹을 메뉴를 골라 보세요.</div>
+        <div class="actions">
+          <button type="button" class="btn primary" id="copyBtn">결과 복사</button>
+          <button type="button" class="btn danger" id="clearBtn">처음 상태로</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<div id="msg" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+  var STORE = 'party-food:v1';
+  var MAX_PEOPLE = 100;
+
+  /* 메뉴 기준표 (참고용)
+     mode 'unit'   : per = 1개(단위)당 인분
+     mode 'gram'   : gPer = 1인당 g, step = 올림 단위(g)
+     mode 'supply' : per = 1인당 개수, pack = 1팩에 든 개수 (사람 수 기준) */
+  var ITEMS = [
+    { id: 'chicken', name: '치킨', icon: '🍗', mode: 'unit', per: 2.5, unit: '마리', on: true, note: '1마리 = 2.5인분' },
+    { id: 'pizza', name: '피자', icon: '🍕', mode: 'unit', per: 3.5, unit: '판', on: true, note: '1판(8조각) = 3.5인분' },
+    { id: 'meat', name: '구이용 고기', icon: '🥩', mode: 'gram', gPer: 250, step: 100, unit: 'g', on: false, note: '1인 250g' },
+    { id: 'tteok', name: '떡볶이', icon: '🍢', mode: 'gram', gPer: 200, step: 100, unit: 'g', on: false, note: '1인 200g' },
+    { id: 'fruit', name: '과일', icon: '🍎', mode: 'gram', gPer: 150, step: 100, unit: 'g', on: false, note: '1인 150g' },
+    { id: 'salad', name: '샐러드·나물', icon: '🥗', mode: 'gram', gPer: 100, step: 50, unit: 'g', on: false, note: '1인 100g' },
+    { id: 'cake', name: '케이크', icon: '🎂', mode: 'unit', per: 5, unit: '호', on: false, note: '1호 = 5인분' },
+    { id: 'drink', name: '탄산음료', icon: '🥤', mode: 'unit', per: 5, unit: '병(1.5L)', on: true, note: '1병 = 5잔 (1인 300mL)' },
+    { id: 'water', name: '생수', icon: '💧', mode: 'unit', per: 1, unit: '병(500mL)', on: true, note: '1인 1병' },
+    { id: 'cup', name: '종이컵', icon: '🥛', mode: 'supply', per: 3, pack: 50, unit: '팩(50개)', on: true, note: '1인 3개' },
+    { id: 'plate', name: '일회용 접시', icon: '🍽️', mode: 'supply', per: 2, pack: 50, unit: '팩(50개)', on: false, note: '1인 2개' },
+    { id: 'napkin', name: '냅킨', icon: '🧻', mode: 'supply', per: 5, pack: 100, unit: '팩(100매)', on: false, note: '1인 5장' }
+  ];
+  var KIND_PCT = { meal: 100, snack: 60 };
+  var KIND_LABEL = { meal: '식사 파티', snack: '간식 파티' };
+  var TIME_PCT = { '2': 100, '3': 115, '4': 130 };
+  var TIME_LABEL = { '2': '2시간 이내', '3': '3시간쯤', '4': '4시간 이상' };
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function parseDigits(v) {
+    var s = String(v == null ? '' : v).replace(/[^\d]/g, '');
+    if (s === '') return null;
+    var n = parseInt(s, 10);
+    return isNaN(n) ? null : n;
+  }
+  function trim3(v1000) {
+    /* 1/1000 인분 값을 소수 최대 2자리로 */
+    var s = (Math.round(v1000 / 10) / 100).toFixed(2);
+    return s.replace(/\.?0+$/, '');
+  }
+  function comma(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  function itemById(id) {
+    for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i];
+    return null;
+  }
+
+  /* ---------- 계산 (순수 함수) ---------- */
+  function compute(st) {
+    var out = { status: 'invalid', error: '', bad: '', adults: 0, kids: 0, total: 0, equiv10: 0, kind: '', time: '',
+      food1000: 0, rows: [], count: 0 };
+    var a = parseDigits(st.adults), k = parseDigits(st.kids);
+    if (a === null) { out.bad = 'adults'; out.error = '어른 인원을 숫자로 넣어 주세요.'; return out; }
+    if (k === null) { out.bad = 'kids'; out.error = '어린이 인원을 숫자로 넣어 주세요. 없으면 0을 넣어요.'; return out; }
+    if (a < 1 || a > MAX_PEOPLE) { out.bad = 'adults'; out.error = '어른은 1~100명 사이로 넣어 주세요.'; return out; }
+    if (k > MAX_PEOPLE) { out.bad = 'kids'; out.error = '어린이는 0~100명 사이로 넣어 주세요.'; return out; }
+    var kind = st.kind, time = String(st.time);
+    if (!KIND_PCT[kind]) { out.bad = 'kind'; out.error = '식사 파티인지 간식 파티인지 골라 주세요.'; return out; }
+    if (!TIME_PCT[time]) { out.bad = 'time'; out.error = '파티 시간을 골라 주세요.'; return out; }
+    out.status = 'ok';
+    out.adults = a; out.kids = k; out.total = a + k; out.kind = kind; out.time = time;
+    var equiv10 = a * 10 + k * 7;             /* 0.1명 단위 */
+    var food1000 = Math.floor((equiv10 * KIND_PCT[kind] * TIME_PCT[time]) / 100);  /* 1/1000 인분 */
+    out.equiv10 = equiv10;
+    out.food1000 = food1000;
+    var rows = [];
+    for (var i = 0; i < ITEMS.length; i++) {
+      var it = ITEMS[i];
+      if (!st.sel || !st.sel[it.id]) continue;
+      var qty = 0;
+      if (it.mode === 'unit') {
+        qty = Math.ceil(food1000 / (it.per * 1000));
+      } else if (it.mode === 'gram') {
+        qty = Math.ceil(food1000 * it.gPer / (1000 * it.step)) * it.step;
+      } else {
+        qty = Math.ceil((equiv10 * it.per) / (10 * it.pack));
+      }
+      rows.push({ id: it.id, qty: qty, unit: it.unit });
+    }
+    out.rows = rows;
+    out.count = rows.length;
+    return out;
+  }
+
+  /* ---------- 상태 ---------- */
+  function defaultSel() {
+    var s = {};
+    for (var i = 0; i < ITEMS.length; i++) s[ITEMS[i].id] = !!ITEMS[i].on;
+    return s;
+  }
+  function exampleState() {
+    return { adults: '6', kids: '2', kind: 'meal', time: '3', sel: defaultSel() };
+  }
+  var state = exampleState();
+
+  var el = {
+    adults: $('adults'), kids: $('kids'), kindSeg: $('kindSeg'), timeSeg: $('timeSeg'),
+    menuGrid: $('menuGrid'), selCount: $('selCount'), allBtn: $('allBtn'), exampleBtn: $('exampleBtn'),
+    heroBadge: $('heroBadge'), heroBig: $('heroBig'), heroSub: $('heroSub'), heroLine: $('heroLine'),
+    kPeople: $('kPeople'), kEquiv: $('kEquiv'), kFood: $('kFood'), kMenus: $('kMenus'),
+    rows: $('rows'), rowsNote: $('rowsNote'), empty: $('empty'), copyBtn: $('copyBtn'), clearBtn: $('clearBtn'), msg: $('msg')
+  };
+
+  var msgTimer = null;
+  function toast(text) {
+    el.msg.textContent = text;
+    el.msg.classList.add('show');
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () { el.msg.classList.remove('show'); }, 2200);
+  }
+  function persist() {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* 무시 */ }
+  }
+
+  function renderMenuGrid() {
+    var h = '';
+    for (var i = 0; i < ITEMS.length; i++) {
+      var it = ITEMS[i];
+      h += '<button type="button" class="mchip" data-id="' + it.id + '" aria-pressed="' + (state.sel[it.id] ? 'true' : 'false') + '" title="' + esc(it.note) + '">' +
+        '<span class="mi" aria-hidden="true">' + it.icon + '</span><span class="mn">' + esc(it.name) + '</span></button>';
+    }
+    el.menuGrid.innerHTML = h;
+  }
+
+  function detailFor(it, r) {
+    var food = trim3(r.food1000);
+    var eq = (r.equiv10 / 10).toFixed(1).replace(/\.0$/, '');
+    if (it.mode === 'unit') {
+      return food + '인분 ÷ ' + it.per + '인분 → ' + comma(r.rows_qty) + it.unit + ' (올림)';
+    }
+    if (it.mode === 'gram') {
+      return food + '인분 × ' + it.gPer + 'g = ' + comma(Math.round(r.food1000 * it.gPer / 1000)) + 'g → ' + it.step + 'g 단위 올림';
+    }
+    return eq + '명 × ' + it.per + '개 = ' + Math.ceil(r.equiv10 * it.per / 10) + '개 → ' + it.pack + '개 한 팩';
+  }
+
+  function paint() {
+    var r = compute(state);
+    var kb = el.kindSeg.querySelectorAll('.seg-btn');
+    for (var i = 0; i < kb.length; i++) kb[i].setAttribute('aria-pressed', kb[i].getAttribute('data-kind') === state.kind ? 'true' : 'false');
+    var tb = el.timeSeg.querySelectorAll('.seg-btn');
+    for (var j = 0; j < tb.length; j++) tb[j].setAttribute('aria-pressed', tb[j].getAttribute('data-time') === String(state.time) ? 'true' : 'false');
+    var chips = el.menuGrid.querySelectorAll('.mchip');
+    for (var c = 0; c < chips.length; c++) chips[c].setAttribute('aria-pressed', state.sel[chips[c].getAttribute('data-id')] ? 'true' : 'false');
+    var selN = 0;
+    for (var s = 0; s < ITEMS.length; s++) if (state.sel[ITEMS[s].id]) selN++;
+    el.selCount.textContent = selN + ' / ' + ITEMS.length + ' 선택';
+    el.allBtn.textContent = selN === ITEMS.length ? '전체 해제' : '전체 선택';
+
+    if (r.status !== 'ok') {
+      el.heroBadge.textContent = '입력 확인';
+      el.heroBig.textContent = '—';
+      el.heroSub.textContent = r.error;
+      el.heroLine.className = 'hero-line bad';
+      el.heroLine.textContent = '입력을 고치면 다시 계산해요.';
+      el.kPeople.textContent = '—'; el.kEquiv.textContent = '—'; el.kFood.textContent = '—'; el.kMenus.textContent = '—';
+      el.rows.innerHTML = '<div class="empty">' + esc(r.error) + '</div>';
+      el.empty.hidden = true;
+      el.rowsNote.textContent = '입력 확인 필요';
+      el.copyBtn.disabled = true;
+      return;
+    }
+
+    el.heroBadge.textContent = KIND_LABEL[r.kind];
+    el.heroBig.innerHTML = esc(trim3(r.food1000)) + '<small>인분</small>';
+    var eq = (r.equiv10 / 10).toFixed(1).replace(/\.0$/, '');
+    el.heroSub.innerHTML = '어른 ' + r.adults + '명 + 어린이 ' + r.kids + '명 → 환산 <b>' + eq + '명</b> · ' + KIND_LABEL[r.kind] + ' ×' + (KIND_PCT[r.kind] / 100) + ' · ' + TIME_LABEL[r.time] + ' ×' + (TIME_PCT[r.time] / 100);
+    el.heroLine.className = 'hero-line';
+    el.heroLine.innerHTML = eq + '명 × ' + (KIND_PCT[r.kind] / 100) + '(식사·간식) × ' + (TIME_PCT[r.time] / 100) + '(시간) = <b>' + esc(trim3(r.food1000)) + '인분</b> · 고른 메뉴 <b>' + r.count + '가지</b>';
+    el.kPeople.textContent = r.total + '명';
+    el.kEquiv.textContent = eq + '명';
+    el.kFood.textContent = trim3(r.food1000) + '인분';
+    el.kMenus.textContent = r.count + '가지';
+
+    el.rowsNote.textContent = r.count + '가지 메뉴';
+    if (r.count === 0) {
+      el.rows.innerHTML = '';
+      el.empty.hidden = false;
+      el.copyBtn.disabled = true;
+      return;
+    }
+    el.empty.hidden = true;
+    el.copyBtn.disabled = false;
+    var html = '';
+    for (var q = 0; q < r.rows.length; q++) {
+      var row = r.rows[q];
+      var it = itemById(row.id);
+      var tmp = { food1000: r.food1000, equiv10: r.equiv10, rows_qty: row.qty };
+      html += '<div class="row" data-id="' + row.id + '"><div class="row-ico" aria-hidden="true">' + it.icon + '</div>' +
+        '<div class="row-main"><div class="row-name">' + esc(it.name) + '</div><div class="row-detail">' + esc(detailFor(it, tmp)) + '</div></div>' +
+        '<div class="row-qty"><b>' + comma(row.qty) + '</b><small>' + esc(row.unit) + '</small></div></div>';
+    }
+    el.rows.innerHTML = html;
+  }
+
+  function setSel(id, on) {
+    if (!itemById(id)) return false;
+    state.sel[id] = !!on; paint(); persist(); return true;
+  }
+  el.menuGrid.addEventListener('click', function (e) {
+    var b = e.target.closest('.mchip');
+    if (!b) return;
+    var id = b.getAttribute('data-id');
+    setSel(id, !state.sel[id]);
+  });
+  el.allBtn.addEventListener('click', function () {
+    var allOn = true;
+    for (var i = 0; i < ITEMS.length; i++) if (!state.sel[ITEMS[i].id]) allOn = false;
+    for (var j = 0; j < ITEMS.length; j++) state.sel[ITEMS[j].id] = !allOn;
+    paint(); persist();
+    toast(allOn ? '메뉴를 모두 해제했어요.' : '메뉴를 모두 골랐어요.');
+  });
+
+  el.kindSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('.seg-btn');
+    if (!b) return;
+    state.kind = b.getAttribute('data-kind'); paint(); persist();
+  });
+  el.timeSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('.seg-btn');
+    if (!b) return;
+    state.time = b.getAttribute('data-time'); paint(); persist();
+  });
+  ['adults', 'kids'].forEach(function (k) {
+    el[k].addEventListener('input', function () { state[k] = el[k].value; paint(); persist(); });
+  });
+
+  el.exampleBtn.addEventListener('click', function () {
+    state.adults = '6'; state.kids = '2'; state.kind = 'meal'; state.time = '3';
+    state.sel = defaultSel();
+    el.adults.value = state.adults; el.kids.value = state.kids;
+    paint(); persist();
+    toast('예시(어른 6 · 어린이 2 · 3시간)를 채웠어요.');
+  });
+
+  var clearArmed = false, clearTimer = null;
+  function disarmClear() {
+    clearArmed = false;
+    clearTimeout(clearTimer);
+    el.clearBtn.classList.remove('armed');
+    el.clearBtn.textContent = '처음 상태로';
+  }
+  el.clearBtn.addEventListener('click', function () {
+    if (!clearArmed) {
+      clearArmed = true;
+      el.clearBtn.classList.add('armed');
+      el.clearBtn.textContent = '정말 비울까요?';
+      clearTimer = setTimeout(disarmClear, 3000);
+      return;
+    }
+    disarmClear();
+    state = exampleState();
+    el.adults.value = state.adults; el.kids.value = state.kids;
+    paint(); persist();
+    toast('처음 상태로 되돌렸어요.');
+  });
+
+  function summaryText() {
+    var r = compute(state);
+    if (r.status !== 'ok' || r.count === 0) return '';
+    var eq = (r.equiv10 / 10).toFixed(1).replace(/\.0$/, '');
+    var lines = [];
+    lines.push('[파티 음식 양] 어른 ' + r.adults + '명 · 어린이 ' + r.kids + '명 · ' + KIND_LABEL[r.kind] + ' · ' + TIME_LABEL[r.time] + ' → ' + trim3(r.food1000) + '인분 (환산 ' + eq + '명)');
+    for (var i = 0; i < r.rows.length; i++) {
+      var row = r.rows[i];
+      var it = itemById(row.id);
+      lines.push('- ' + it.name + ': ' + comma(row.qty) + row.unit);
+    }
+    return lines.join('\n');
+  }
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    if (ok) done(); else toast('복사에 실패했어요.');
+  }
+  el.copyBtn.addEventListener('click', function () {
+    var r = compute(state);
+    if (r.status !== 'ok' || r.count === 0) return;
+    var text = summaryText();
+    function done() { toast('준비 목록을 복사했어요.'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+    } else fallbackCopy(text, done);
+  });
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return false;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return false;
+      var st = exampleState();
+      if (typeof d.adults === 'string' || typeof d.adults === 'number') st.adults = String(d.adults);
+      if (typeof d.kids === 'string' || typeof d.kids === 'number') st.kids = String(d.kids);
+      if (KIND_PCT[d.kind]) st.kind = d.kind;
+      if (TIME_PCT[String(d.time)]) st.time = String(d.time);
+      if (d.sel && typeof d.sel === 'object') {
+        for (var i = 0; i < ITEMS.length; i++) {
+          if (typeof d.sel[ITEMS[i].id] === 'boolean') st.sel[ITEMS[i].id] = d.sel[ITEMS[i].id];
+        }
+      }
+      state = st;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- 공개 API (검증용) ---------- */
+  window.PA = {
+    ITEMS: ITEMS,
+    state: function () { return clone(state); },
+    compute: function (st) { return compute(st || state); },
+    setSel: setSel,
+    setKind: function (k) { if (KIND_PCT[k]) { state.kind = k; paint(); persist(); return true; } return false; },
+    setTime: function (t) { if (TIME_PCT[String(t)]) { state.time = String(t); paint(); persist(); return true; } return false; },
+    summary: summaryText
+  };
+
+  if (!load()) state = exampleState();
+  el.adults.value = state.adults; el.kids.value = state.kids;
+  renderMenuGrid();
+  paint();
+})();
+</script>
+</body>
+</html>

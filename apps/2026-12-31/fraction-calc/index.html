@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>초등 분수 계산기 — 통분·약분 과정을 한눈에</title>
+<meta name="description" content="두 분수의 덧셈·뺄셈·곱셈·나눗셈을 통분과 약분 과정까지 단계별로 보여 주는 초등 분수 계산기. 기약분수, 대분수, 소수(유한·순환)로 결과를 확인합니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --accent:#38bdf8;--accent2:#0284c7;--violet:#a78bfa;--teal:#2dd4bf;--rose:#fb7185;--green:#34d399;--amber:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(56,189,248,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(45,212,191,.10),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(167,139,250,.14))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#062332;background:rgba(56,189,248,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#bae6fd}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(56,189,248,.26),transparent 70%),linear-gradient(180deg,#0f2334,#0b161f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0;margin-bottom:14px}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#062332;background:var(--accent)}
+  .hero-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .frac-big{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;line-height:1.05;font-weight:900;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+  .frac-big .fn,.frac-big .fd{font-size:clamp(36px,10vw,54px);padding:0 6px}
+  .frac-big .fbar{display:block;width:100%;min-width:1.4em;height:4px;border-radius:2px;background:#7dd3fc;margin:3px 0}
+  .frac-big.neg .fn{color:#fecdd3}
+  .hero-dec{font-size:clamp(20px,5vw,28px);font-weight:900;letter-spacing:-.8px;color:#bae6fd;font-variant-numeric:tabular-nums}
+  .hero-dec small{font-size:.5em;color:var(--dim2);font-weight:800;margin-left:4px;letter-spacing:0}
+  .hero-sub{font-size:13px;font-weight:800;color:#dceefa;margin-top:8px;word-break:keep-all;font-variant-numeric:tabular-nums}
+  .hero-sub b{color:#7dd3fc}
+  .hero-line{font-size:12.5px;color:#cfe6f5;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.65;overflow-wrap:anywhere}
+  .hero-line b{color:#7dd3fc}
+  .hero-line.bad{color:#fecdd3}
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(6,16,24,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--accent);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .eq{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+  .fracbox{display:flex;flex-direction:column;align-items:center;gap:3px;background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:15px;padding:9px 6px;min-width:0}
+  .fracbox .fb-t{font-size:11px;font-weight:900;color:var(--dim2);letter-spacing:.04em}
+  .fracbox input{width:100%;min-width:0;text-align:center;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;color:var(--txt);font-size:20px;font-weight:900;padding:7px 4px;outline:none;font-variant-numeric:tabular-nums}
+  .fracbox input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,248,.16)}
+  .fracbox input::placeholder{color:#5f7c8f;font-weight:600}
+  .fracbox .line{width:64%;height:3px;border-radius:2px;background:#7dd3fc;opacity:.8}
+  .opcol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:96px}
+  .opbtn{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--dim);font-size:19px;font-weight:900;border-radius:11px;padding:5px 0;cursor:pointer;line-height:1.3}
+  .opbtn:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .opbtn[aria-pressed="true"]{background:rgba(56,189,248,.22);border-color:rgba(56,189,248,.65);color:#e0f6ff}
+
+  .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+  .chip{border:1px solid rgba(56,189,248,.30);background:rgba(56,189,248,.10);color:#bae6fd;font-size:12px;font-weight:800;border-radius:999px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+  .chip:hover{background:rgba(56,189,248,.2)}
+  .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+  .btn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:13px;font-weight:800;border-radius:11px;padding:9px 13px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:rgba(255,255,255,.26)}
+  .btn.primary{background:linear-gradient(120deg,#38bdf8,#0ea5e9);color:#04212f;border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.danger.armed{background:rgba(251,113,133,.22);border-color:rgba(251,113,133,.55);color:#fecdd3}
+  .btn:disabled{opacity:.4;cursor:default}
+
+  .steps{display:grid;gap:8px}
+  .stp{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
+  .stp-t{font-size:12px;font-weight:900;color:#7dd3fc;letter-spacing:.02em;margin-bottom:2px}
+  .stp-b{font-size:13.5px;font-weight:800;color:#dceefa;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+  .stp-b .hl{color:#7dd3fc}
+  .stp-m{font-size:11.5px;font-weight:700;color:var(--dim2);margin-top:3px;word-break:keep-all}
+  .stp.empty{text-align:center;color:var(--dim2);font-weight:700;font-size:12.5px}
+
+  .saved{display:grid;gap:7px}
+  .saved-item{border:1px solid var(--line);border-radius:13px;padding:9px 10px;background:rgba(255,255,255,.03);display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+  .saved-main{flex:1 1 150px;min-width:0}
+  .saved-name{font-size:13.5px;font-weight:900;letter-spacing:-.2px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+  .saved-sub{font-size:11.5px;font-weight:700;color:var(--dim2);word-break:keep-all}
+  .saved-btns{display:flex;gap:5px}
+  .sbtn{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--dim);font-size:13px;font-weight:900;cursor:pointer;display:grid;place-items:center;padding:0}
+  .sbtn:hover{color:var(--txt);border-color:rgba(255,255,255,.25)}
+  .sbtn.sload{width:auto;padding:0 9px;font-size:11.5px;font-weight:800;height:28px}
+  .sbtn.sdel:hover{color:#fecdd3;border-color:rgba(251,113,133,.5)}
+  .empty{font-size:12.5px;color:var(--dim2);font-weight:700;text-align:center;padding:14px 8px;border:1px dashed rgba(255,255,255,.14);border-radius:13px;word-break:keep-all}
+  .hint{font-size:11.5px;color:var(--dim2);margin:10px 0 0;line-height:1.6;word-break:keep-all}
+
+  #msg{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);background:#e0f6ff;color:#04212f;font-size:13px;font-weight:900;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 28px);text-align:center;z-index:50}
+  #msg.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">실용·계산</span>
+  <h1>초등 분수 계산기</h1>
+  <p class="sub">두 분수를 <b>더하고·빼고·곱하고·나누면</b> 어떻게 되는지 <b>통분 → 계산 → 약분 → 소수</b> 순서로 한 단계씩 보여 줍니다. 답은 기약분수, 대분수, 소수로 함께 확인해 보세요.</p>
+
+  <section id="hero" aria-live="polite">
+    <div class="hero-top">
+      <span class="hero-label">계산 결과</span>
+      <span class="badge" id="heroBadge">기약분수</span>
+    </div>
+    <div class="hero-row">
+      <div class="frac-big" id="heroFrac"><span class="fn" id="heroN">5</span><span class="fbar" aria-hidden="true"></span><span class="fd" id="heroD">6</span></div>
+      <div class="hero-dec" id="heroDec">= 0.8333…<small>소수</small></div>
+    </div>
+    <div class="hero-sub" id="heroSub">—</div>
+    <div class="hero-line" id="heroLine"></div>
+    <div class="kpis">
+      <div class="kpi"><div class="k">최대공약수 (약분)</div><div class="v" id="kGcd">—</div></div>
+      <div class="kpi"><div class="k">공통분모 (통분)</div><div class="v" id="kLcm">—</div></div>
+      <div class="kpi"><div class="k">대분수</div><div class="v" id="kMixed">—</div></div>
+      <div class="kpi"><div class="k">소수 종류</div><div class="v" id="kKind">—</div></div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2><b>1</b> 분수 넣기</h2><span class="mini">분자 0~999 · 분모 1~99</span></div>
+        <div class="eq">
+          <div class="fracbox">
+            <span class="fb-t">첫째 분수</span>
+            <input id="aNum" type="text" inputmode="numeric" maxlength="3" value="1" aria-label="첫째 분수 분자" autocomplete="off">
+            <span class="line" aria-hidden="true"></span>
+            <input id="aDen" type="text" inputmode="numeric" maxlength="2" value="2" aria-label="첫째 분수 분모" autocomplete="off">
+          </div>
+          <div class="opcol" id="opCol" role="group" aria-label="연산 기호">
+            <button type="button" class="opbtn" data-op="+" aria-pressed="true" aria-label="더하기">+</button>
+            <button type="button" class="opbtn" data-op="-" aria-pressed="false" aria-label="빼기">−</button>
+            <button type="button" class="opbtn" data-op="*" aria-pressed="false" aria-label="곱하기">×</button>
+            <button type="button" class="opbtn" data-op="/" aria-pressed="false" aria-label="나누기">÷</button>
+          </div>
+          <div class="fracbox">
+            <span class="fb-t">둘째 분수</span>
+            <input id="bNum" type="text" inputmode="numeric" maxlength="3" value="1" aria-label="둘째 분수 분자" autocomplete="off">
+            <span class="line" aria-hidden="true"></span>
+            <input id="bDen" type="text" inputmode="numeric" maxlength="2" value="3" aria-label="둘째 분수 분모" autocomplete="off">
+          </div>
+        </div>
+        <div class="quick" aria-label="예시">
+          <button type="button" class="chip" data-preset="1|2|+|1|3">1/2 + 1/3</button>
+          <button type="button" class="chip" data-preset="3|4|-|1|6">3/4 − 1/6</button>
+          <button type="button" class="chip" data-preset="2|3|*|3|4">2/3 × 3/4</button>
+          <button type="button" class="chip" data-preset="3|4|/|2|5">3/4 ÷ 2/5</button>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn primary" id="saveBtn">기록에 저장</button>
+          <button type="button" class="btn" id="copyBtn">결과 복사</button>
+          <button type="button" class="btn" id="exampleBtn">예시</button>
+          <button type="button" class="btn danger" id="clearBtn">모두 지우기</button>
+        </div>
+        <p class="hint">분자는 0~999, 분모는 1~99까지 넣을 수 있어요. 가분수(분자 ≥ 분모)도 그대로 계산됩니다.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2><b>2</b> 계산 기록</h2><span class="mini" id="savedCount">0개 저장</span></div>
+        <div class="saved" id="savedList"></div>
+        <div class="empty" id="savedEmpty">아직 저장한 계산이 없어요. “기록에 저장”을 누르면 여기에 쌓여요.</div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2><b>3</b> 단계별 풀이</h2><span class="mini" id="stepNote">통분 → 계산 → 약분 → 소수</span></div>
+        <div class="steps" id="stepList"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-h"><h2><b>4</b> 기억할 것</h2><span class="mini">용어 한 줄</span></div>
+        <ul class="hint" style="margin:0;padding-left:18px;display:grid;gap:5px">
+          <li><b>통분</b> — 분모가 다를 때 분모들의 최소공배수로 분모를 같게 맞추는 것</li>
+          <li><b>약분</b> — 분자와 분모를 최대공약수로 나눠 가장 간단한 분수로 만드는 것</li>
+          <li><b>기약분수</b> — 더 이상 약분되지 않는 분수 (최대공약수가 1)</li>
+          <li><b>대분수</b> — 가분수를 자연수와 진분수로 나눠 쓴 것 (예: 7/4 = 1과 3/4)</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+<div id="msg" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+  var STORE = 'fraction-calc:v1';
+  var MAX_SAVED = 12;
+  var MAX_NUM = 999, MAX_DEN = 99;
+  var OP_SIGN = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a; }
+  function parseDigits(v) {
+    var s = String(v == null ? '' : v).replace(/[^\d]/g, '');
+    if (s === '') return null;
+    var n = parseInt(s, 10);
+    return isNaN(n) ? null : n;
+  }
+
+  /* ---------- 계산 (순수 함수) ---------- */
+  function compute(st) {
+    var out = { status: 'invalid', error: '', bad: '', a: null, b: null, op: '', lcm: null, conv: null,
+      rawn: 0, rawd: 1, gcd: 1, rn: 0, rd: 1, mixed: null, whole: null,
+      dec: 0, decStr: '', repeating: false };
+    var op = st && st.op;
+    if (op !== '+' && op !== '-' && op !== '*' && op !== '/') { out.bad = 'op'; out.error = '연산 기호를 골라 주세요.'; return out; }
+    var an = parseDigits(st.aNum), ad = parseDigits(st.aDen), bn = parseDigits(st.bNum), bd = parseDigits(st.bDen);
+    if (an === null) { out.bad = 'an'; out.error = '첫째 분수의 분자를 숫자로 넣어 주세요.'; return out; }
+    if (ad === null) { out.bad = 'ad'; out.error = '첫째 분수의 분모를 숫자로 넣어 주세요.'; return out; }
+    if (bn === null) { out.bad = 'bn'; out.error = '둘째 분수의 분자를 숫자로 넣어 주세요.'; return out; }
+    if (bd === null) { out.bad = 'bd'; out.error = '둘째 분수의 분모를 숫자로 넣어 주세요.'; return out; }
+    if (ad === 0) { out.bad = 'ad'; out.error = '분모는 0이 될 수 없어요.'; return out; }
+    if (bd === 0) { out.bad = 'bd'; out.error = '분모는 0이 될 수 없어요.'; return out; }
+    if (an > MAX_NUM || bn > MAX_NUM || ad > MAX_DEN || bd > MAX_DEN) {
+      out.bad = 'range'; out.error = '분자는 0~999, 분모는 1~99까지 넣을 수 있어요.'; return out;
+    }
+    if (op === '/' && bn === 0) { out.bad = 'div0'; out.error = '0으로는 나눌 수 없어요. 나누는 수의 분자가 0이에요.'; return out; }
+    out.status = 'ok';
+    out.a = { n: an, d: ad }; out.b = { n: bn, d: bd }; out.op = op;
+
+    var rawn, rawd;
+    if (op === '+') {
+      var L = ad / gcd(ad, bd) * bd;
+      out.lcm = L;
+      out.conv = { an: an * (L / ad), bn: bn * (L / bd) };
+      rawn = out.conv.an + out.conv.bn; rawd = L;
+    } else if (op === '-') {
+      var L2 = ad / gcd(ad, bd) * bd;
+      out.lcm = L2;
+      out.conv = { an: an * (L2 / ad), bn: bn * (L2 / bd) };
+      rawn = out.conv.an - out.conv.bn; rawd = L2;
+    } else if (op === '*') {
+      rawn = an * bn; rawd = ad * bd;
+    } else {
+      rawn = an * bd; rawd = ad * bn;   /* 나누기 = 뒤집어서 곱하기 */
+    }
+    if (rawd < 0) { rawn = -rawn; rawd = -rawd; }
+    out.rawn = rawn; out.rawd = rawd;
+    var g = gcd(rawn, rawd);
+    if (g === 0) g = 1;
+    out.gcd = g;
+    out.rn = rawn / g; out.rd = rawd / g;
+    if (out.rd === 1) out.whole = out.rn;
+    if (out.rd !== 1 && Math.abs(out.rn) > out.rd) {
+      var w = out.rn < 0 ? -Math.floor(Math.abs(out.rn) / out.rd) : Math.floor(out.rn / out.rd);
+      var rem = Math.abs(out.rn) % out.rd;
+      out.mixed = { w: w, n: rem, d: out.rd };
+    }
+    /* 소수: 소수점 아래 4자리까지 반올림(사사오입) */
+    var absn = Math.abs(out.rn);
+    var q = Math.floor((absn * 20000 + out.rd) / (2 * out.rd));
+    var ip = Math.floor(q / 10000), fp = q % 10000;
+    var fs = ('0000' + fp).slice(-4).replace(/0+$/, '');
+    var ds = String(ip) + (fs ? '.' + fs : '');
+    if (out.rn < 0 && q !== 0) ds = '-' + ds;
+    /* 유한소수 판별: 기약분모에서 2와 5를 모두 걷어내고 1이 남으면 유한소수 */
+    var t = out.rd;
+    while (t % 2 === 0) t /= 2;
+    while (t % 5 === 0) t /= 5;
+    out.repeating = !(t === 1);
+    out.decStr = ds;
+    out.dec = q / 10000 * (out.rn < 0 ? -1 : 1);
+    if (out.repeating) out.decStr = ds + '…';
+    return out;
+  }
+
+  function frac(n, d) { return n + '/' + d; }
+  function exprText(st) {
+    return String(st.aNum == null ? '' : st.aNum).replace(/[^\d]/g, '') + '/' + String(st.aDen == null ? '' : st.aDen).replace(/[^\d]/g, '') +
+      ' ' + (OP_SIGN[st.op] || '?') + ' ' +
+      String(st.bNum == null ? '' : st.bNum).replace(/[^\d]/g, '') + '/' + String(st.bDen == null ? '' : st.bDen).replace(/[^\d]/g, '');
+  }
+  function resultText(r) {
+    var s = frac(r.rn, r.rd);
+    if (r.whole !== null) return String(r.whole);
+    return s;
+  }
+  function mixedText(r) {
+    if (r.mixed) return r.mixed.w + ' ' + r.mixed.n + '/' + r.mixed.d;
+    if (r.whole !== null) return String(r.whole);
+    return '—';
+  }
+
+  /* ---------- 상태 ---------- */
+  function exampleState() {
+    return { aNum: '1', aDen: '2', op: '+', bNum: '1', bDen: '3', saved: [] };
+  }
+  var state = exampleState();
+
+  var el = {
+    aNum: $('aNum'), aDen: $('aDen'), bNum: $('bNum'), bDen: $('bDen'), opCol: $('opCol'),
+    heroBadge: $('heroBadge'), heroFrac: $('heroFrac'), heroN: $('heroN'), heroD: $('heroD'), heroDec: $('heroDec'),
+    heroSub: $('heroSub'), heroLine: $('heroLine'),
+    kGcd: $('kGcd'), kLcm: $('kLcm'), kMixed: $('kMixed'), kKind: $('kKind'),
+    stepList: $('stepList'), stepNote: $('stepNote'),
+    savedList: $('savedList'), savedCount: $('savedCount'), savedEmpty: $('savedEmpty'),
+    saveBtn: $('saveBtn'), copyBtn: $('copyBtn'), exampleBtn: $('exampleBtn'), clearBtn: $('clearBtn'), msg: $('msg')
+  };
+
+  var msgTimer = null;
+  function toast(text) {
+    el.msg.textContent = text;
+    el.msg.classList.add('show');
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () { el.msg.classList.remove('show'); }, 2200);
+  }
+  function persist() {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* 무시 */ }
+  }
+
+  /* ---------- 그리기 ---------- */
+  function stepHtml(r) {
+    if (r.status !== 'ok') {
+      return '<div class="stp empty">' + esc(r.error) + '</div>';
+    }
+    var h = '';
+    var A = frac(r.a.n, r.a.d), B = frac(r.b.n, r.b.d);
+    if (r.op === '+' || r.op === '-') {
+      if (r.a.d === r.b.d) {
+        h += '<div class="stp"><div class="stp-t">① 통분</div><div class="stp-b">두 분모가 이미 <span class="hl">' + r.a.d + '</span>으로 같아요. 그대로 계산해요.</div></div>';
+      } else {
+        h += '<div class="stp"><div class="stp-t">① 통분</div><div class="stp-b">분모 ' + r.a.d + '와 ' + r.b.d + '의 최소공배수 <span class="hl">' + r.lcm + '</span>으로 통분해요. ' +
+          A + ' = <span class="hl">' + frac(r.conv.an, r.lcm) + '</span>, ' + B + ' = <span class="hl">' + frac(r.conv.bn, r.lcm) + '</span></div>' +
+          '<div class="stp-m">' + r.a.d + ' × ' + (r.lcm / r.a.d) + ' = ' + r.lcm + ', ' + r.b.d + ' × ' + (r.lcm / r.b.d) + ' = ' + r.lcm + '</div></div>';
+      }
+      h += '<div class="stp"><div class="stp-t">② 계산</div><div class="stp-b">' + frac(r.conv.an, r.lcm) + ' ' + OP_SIGN[r.op] + ' ' + frac(r.conv.bn, r.lcm) + ' = <span class="hl">' + frac(r.rawn, r.rawd) + '</span></div>' +
+        '<div class="stp-m">분모는 그대로 두고 분자끼리 ' + (r.op === '+' ? '더해요' : '빼요') + ': ' + r.conv.an + ' ' + OP_SIGN[r.op] + ' ' + r.conv.bn + ' = ' + r.rawn + '</div></div>';
+    } else if (r.op === '*') {
+      h += '<div class="stp"><div class="stp-t">① 준비</div><div class="stp-b">분수끼리 곱할 때는 <span class="hl">분자끼리, 분모끼리</span> 곱해요. 통분은 필요 없어요.</div></div>';
+      h += '<div class="stp"><div class="stp-t">② 계산</div><div class="stp-b">' + frac(r.a.n, r.a.d) + ' × ' + frac(r.b.n, r.b.d) + ' = <span class="hl">' + frac(r.rawn, r.rawd) + '</span></div>' +
+        '<div class="stp-m">분자 ' + r.a.n + ' × ' + r.b.n + ' = ' + r.rawn + ' · 분모 ' + r.a.d + ' × ' + r.b.d + ' = ' + r.rawd + '</div></div>';
+    } else {
+      h += '<div class="stp"><div class="stp-t">① 준비</div><div class="stp-b">나누기는 나누는 분수를 <span class="hl">뒤집어서 곱해요</span>: ' + frac(r.a.n, r.a.d) + ' ÷ ' + frac(r.b.n, r.b.d) + ' = ' + frac(r.a.n, r.a.d) + ' × ' + frac(r.b.d, r.b.n) + '</div></div>';
+      h += '<div class="stp"><div class="stp-t">② 계산</div><div class="stp-b">' + frac(r.a.n, r.a.d) + ' × ' + frac(r.b.d, r.b.n) + ' = <span class="hl">' + frac(r.rawn, r.rawd) + '</span></div>' +
+        '<div class="stp-m">분자 ' + r.a.n + ' × ' + r.b.d + ' = ' + r.rawn + ' · 분모 ' + r.a.d + ' × ' + r.b.n + ' = ' + r.rawd + '</div></div>';
+    }
+    if (r.gcd > 1) {
+      h += '<div class="stp"><div class="stp-t">③ 약분</div><div class="stp-b">최대공약수 <span class="hl">' + r.gcd + '</span> — 분자·분모를 나누면: ' + frac(r.rawn, r.rawd) + ' → <span class="hl">' + frac(r.rn, r.rd) + '</span></div>' +
+        '<div class="stp-m">' + r.rawn + ' ÷ ' + r.gcd + ' = ' + r.rn + ', ' + r.rawd + ' ÷ ' + r.gcd + ' = ' + r.rd + '</div></div>';
+    } else {
+      h += '<div class="stp"><div class="stp-t">③ 약분</div><div class="stp-b">최대공약수가 <span class="hl">1</span> — 이미 기약분수예요. 더 약분할 수 없어요.</div></div>';
+    }
+    h += '<div class="stp"><div class="stp-t">④ 소수</div><div class="stp-b">' + r.rn + ' ÷ ' + r.rd + ' = <span class="hl">' + esc(r.decStr) + '</span> · ' + (r.repeating ? '순환소수' : '유한소수') + '</div></div>';
+    return h;
+  }
+
+  function paint() {
+    var r = compute(state);
+    var btns = el.opCol.querySelectorAll('.opbtn');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-op') === state.op ? 'true' : 'false');
+    }
+    el.stepList.innerHTML = stepHtml(r);
+    if (r.status !== 'ok') {
+      el.heroBadge.textContent = '입력 확인';
+      el.heroFrac.className = 'frac-big';
+      el.heroN.textContent = '—'; el.heroD.textContent = '—';
+      el.heroDec.innerHTML = '—<small>소수</small>';
+      el.heroSub.textContent = r.error;
+      el.heroLine.className = 'hero-line bad';
+      el.heroLine.textContent = '입력을 고치면 다시 계산해요.';
+      el.kGcd.textContent = '—'; el.kLcm.textContent = '—'; el.kMixed.textContent = '—'; el.kKind.textContent = '—';
+      el.stepNote.textContent = '입력 확인 필요';
+      el.copyBtn.disabled = true; el.saveBtn.disabled = true;
+      return;
+    }
+    var expr = exprText(state);
+    el.heroBadge.textContent = r.gcd > 1 ? '약분 완료' : '기약분수';
+    el.heroFrac.className = 'frac-big' + (r.rn < 0 ? ' neg' : '');
+    el.heroN.textContent = String(r.rn);
+    el.heroD.textContent = String(r.rd);
+    el.heroDec.innerHTML = '= ' + esc(r.decStr) + '<small>소수</small>';
+    el.heroSub.innerHTML = esc(expr) + ' = <b>' + esc(resultText(r)) + '</b>' + (r.mixed ? ' · 대분수 <b>' + esc(mixedText(r)) + '</b>' : '') +
+      (r.whole !== null ? ' · 정수 <b>' + r.whole + '</b>' : '');
+    var chain = r.gcd > 1
+      ? ('약분 전 ' + frac(r.rawn, r.rawd) + ' → 최대공약수 ' + r.gcd + ' 약분 → <b>' + frac(r.rn, r.rd) + '</b>')
+      : ('약분 전 ' + frac(r.rawn, r.rawd) + ' — 최대공약수 1, 이미 기약분수 <b>' + frac(r.rn, r.rd) + '</b>');
+    if (r.lcm !== null) chain = '공통분모 <b>' + r.lcm + '</b> → ' + chain;
+    el.heroLine.className = 'hero-line';
+    el.heroLine.innerHTML = chain;
+    el.kGcd.textContent = String(r.gcd);
+    el.kLcm.textContent = r.lcm === null ? '—' : String(r.lcm);
+    el.kMixed.textContent = mixedText(r);
+    el.kKind.textContent = r.repeating ? '순환소수' : '유한소수';
+    el.stepNote.textContent = '통분 → 계산 → 약분 → 소수';
+    el.copyBtn.disabled = false; el.saveBtn.disabled = false;
+  }
+
+  function paintSaved() {
+    var n = state.saved.length;
+    el.savedCount.textContent = n + '개 저장';
+    el.savedEmpty.hidden = n > 0;
+    if (n === 0) { el.savedList.innerHTML = ''; return; }
+    var html = '';
+    for (var k = 0; k < n; k++) {
+      var it = state.saved[k];
+      html += '<div class="saved-item" data-k="' + k + '">' +
+        '<div class="saved-main"><div class="saved-name">' + esc(it.expr) + ' = ' + esc(it.result) + '</div>' +
+        '<div class="saved-sub">' + esc(it.decStr) + ' · ' + esc(it.when) + '</div></div>' +
+        '<div class="saved-btns"><button type="button" class="sbtn sload" data-act="load" aria-label="' + esc(it.expr) + ' 계산 불러오기">불러오기</button>' +
+        '<button type="button" class="sbtn sdel" data-act="delsaved" aria-label="' + esc(it.expr) + ' 기록 삭제">✕</button></div>' +
+        '</div>';
+    }
+    el.savedList.innerHTML = html;
+  }
+
+  /* ---------- 입력 ---------- */
+  function syncFromInputs() {
+    state.aNum = el.aNum.value; state.aDen = el.aDen.value;
+    state.bNum = el.bNum.value; state.bDen = el.bDen.value;
+  }
+  function writeInputs() {
+    el.aNum.value = state.aNum; el.aDen.value = state.aDen;
+    el.bNum.value = state.bNum; el.bDen.value = state.bDen;
+  }
+  ['aNum', 'aDen', 'bNum', 'bDen'].forEach(function (k) {
+    el[k].addEventListener('input', function () { syncFromInputs(); paint(); persist(); });
+  });
+  el.opCol.addEventListener('click', function (e) {
+    var b = e.target.closest('.opbtn');
+    if (!b) return;
+    setOp(b.getAttribute('data-op'));
+  });
+  function setOp(op) {
+    if (op !== '+' && op !== '-' && op !== '*' && op !== '/') return false;
+    state.op = op; paint(); persist();
+    return true;
+  }
+
+  var presets = document.querySelectorAll('.chip[data-preset]');
+  for (var p = 0; p < presets.length; p++) {
+    (function (btn) {
+      btn.addEventListener('click', function () {
+        var pt = btn.getAttribute('data-preset').split('|');
+        state.aNum = pt[0]; state.aDen = pt[1]; state.op = pt[2]; state.bNum = pt[3]; state.bDen = pt[4];
+        writeInputs(); paint(); persist();
+        toast('예시 ' + exprText(state) + ' 을(를) 채웠어요.');
+      });
+    })(presets[p]);
+  }
+
+  el.exampleBtn.addEventListener('click', function () {
+    state.aNum = '1'; state.aDen = '2'; state.op = '+'; state.bNum = '1'; state.bDen = '3';
+    writeInputs(); paint(); persist();
+    toast('예시 1/2 + 1/3 을(를) 채웠어요.');
+  });
+
+  var clearArmed = false, clearTimer = null;
+  function disarmClear() {
+    clearArmed = false;
+    clearTimeout(clearTimer);
+    el.clearBtn.classList.remove('armed');
+    el.clearBtn.textContent = '모두 지우기';
+  }
+  el.clearBtn.addEventListener('click', function () {
+    if (!clearArmed) {
+      clearArmed = true;
+      el.clearBtn.classList.add('armed');
+      el.clearBtn.textContent = '정말 비울까요?';
+      clearTimer = setTimeout(disarmClear, 3000);
+      return;
+    }
+    disarmClear();
+    state.aNum = ''; state.aDen = ''; state.bNum = ''; state.bDen = '';
+    writeInputs(); paint(); persist();
+    toast('입력을 비웠어요.');
+  });
+
+  function todayStr() {
+    var d = new Date();
+    function z(n) { return n < 10 ? '0' + n : '' + n; }
+    return d.getFullYear() + '.' + z(d.getMonth() + 1) + '.' + z(d.getDate());
+  }
+  function resultTextBrief(r) {
+    if (r.whole !== null) return String(r.whole);
+    return frac(r.rn, r.rd);
+  }
+  function addSaved() {
+    var r = compute(state);
+    if (r.status !== 'ok') { toast(r.error); return false; }
+    if (state.saved.length >= MAX_SAVED) { toast('기록은 ' + MAX_SAVED + '개까지 저장할 수 있어요.'); return false; }
+    var ex = exprText(state);
+    state.saved.unshift({ expr: ex, result: resultTextBrief(r), decStr: r.decStr, aNum: state.aNum, aDen: state.aDen, op: state.op,
+      bNum: state.bNum, bDen: state.bDen, when: todayStr() });
+    if (state.saved.length > MAX_SAVED) state.saved.length = MAX_SAVED;
+    paintSaved(); persist();
+    toast('"' + ex + ' = ' + resultTextBrief(r) + '" 을(를) 저장했어요.');
+    return true;
+  }
+  el.saveBtn.addEventListener('click', function () { addSaved(); });
+
+  el.savedList.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    var box = btn.closest('.saved-item');
+    var k = parseInt(box.getAttribute('data-k'), 10);
+    var it = state.saved[k];
+    if (!it) return;
+    if (btn.getAttribute('data-act') === 'load') {
+      state.aNum = it.aNum; state.aDen = it.aDen; state.op = it.op; state.bNum = it.bNum; state.bDen = it.bDen;
+      writeInputs(); paint(); persist();
+      toast('"' + it.expr + '" 계산을 불러왔어요.');
+    } else if (btn.getAttribute('data-act') === 'delsaved') {
+      state.saved.splice(k, 1);
+      paintSaved(); persist();
+      toast('저장한 기록을 지웠어요.');
+    }
+  });
+
+  /* ---------- 복사 ---------- */
+  function summaryText() {
+    var r = compute(state);
+    if (r.status !== 'ok') return '';
+    var lines = [];
+    lines.push(exprText(state) + ' = ' + resultText(r));
+    if (r.op === '+' || r.op === '-') {
+      lines.push('통분: ' + frac(r.a.n, r.a.d) + ' = ' + frac(r.conv.an, r.lcm) + ', ' + frac(r.b.n, r.b.d) + ' = ' + frac(r.conv.bn, r.lcm) + ' (공통분모 ' + r.lcm + ')');
+      lines.push('계산: ' + frac(r.conv.an, r.lcm) + ' ' + OP_SIGN[r.op] + ' ' + frac(r.conv.bn, r.lcm) + ' = ' + frac(r.rawn, r.rawd));
+    } else if (r.op === '*') {
+      lines.push('계산: ' + frac(r.a.n, r.a.d) + ' × ' + frac(r.b.n, r.b.d) + ' = ' + frac(r.rawn, r.rawd));
+    } else {
+      lines.push('계산: ' + frac(r.a.n, r.a.d) + ' ÷ ' + frac(r.b.n, r.b.d) + ' = ' + frac(r.a.n, r.a.d) + ' × ' + frac(r.b.d, r.b.n) + ' = ' + frac(r.rawn, r.rawd));
+    }
+    lines.push(r.gcd > 1 ? ('약분: 최대공약수 ' + r.gcd + ' → ' + frac(r.rn, r.rd)) : '약분: 최대공약수 1 — 이미 기약분수예요');
+    lines.push('소수: ' + r.rn + ' ÷ ' + r.rd + ' = ' + r.decStr + ' (' + (r.repeating ? '순환소수' : '유한소수') + ')');
+    if (r.mixed) lines.push('대분수: ' + mixedText(r));
+    return lines.join('\n');
+  }
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    if (ok) done(); else toast('복사에 실패했어요.');
+  }
+  el.copyBtn.addEventListener('click', function () {
+    var r = compute(state);
+    if (r.status !== 'ok') return;
+    var text = summaryText();
+    function done() { toast('계산 결과를 복사했어요.'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+    } else fallbackCopy(text, done);
+  });
+
+  /* ---------- 저장 상태 불러오기 ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return false;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return false;
+      var st = exampleState();
+      ['aNum', 'aDen', 'bNum', 'bDen'].forEach(function (k) {
+        if (typeof d[k] === 'string' || typeof d[k] === 'number') st[k] = String(d[k]);
+      });
+      if (d.op === '+' || d.op === '-' || d.op === '*' || d.op === '/') st.op = d.op;
+      if (Array.isArray(d.saved)) {
+        for (var i = 0; i < d.saved.length && i < MAX_SAVED; i++) {
+          var it = d.saved[i];
+          if (it && typeof it.expr === 'string' && typeof it.result === 'string') st.saved.push(it);
+        }
+      }
+      state = st;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- 공개 API (검증용) ---------- */
+  window.FR = {
+    state: function () { return clone(state); },
+    compute: function (st) { return compute(st || state); },
+    setOp: setOp,
+    addSaved: addSaved,
+    delSaved: function (k) { if (state.saved[k]) { state.saved.splice(k, 1); paintSaved(); persist(); return true; } return false; },
+    loadSaved: function (k) {
+      var it = state.saved[k]; if (!it) return false;
+      state.aNum = it.aNum; state.aDen = it.aDen; state.op = it.op; state.bNum = it.bNum; state.bDen = it.bDen;
+      writeInputs(); paint(); persist(); return true;
+    },
+    setFraction: function (side, n, d) {
+      if (side === 'a') { state.aNum = String(n); state.aDen = String(d); }
+      else { state.bNum = String(n); state.bDen = String(d); }
+      writeInputs(); paint(); persist(); return true;
+    },
+    summary: summaryText,
+    expr: function () { return exprText(state); }
+  };
+
+  if (!load()) state = exampleState();
+  writeInputs();
+  paint();
+  paintSaved();
+})();
+</script>
+</body>
+</html>
