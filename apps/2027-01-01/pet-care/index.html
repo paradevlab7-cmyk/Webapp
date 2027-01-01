@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>반려동물 접종·약 일지 — 예방접종·구충·병원 주기 관리</title>
+<meta name="description" content="반려동물별 예방접종·심장사상충·내외부 구충·병원 기록을 주기와 함께 관리하는 일지. 다음 예정일과 D-day를 계산하고, 오늘·다가오는 일정을 강조하며, 원탭 완료로 다음 일정을 갱신합니다.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --accent:#2dd4bf;--accent2:#0d9488;--sky:#38bdf8;--violet:#a78bfa;--rose:#fb7185;--green:#34d399;--amber:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(45,212,191,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(251,113,133,.09),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(167,139,250,.14))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#042420;background:rgba(45,212,191,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:880px;word-break:keep-all}
+  .sub b{color:#99f6e4}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(45,212,191,.24),transparent 70%),linear-gradient(180deg,#0f2334,#0b161f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0;margin-bottom:14px}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#04212f;background:var(--accent)}
+  .badge.over{background:#fb7185;color:#3b0713}
+  .badge.today{background:#fbbf24;color:#3a2600}
+  .badge.soon{background:#34d399;color:#052e1f}
+  .hero-big{font-size:clamp(24px,6.4vw,36px);font-weight:900;letter-spacing:-1px;line-height:1.2;overflow-wrap:anywhere}
+  .hero-sub{font-size:13px;font-weight:800;color:#dceefa;margin-top:8px;word-break:keep-all;font-variant-numeric:tabular-nums}
+  .hero-sub b{color:#5eead4}
+  .hero-line{font-size:12.5px;color:#cfe6f5;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.65;overflow-wrap:anywhere}
+  .hero-line b{color:#5eead4}
+  .hero-line.bad{color:#fecdd3}
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:16px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v.over{color:#fda4af}
+  .kpi .v.today{color:#fcd34d}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(6,16,24,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--accent);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .pet-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .pet-chip{font-size:11.5px;font-weight:800;color:#ccfbf1;background:rgba(45,212,191,.10);border:1px solid rgba(45,212,191,.32);border-radius:999px;padding:5px 10px;white-space:nowrap}
+  .pet-chip b{color:#5eead4}
+
+  .items{display:grid;gap:8px}
+  .item{border:1px solid var(--line);border-radius:15px;padding:10px 11px;background:rgba(255,255,255,.03);display:flex;gap:9px;align-items:flex-start;min-width:0}
+  .item.today{border-color:rgba(251,191,36,.55);background:rgba(251,191,36,.07)}
+  .item.over{border-color:rgba(251,113,133,.5);background:rgba(251,113,133,.07)}
+  .item.soon{border-color:rgba(45,212,191,.4);background:rgba(45,212,191,.05)}
+  .it-main{flex:1 1 auto;min-width:0}
+  .it-top{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:3px}
+  .pet-tag{font-size:11px;font-weight:900;color:#ccfbf1;background:rgba(45,212,191,.16);border:1px solid rgba(45,212,191,.3);border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .type-tag{font-size:11px;font-weight:800;color:var(--dim);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .dd{font-size:11px;font-weight:900;border-radius:999px;padding:2px 8px;white-space:nowrap;background:rgba(255,255,255,.07);color:var(--dim)}
+  .dd.over{background:rgba(251,113,133,.22);color:#fecdd3}
+  .dd.today{background:rgba(251,191,36,.24);color:#3a2600;background:#fbbf24}
+  .dd.soon{background:rgba(52,211,153,.18);color:#a7f3d0}
+  .it-name{font-size:14.5px;font-weight:900;letter-spacing:-.3px;overflow-wrap:anywhere}
+  .it-meta{font-size:11.5px;font-weight:700;color:var(--dim2);word-break:keep-all;font-variant-numeric:tabular-nums}
+  .it-note{font-size:11.5px;font-weight:700;color:#9fb9ca;word-break:keep-all;margin-top:2px}
+  .it-btns{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto;align-items:center}
+  .done-btn{border:1px solid rgba(45,212,191,.5);background:rgba(45,212,191,.18);color:#ccfbf1;font-size:12px;font-weight:900;border-radius:10px;padding:7px 10px;cursor:pointer;white-space:nowrap}
+  .done-btn:hover{background:rgba(45,212,191,.3)}
+  .sbtn{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--dim);font-size:13px;font-weight:900;cursor:pointer;display:grid;place-items:center;padding:0}
+  .sbtn:hover{color:var(--txt);border-color:rgba(255,255,255,.25)}
+  .sbtn.sdel:hover{color:#fecdd3;border-color:rgba(251,113,133,.5)}
+  .empty{font-size:12.5px;color:var(--dim2);font-weight:700;text-align:center;padding:14px 8px;border:1px dashed rgba(255,255,255,.14);border-radius:13px;word-break:keep-all}
+  .hint{font-size:11.5px;color:var(--dim2);margin:10px 0 0;line-height:1.6;word-break:keep-all}
+
+  .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+  .wday{border:1px solid var(--line);border-radius:11px;padding:6px 3px;background:rgba(255,255,255,.03);min-width:0;text-align:center}
+  .wday.today{border-color:rgba(251,191,36,.6);background:rgba(251,191,36,.10)}
+  .wday .wd{font-size:10.5px;font-weight:900;color:var(--dim2)}
+  .wday.today .wd{color:#fcd34d}
+  .wday .wn{font-size:11.5px;font-weight:900;font-variant-numeric:tabular-nums}
+  .wday .wi{display:grid;gap:3px;margin-top:4px}
+  .wchip{font-size:9.5px;font-weight:800;line-height:1.3;border-radius:6px;padding:3px 2px;background:rgba(45,212,191,.16);color:#ccfbf1;overflow-wrap:anywhere;word-break:keep-all}
+  .wday.today .wchip{background:rgba(251,191,36,.24);color:#fde68a}
+  .wnone{font-size:10px;color:#4f6b7e;font-weight:800;margin-top:6px}
+
+  .form{display:grid;gap:9px}
+  .frow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .field{min-width:0}
+  .field.full{grid-column:1 / -1}
+  .field label{display:block;font-size:11.5px;font-weight:800;color:var(--dim2);margin-bottom:3px}
+  .field input,.field select{width:100%;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:11px;color:var(--txt);font-size:14px;font-weight:800;padding:9px 10px;outline:none}
+  .field select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#7f9db1 50%),linear-gradient(135deg,#7f9db1 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:28px}
+  .field input:focus,.field select:focus{border-color:rgba(45,212,191,.65);box-shadow:0 0 0 3px rgba(45,212,191,.16)}
+  .field input::placeholder{color:#5f7c8f;font-weight:600}
+  .field.bad input,.field.bad select{border-color:rgba(251,113,133,.8)}
+  .field .unit{display:block;font-size:10.5px;color:var(--dim2);font-weight:700;margin-top:2px}
+  .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+  .btn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:13px;font-weight:800;border-radius:11px;padding:9px 13px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:rgba(255,255,255,.26)}
+  .btn.primary{background:linear-gradient(120deg,#2dd4bf,#0d9488);color:#04211d;border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.danger.armed{background:rgba(251,113,133,.22);border-color:rgba(251,113,133,.55);color:#fecdd3}
+  .btn:disabled{opacity:.4;cursor:default}
+
+  .hist{display:grid;gap:6px}
+  .hitem{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;border-bottom:1px dashed rgba(255,255,255,.08);padding-bottom:6px;font-size:12.5px}
+  .hitem:last-child{border-bottom:0;padding-bottom:0}
+  .hdate{font-size:11.5px;font-weight:900;color:#5eead4;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .hname{font-weight:800;color:#dceefa;word-break:keep-all}
+  .htype{font-size:11px;font-weight:700;color:var(--dim2)}
+
+  .refbox{font-size:11.5px;color:#9fb9ca;line-height:1.7;word-break:keep-all;margin:0;padding-left:17px;display:grid;gap:4px}
+  .refbox b{color:#ccfbf1}
+
+  #msg{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);background:#e0f6ff;color:#04212f;font-size:13px;font-weight:900;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 28px);text-align:center;z-index:50}
+  #msg.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">일상·도구</span>
+  <h1>반려동물 접종·약 일지</h1>
+  <p class="sub">반려동물마다 <b>예방접종·심장사상충·내외부 구충·병원</b> 기록을 남기고, <b>주기(일)</b>에 맞춰 다음 예정일과 D-day를 알려 줘요. 오늘 할 일은 <b>“완료” 한 번</b>으로 다음 일정이 자동으로 넘어가요.</p>
+
+  <section id="hero" aria-live="polite">
+    <div class="hero-top">
+      <span class="hero-label">가장 급한 일정</span>
+      <span class="badge" id="heroBadge">오늘</span>
+    </div>
+    <div class="hero-big" id="heroBig">—</div>
+    <div class="hero-sub" id="heroSub">—</div>
+    <div class="hero-line" id="heroLine"></div>
+    <div class="kpis">
+      <div class="kpi"><div class="k">전체 항목</div><div class="v" id="kTotal">—</div></div>
+      <div class="kpi"><div class="k">오늘</div><div class="v today" id="kToday">—</div></div>
+      <div class="kpi"><div class="k">지남 (밀림)</div><div class="v over" id="kOver">—</div></div>
+      <div class="kpi"><div class="k">7일 안</div><div class="v" id="kSoon">—</div></div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2><b>1</b> 반려동물별 일정</h2><span class="mini" id="listNote">급한 순</span></div>
+        <div class="pet-chips" id="petChips"></div>
+        <div class="items" id="items"></div>
+        <div class="empty" id="itemsEmpty">아직 기록이 없어요. 아래에서 추가하거나 “예시 불러오기”를 눌러 보세요.</div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2><b>2</b> 앞으로 7일 일정</h2><span class="mini">오늘부터 7일</span></div>
+        <div class="week" id="weekStrip"></div>
+        <p class="hint">오늘·다가오는 일정은 노란색과 초록색 테두리로 강조돼요.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2><b>3</b> 최근 완료 기록</h2><span class="mini" id="histCount">0건</span></div>
+        <div class="hist" id="histList"></div>
+        <div class="empty" id="histEmpty">“완료”를 누르면 여기에 완료 기록이 쌓여요.</div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2><b>4</b> <span id="formTitle">항목 추가</span></h2><span class="mini" id="formNote">마지막 기록일 + 주기 → 다음 예정일</span></div>
+        <div class="form" id="form">
+          <div class="frow">
+            <div class="field" data-field="pet"><label for="fPet">반려동물 이름</label><input id="fPet" type="text" maxlength="20" placeholder="예: 초코" autocomplete="off"></div>
+            <div class="field" data-field="type"><label for="fType">종류</label><select id="fType"></select></div>
+          </div>
+          <div class="field full" data-field="title"><label for="fTitle">항목 이름</label><input id="fTitle" type="text" maxlength="30" placeholder="예: 심장사상충 예방약" autocomplete="off"></div>
+          <div class="frow">
+            <div class="field" data-field="lastDate"><label for="fLast">마지막 기록일</label><input id="fLast" type="date"><span class="unit">오늘까지만 넣을 수 있어요</span></div>
+            <div class="field" data-field="cycleDays"><label for="fCycle">주기 (일)</label><input id="fCycle" type="text" inputmode="numeric" maxlength="4" placeholder="30" autocomplete="off"><span class="unit">1~3650일 · 종류를 바꾸면 기본 주기가 채워져요</span></div>
+          </div>
+          <div class="field full" data-field="note"><label for="fNote">메모 (선택)</label><input id="fNote" type="text" maxlength="60" placeholder="예: 매달 같은 날" autocomplete="off"></div>
+          <div class="actions">
+            <button type="button" class="btn primary" id="saveBtn">추가 저장</button>
+            <button type="button" class="btn" id="cancelBtn" hidden>취소</button>
+            <button type="button" class="btn" id="exampleBtn">예시 불러오기</button>
+            <button type="button" class="btn danger" id="clearBtn">모두 지우기</button>
+          </div>
+        </div>
+        <p class="hint">종류별 기본 주기: 예방접종 365일 · 심장사상충 30일 · 내부 구충 90일 · 외부 구충 30일 · 병원 180일 · 기타 30일. 실제 주기는 아이의 나이·체중·지역에 따라 다르니 수의사와 상담해 정하세요.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2><b>5</b> 참고 안내</h2><span class="mini">꼭 읽어 주세요</span></div>
+        <ul class="refbox">
+          <li>이 일지는 <b>기록을 도와주는 참고용 도구</b>예요. 진단이나 처방을 대신하지 않아요.</li>
+          <li>예방접종·구충 주기는 <b>동물의 종·나이·체중·사는 지역·백신 종류</b>에 따라 달라요. 접종 시기와 약 종류는 꼭 <b>수의사와 상담</b>해 정하세요.</li>
+          <li>심장사상충 예방약은 보통 매달 같은 날 먹이지만, 제품에 따라 주기가 다를 수 있어요.</li>
+          <li>구토·설사·식욕 저하 등 이상 증상이 있으면 일지보다 <b>동물병원 방문이 먼저</b>예요.</li>
+          <li>기록은 이 브라우저(<code>localStorage</code>)에만 저장되고 서버로 보내지 않아요.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+<div id="msg" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+  var STORE = 'pet-care:v1';
+  var MAX_HIST = 30;
+
+  var TYPES = ['예방접종', '심장사상충', '내부 구충', '외부 구충', '병원', '기타'];
+  var TYPE_META = {
+    '예방접종': { icon: '💉', cycle: 365 },
+    '심장사상충': { icon: '❤️', cycle: 30 },
+    '내부 구충': { icon: '🪱', cycle: 90 },
+    '외부 구충': { icon: '🧴', cycle: 30 },
+    '병원': { icon: '🏥', cycle: 180 },
+    '기타': { icon: '📌', cycle: 30 }
+  };
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  /* ---------- 날짜 도우미 (YYYY-MM-DD) ---------- */
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function parseDate(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s == null ? '' : s));
+    if (!m) return null;
+    var y = parseInt(m[1], 10), mo = parseInt(m[2], 10), d = parseInt(m[3], 10);
+    if (y < 1900 || y > 2200) return null;
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+    return dt;
+  }
+  function toStr(dt) { return dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate()); }
+  function todayStr() { return toStr(new Date()); }
+  function addDays(s, n) {
+    var dt = parseDate(s); if (!dt) return s;
+    dt.setDate(dt.getDate() + n);
+    return toStr(dt);
+  }
+  function diffDays(a, b) {
+    var da = parseDate(a), db = parseDate(b);
+    if (!da || !db) return 0;
+    return Math.round((db.getTime() - da.getTime()) / 86400000);
+  }
+
+  /* ---------- 계산 (순수 함수) ---------- */
+  function itemInfo(it, today) {
+    var t = today || todayStr();
+    var next = addDays(it.lastDate, it.cycleDays);
+    var dday = diffDays(t, next);
+    var cls = dday < 0 ? 'over' : dday === 0 ? 'today' : dday <= 7 ? 'soon' : 'later';
+    var badge = dday < 0 ? (-dday + '일 지남') : dday === 0 ? '오늘' : ('D-' + dday);
+    return { next: next, dday: dday, cls: cls, badge: badge };
+  }
+  function sortedItems(st, today) {
+    var t = today || todayStr();
+    var out = [];
+    for (var i = 0; i < st.items.length; i++) {
+      var it = st.items[i];
+      var inf = itemInfo(it, t);
+      out.push({ id: it.id, pet: it.pet, type: it.type, title: it.title, lastDate: it.lastDate, cycleDays: it.cycleDays, note: it.note || '',
+        next: inf.next, dday: inf.dday, cls: inf.cls, badge: inf.badge });
+    }
+    out.sort(function (a, b) {
+      if (a.dday !== b.dday) return a.dday - b.dday;
+      if (a.pet !== b.pet) return a.pet < b.pet ? -1 : 1;
+      return a.id - b.id;
+    });
+    return out;
+  }
+  function statsOf(st, today) {
+    var t = today || todayStr();
+    var s = { total: st.items.length, today: 0, over: 0, soon: 0 };
+    for (var i = 0; i < st.items.length; i++) {
+      var d = itemInfo(st.items[i], t).dday;
+      if (d < 0) s.over++;
+      if (d === 0) s.today++;
+      if (d >= 0 && d <= 7) s.soon++;
+    }
+    return s;
+  }
+  function weekOf(st, today) {
+    var t = today || todayStr();
+    var sorted = sortedItems(st, t);
+    var out = [];
+    for (var i = 0; i < 7; i++) {
+      var date = addDays(t, i);
+      var dt = parseDate(date);
+      var items = [];
+      for (var k = 0; k < sorted.length; k++) {
+        if (sorted[k].next === date) items.push({ id: sorted[k].id, pet: sorted[k].pet, title: sorted[k].title, type: sorted[k].type, cls: sorted[k].cls });
+      }
+      out.push({ date: date, wd: WD[dt.getDay()], label: (dt.getMonth() + 1) + '/' + dt.getDate(), today: i === 0, items: items });
+    }
+    return out;
+  }
+  function petSummary(st, today) {
+    var t = today || todayStr();
+    var sorted = sortedItems(st, t);
+    var map = {}, order = [];
+    for (var i = 0; i < sorted.length; i++) {
+      var it = sorted[i];
+      if (!map[it.pet]) { map[it.pet] = { pet: it.pet, count: 0, first: it }; order.push(it.pet); }
+      map[it.pet].count++;
+    }
+    return order.map(function (p) { return map[p]; });
+  }
+
+  function validate(obj, today) {
+    var t = today || todayStr();
+    var o = obj || {};
+    var pet = String(o.pet == null ? '' : o.pet).trim();
+    var title = String(o.title == null ? '' : o.title).trim();
+    var type = String(o.type == null ? '' : o.type);
+    var lastDate = String(o.lastDate == null ? '' : o.lastDate).trim();
+    var cycStr = String(o.cycleDays == null ? '' : o.cycleDays).trim();
+    var note = String(o.note == null ? '' : o.note).trim();
+    if (pet === '') return { ok: false, field: 'pet', error: '반려동물 이름을 넣어 주세요.' };
+    if (pet.length > 20) return { ok: false, field: 'pet', error: '반려동물 이름은 20자까지 넣을 수 있어요.' };
+    if (TYPES.indexOf(type) < 0) return { ok: false, field: 'type', error: '종류를 골라 주세요.' };
+    if (title === '') return { ok: false, field: 'title', error: '항목 이름을 넣어 주세요.' };
+    if (title.length > 30) return { ok: false, field: 'title', error: '항목 이름은 30자까지 넣을 수 있어요.' };
+    if (lastDate === '' || !parseDate(lastDate)) return { ok: false, field: 'lastDate', error: '마지막 기록일을 날짜로 넣어 주세요. (예: 2027-01-01)' };
+    if (lastDate > t) return { ok: false, field: 'lastDate', error: '마지막 기록일은 오늘까지만 넣을 수 있어요.' };
+    if (lastDate < '2000-01-01') return { ok: false, field: 'lastDate', error: '날짜는 2000-01-01 이후로 넣어 주세요.' };
+    if (!/^\d+$/.test(cycStr)) return { ok: false, field: 'cycleDays', error: '주기는 숫자(일)로 넣어 주세요.' };
+    var cyc = parseInt(cycStr, 10);
+    if (cyc < 1 || cyc > 3650) return { ok: false, field: 'cycleDays', error: '주기는 1~3650일 사이로 넣어 주세요.' };
+    if (note.length > 60) return { ok: false, field: 'note', error: '메모는 60자까지 넣을 수 있어요.' };
+    return { ok: true, field: '', error: '', value: { pet: pet, type: type, title: title, lastDate: lastDate, cycleDays: cyc, note: note } };
+  }
+
+  /* ---------- 예시 데이터 (오늘 기준 상대 날짜) ---------- */
+  function examples(today) {
+    var t = today || todayStr();
+    return [
+      { id: 1, pet: '초코', type: '예방접종', title: '광견병 예방접종', lastDate: addDays(t, -350), cycleDays: 365, note: '1년마다 추가 접종' },
+      { id: 2, pet: '초코', type: '심장사상충', title: '심장사상충 예방약', lastDate: addDays(t, -30), cycleDays: 30, note: '매달 같은 날' },
+      { id: 3, pet: '초코', type: '외부 구충', title: '외부 기생충 구충약', lastDate: addDays(t, -36), cycleDays: 30, note: '' },
+      { id: 4, pet: '초코', type: '예방접종', title: '종합백신', lastDate: addDays(t, -200), cycleDays: 365, note: '1년마다' },
+      { id: 5, pet: '나비', type: '예방접종', title: '고양이 종합백신', lastDate: addDays(t, -250), cycleDays: 365, note: '' },
+      { id: 6, pet: '나비', type: '내부 구충', title: '내부 구충약', lastDate: addDays(t, -55), cycleDays: 90, note: '3개월마다' },
+      { id: 7, pet: '나비', type: '심장사상충', title: '심장사상충 예방약', lastDate: addDays(t, -27), cycleDays: 30, note: '' }
+    ];
+  }
+
+  /* ---------- 상태 ---------- */
+  function freshState(today) {
+    return { items: examples(today || todayStr()), history: [], nextId: 8 };
+  }
+  var state = freshState();
+  var editingId = null;
+
+  var el = {
+    heroBadge: $('heroBadge'), heroBig: $('heroBig'), heroSub: $('heroSub'), heroLine: $('heroLine'),
+    kTotal: $('kTotal'), kToday: $('kToday'), kOver: $('kOver'), kSoon: $('kSoon'),
+    petChips: $('petChips'), items: $('items'), itemsEmpty: $('itemsEmpty'), listNote: $('listNote'),
+    weekStrip: $('weekStrip'), histList: $('histList'), histEmpty: $('histEmpty'), histCount: $('histCount'),
+    form: $('form'), formTitle: $('formTitle'), formNote: $('formNote'),
+    fPet: $('fPet'), fType: $('fType'), fTitle: $('fTitle'), fLast: $('fLast'), fCycle: $('fCycle'), fNote: $('fNote'),
+    saveBtn: $('saveBtn'), cancelBtn: $('cancelBtn'), exampleBtn: $('exampleBtn'), clearBtn: $('clearBtn'), msg: $('msg')
+  };
+
+  var msgTimer = null;
+  function toast(text) {
+    el.msg.textContent = text;
+    el.msg.classList.add('show');
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () { el.msg.classList.remove('show'); }, 2400);
+  }
+  function persist() {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* 무시 */ }
+  }
+
+  /* ---------- 종류 선택 상자 ---------- */
+  (function initTypes() {
+    var html = '';
+    for (var i = 0; i < TYPES.length; i++) {
+      html += '<option value="' + esc(TYPES[i]) + '">' + TYPE_META[TYPES[i]].icon + ' ' + esc(TYPES[i]) + '</option>';
+    }
+    el.fType.innerHTML = html;
+  })();
+
+  function markBad(field) {
+    var fs = el.form.querySelectorAll('.field');
+    for (var i = 0; i < fs.length; i++) fs[i].classList.remove('bad');
+    if (field) {
+      var q = el.form.querySelector('.field[data-field="' + field + '"]');
+      if (q) q.classList.add('bad');
+    }
+  }
+  function resetForm() {
+    editingId = null;
+    el.fPet.value = ''; el.fType.value = '예방접종'; el.fTitle.value = '';
+    el.fLast.value = todayStr(); el.fCycle.value = '365'; el.fNote.value = '';
+    el.saveBtn.textContent = '추가 저장';
+    el.formTitle.textContent = '항목 추가';
+    el.cancelBtn.hidden = true;
+    markBad('');
+  }
+  function fillForm(it) {
+    editingId = it.id;
+    el.fPet.value = it.pet; el.fType.value = it.type; el.fTitle.value = it.title;
+    el.fLast.value = it.lastDate; el.fCycle.value = String(it.cycleDays); el.fNote.value = it.note || '';
+    el.saveBtn.textContent = '수정 저장';
+    el.formTitle.textContent = '항목 수정';
+    el.cancelBtn.hidden = false;
+    markBad('');
+  }
+
+  /* ---------- 그리기 ---------- */
+  function paint() {
+    var today = todayStr();
+    var sorted = sortedItems(state, today);
+    var st = statsOf(state, today);
+
+    el.kTotal.textContent = st.total + '개';
+    el.kToday.textContent = st.today + '개';
+    el.kOver.textContent = st.over + '개';
+    el.kSoon.textContent = st.soon + '개';
+
+    if (sorted.length === 0) {
+      el.heroBadge.textContent = '기록 없음';
+      el.heroBadge.className = 'badge';
+      el.heroBig.textContent = '—';
+      el.heroSub.textContent = '아직 기록이 없어요. 항목을 추가하거나 예시를 불러와 보세요.';
+      el.heroLine.className = 'hero-line';
+      el.heroLine.textContent = '';
+      el.petChips.innerHTML = '';
+      el.items.innerHTML = '';
+      el.itemsEmpty.hidden = false;
+      el.listNote.textContent = '0개 항목';
+    } else {
+      var top = sorted[0];
+      el.heroBadge.textContent = top.badge;
+      el.heroBadge.className = 'badge' + (top.cls === 'over' || top.cls === 'today' || top.cls === 'soon' ? ' ' + top.cls : '');
+      el.heroBig.textContent = top.pet + ' · ' + top.title;
+      var ddayTxt = top.dday < 0 ? (top.dday * -1) + '일 지남' : top.dday === 0 ? '오늘' : 'D-' + top.dday;
+      el.heroSub.innerHTML = '마지막 <b>' + esc(top.lastDate) + '</b> · ' + top.cycleDays + '일마다 → 다음 <b>' + esc(top.next) + '</b> (' + esc(ddayTxt) + ')';
+      el.heroLine.className = 'hero-line';
+      el.heroLine.innerHTML = '오늘 <b>' + st.today + '건</b> · 지남 <b>' + st.over + '건</b> · 7일 안 <b>' + st.soon + '건</b> · 전체 ' + st.total + '개 항목';
+      el.itemsEmpty.hidden = true;
+      el.listNote.textContent = sorted.length + '개 항목 · 급한 순';
+
+      /* 반려동물별 요약 칩 */
+      var ps = petSummary(state, today);
+      var ch = '';
+      for (var p = 0; p < ps.length; p++) {
+        var f = ps[p].first;
+        var fTxt = f.dday < 0 ? (-f.dday + '일 지남') : f.dday === 0 ? '오늘' : ('D-' + f.dday);
+        ch += '<span class="pet-chip">🐾 ' + esc(ps[p].pet) + ' <b>' + ps[p].count + '개</b> · 다음 ' + esc(fTxt) + '</span>';
+      }
+      el.petChips.innerHTML = ch;
+
+      /* 항목 목록 */
+      var ih = '';
+      for (var i = 0; i < sorted.length; i++) {
+        var it = sorted[i];
+        var tm = TYPE_META[it.type] || { icon: '📌' };
+        ih += '<div class="item ' + it.cls + '" data-id="' + it.id + '">' +
+          '<div class="it-main">' +
+          '<div class="it-top"><span class="pet-tag">🐾 ' + esc(it.pet) + '</span>' +
+          '<span class="type-tag">' + tm.icon + ' ' + esc(it.type) + '</span>' +
+          '<span class="dd ' + it.cls + '">' + esc(it.badge) + '</span></div>' +
+          '<div class="it-name">' + esc(it.title) + '</div>' +
+          '<div class="it-meta">마지막 ' + esc(it.lastDate) + ' · ' + it.cycleDays + '일마다 → 다음 ' + esc(it.next) + '</div>' +
+          (it.note ? '<div class="it-note">📝 ' + esc(it.note) + '</div>' : '') +
+          '</div>' +
+          '<div class="it-btns">' +
+          '<button type="button" class="done-btn" data-act="done" aria-label="' + esc(it.pet + ' ' + it.title) + ' 완료 처리">완료</button>' +
+          '<button type="button" class="sbtn" data-act="edit" aria-label="' + esc(it.pet + ' ' + it.title) + ' 수정">✏️</button>' +
+          '<button type="button" class="sbtn sdel" data-act="del" aria-label="' + esc(it.pet + ' ' + it.title) + ' 삭제">✕</button>' +
+          '</div></div>';
+      }
+      el.items.innerHTML = ih;
+    }
+
+    /* 7일 스트립 */
+    var wk = weekOf(state, today);
+    var wh = '';
+    for (var w = 0; w < wk.length; w++) {
+      var d = wk[w];
+      var chips = '';
+      for (var k = 0; k < d.items.length; k++) {
+        chips += '<span class="wchip">' + esc(d.items[k].pet) + ' · ' + esc(d.items[k].title) + '</span>';
+      }
+      wh += '<div class="wday' + (d.today ? ' today' : '') + '" data-date="' + d.date + '">' +
+        '<div class="wd">' + esc(d.wd) + '</div><div class="wn">' + esc(d.label) + '</div>' +
+        (chips ? '<div class="wi">' + chips + '</div>' : '<div class="wnone">—</div>') + '</div>';
+    }
+    el.weekStrip.innerHTML = wh;
+
+    /* 최근 완료 기록 */
+    el.histCount.textContent = state.history.length + '건';
+    el.histEmpty.hidden = state.history.length > 0;
+    var hh = '';
+    for (var h = 0; h < state.history.length; h++) {
+      var lg = state.history[h];
+      hh += '<div class="hitem"><span class="hdate">' + esc(lg.date) + '</span><span class="hname">' + esc(lg.pet) + ' · ' + esc(lg.title) + '</span><span class="htype">' + esc(lg.type) + '</span></div>';
+    }
+    el.histList.innerHTML = hh;
+  }
+
+  /* ---------- 동작 ---------- */
+  function addItem(obj) {
+    var v = validate(obj);
+    if (!v.ok) return v;
+    var it = { id: state.nextId++, pet: v.value.pet, type: v.value.type, title: v.value.title,
+      lastDate: v.value.lastDate, cycleDays: v.value.cycleDays, note: v.value.note };
+    state.items.push(it);
+    persist(); paint();
+    return { ok: true, field: '', error: '', id: it.id };
+  }
+  function updateItem(id, obj) {
+    var idx = -1;
+    for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) idx = i;
+    if (idx < 0) return { ok: false, field: '', error: '항목을 찾을 수 없어요.' };
+    var v = validate(obj);
+    if (!v.ok) return v;
+    state.items[idx] = { id: id, pet: v.value.pet, type: v.value.type, title: v.value.title,
+      lastDate: v.value.lastDate, cycleDays: v.value.cycleDays, note: v.value.note };
+    persist(); paint();
+    return { ok: true, field: '', error: '', id: id };
+  }
+  function deleteItem(id) {
+    for (var i = 0; i < state.items.length; i++) {
+      if (state.items[i].id === id) { state.items.splice(i, 1); persist(); paint(); return true; }
+    }
+    return false;
+  }
+  function complete(id) {
+    var it = null;
+    for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) it = state.items[i];
+    if (!it) return { ok: false };
+    var today = todayStr();
+    it.lastDate = today;
+    state.history.unshift({ date: today, pet: it.pet, title: it.title, type: it.type });
+    if (state.history.length > MAX_HIST) state.history.length = MAX_HIST;
+    var inf = itemInfo(it, today);
+    persist(); paint();
+    return { ok: true, id: id, next: inf.next, dday: inf.dday, badge: inf.badge, cls: inf.cls };
+  }
+
+  el.items.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-act]'); if (!b) return;
+    var box = b.closest('.item'); if (!box) return;
+    var id = parseInt(box.getAttribute('data-id'), 10);
+    var it = null;
+    for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) it = state.items[i];
+    if (!it) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'done') {
+      var res = complete(id);
+      if (res.ok) toast(it.pet + ' · ' + it.title + ' 완료! 다음 예정 ' + res.next + ' (' + res.badge + ')');
+    } else if (act === 'edit') {
+      fillForm(it);
+      el.form.scrollIntoView({ block: 'nearest' });
+      toast(it.pet + ' · ' + it.title + ' 을(를) 불러왔어요.');
+    } else if (act === 'del') {
+      deleteItem(id);
+      if (editingId === id) resetForm();
+      toast('항목을 삭제했어요.');
+    }
+  });
+
+  el.fType.addEventListener('change', function () {
+    var meta = TYPE_META[el.fType.value];
+    if (meta) el.fCycle.value = String(meta.cycle);
+  });
+
+  el.saveBtn.addEventListener('click', function () {
+    var obj = { pet: el.fPet.value, type: el.fType.value, title: el.fTitle.value, lastDate: el.fLast.value,
+      cycleDays: el.fCycle.value, note: el.fNote.value };
+    var res;
+    if (editingId !== null) {
+      var edited = editingId;
+      res = updateItem(edited, obj);
+      if (!res.ok) { markBad(res.field); toast(res.error); return; }
+      markBad('');
+      var nm = String(obj.pet).trim() + ' · ' + String(obj.title).trim();
+      resetForm(); persist(); paint();
+      toast('"' + nm + '" 수정했어요.');
+    } else {
+      res = addItem(obj);
+      if (!res.ok) { markBad(res.field); toast(res.error); return; }
+      markBad('');
+      var nm2 = String(obj.pet).trim() + ' · ' + String(obj.title).trim();
+      resetForm(); persist(); paint();
+      toast('"' + nm2 + '" 추가했어요.');
+    }
+  });
+  el.cancelBtn.addEventListener('click', function () {
+    resetForm();
+    toast('수정을 취소했어요.');
+  });
+
+  el.exampleBtn.addEventListener('click', function () {
+    state = freshState(todayStr());
+    editingId = null; resetForm(); persist(); paint();
+    toast('예시 반려동물 2마리 · 항목 7개를 불러왔어요.');
+  });
+
+  var clearArmed = false, clearTimer = null;
+  function disarmClear() {
+    clearArmed = false; clearTimeout(clearTimer);
+    el.clearBtn.classList.remove('armed'); el.clearBtn.textContent = '모두 지우기';
+  }
+  el.clearBtn.addEventListener('click', function () {
+    if (!clearArmed) {
+      clearArmed = true; el.clearBtn.classList.add('armed'); el.clearBtn.textContent = '정말 비울까요?';
+      clearTimer = setTimeout(disarmClear, 3000);
+      return;
+    }
+    disarmClear();
+    state = { items: [], history: [], nextId: 1 };
+    resetForm(); persist(); paint();
+    toast('모든 기록을 지웠어요.');
+  });
+
+  /* ---------- 저장 불러오기 ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return false;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object' || !Array.isArray(d.items)) return false;
+      var st = { items: [], history: [], nextId: 1 };
+      for (var i = 0; i < d.items.length; i++) {
+        var it = d.items[i];
+        if (!it || typeof it !== 'object') continue;
+        var v = validate({ pet: it.pet, type: it.type, title: it.title, lastDate: it.lastDate, cycleDays: it.cycleDays, note: it.note || '' }, todayStr());
+        if (!v.ok) continue;
+        st.items.push({ id: typeof it.id === 'number' ? it.id : st.nextId, pet: v.value.pet, type: v.value.type, title: v.value.title,
+          lastDate: v.value.lastDate, cycleDays: v.value.cycleDays, note: v.value.note });
+        if (typeof it.id === 'number' && it.id >= st.nextId) st.nextId = it.id + 1;
+      }
+      if (Array.isArray(d.history)) {
+        for (var h = 0; h < d.history.length && h < MAX_HIST; h++) {
+          var lg = d.history[h];
+          if (lg && typeof lg.date === 'string' && typeof lg.pet === 'string' && typeof lg.title === 'string') {
+            st.history.push({ date: lg.date, pet: lg.pet, title: lg.title, type: lg.type || '기타' });
+          }
+        }
+      }
+      if (typeof d.nextId === 'number' && d.nextId > st.nextId) st.nextId = d.nextId;
+      state = st;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- 공개 API (검증용) ---------- */
+  window.PC = {
+    TYPES: TYPES, TYPE_META: TYPE_META,
+    state: function () { return clone(state); },
+    today: todayStr,
+    addDays: addDays,
+    diffDays: diffDays,
+    parseDate: function (s) { return parseDate(s) ? toStr(parseDate(s)) : null; },
+    examples: function (t) { return examples(t || todayStr()); },
+    info: function (it, t) { return itemInfo(it, t); },
+    sorted: function (t) { return sortedItems(state, t || todayStr()); },
+    stats: function (t) { return statsOf(state, t || todayStr()); },
+    week: function (t) { return weekOf(state, t || todayStr()); },
+    petSummary: function (t) { return petSummary(state, t || todayStr()); },
+    validate: function (obj) { return validate(obj); },
+    addItem: addItem,
+    updateItem: updateItem,
+    deleteItem: deleteItem,
+    complete: complete,
+    resetExamples: function () { state = freshState(todayStr()); editingId = null; resetForm(); persist(); paint(); },
+    clearAll: function () { state = { items: [], history: [], nextId: 1 }; resetForm(); persist(); paint(); },
+    fillForm: function (id) { for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) { fillForm(state.items[i]); return true; } return false; }
+  };
+
+  if (!load()) state = freshState(todayStr());
+  resetForm();
+  paint();
+})();
+</script>
+</body>
+</html>

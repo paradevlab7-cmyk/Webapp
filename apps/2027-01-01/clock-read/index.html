@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>시계 읽기 연습 — 아날로그 시계 10문제 퀴즈</title>
+<meta name="description" content="아날로그 시계를 보고 몇 시 몇 분인지 맞히는 초등 시계 읽기 퀴즈. 정시·30분, 5분 단위, 1분 단위 3단계 난이도, 10문제 4지선다, 시드 기반 같은 문제, 별점·연속 정답·오답 복습·최고 기록.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --accent:#a78bfa;--accent2:#8b5cf6;--sky:#38bdf8;--teal:#2dd4bf;--rose:#fb7185;--green:#34d399;--amber:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(167,139,250,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(251,191,36,.09),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:860px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(167,139,250,.14))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#1e1233;background:rgba(167,139,250,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 16px;max-width:760px;word-break:keep-all}
+  .sub b{color:#ddd3ff}
+
+  .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .seg-btn{flex:1 1 auto;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);font-size:13px;font-weight:800;border-radius:12px;padding:10px 10px;cursor:pointer;white-space:nowrap;min-width:0}
+  .seg-btn:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .seg-btn[aria-pressed="true"]{background:rgba(167,139,250,.20);border-color:rgba(167,139,250,.62);color:#efe9ff}
+
+  .hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .hud-item{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:9px 10px;min-width:0}
+  .hk{font-size:11px;font-weight:800;color:var(--dim2);white-space:nowrap}
+  .hv{font-size:16px;font-weight:900;letter-spacing:-.4px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prog{height:7px;border-radius:999px;background:rgba(255,255,255,.08);margin:10px 0 14px;overflow:hidden}
+  .prog-fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#a78bfa,#fbbf24);transition:width .25s}
+
+  .qcard{background:radial-gradient(560px 260px at 50% -10%,rgba(167,139,250,.24),transparent 70%),linear-gradient(180deg,#161a33,#0b161f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:16px 15px;min-height:152px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+  .qtype{font-size:11.5px;font-weight:900;letter-spacing:.06em;color:#d8ccff;background:rgba(167,139,250,.18);border:1px solid rgba(167,139,250,.35);border-radius:999px;padding:3px 10px;align-self:flex-start}
+  .clock-wrap{width:100%;display:flex;justify-content:center;margin:2px 0}
+  .clock-svg{width:min(250px,74vw);height:auto;display:block;filter:drop-shadow(0 14px 26px rgba(0,0,0,.45))}
+  .qtext{font-size:clamp(18px,4.6vw,23px);font-weight:900;letter-spacing:-.4px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+  .qhint{font-size:12.5px;color:var(--dim2);font-weight:700;word-break:keep-all}
+
+  .options{display:grid;gap:8px;grid-template-columns:repeat(1,minmax(0,1fr));margin-top:12px}
+  @media(min-width:520px){.options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .opt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:rgba(13,30,43,.9);color:var(--txt);border-radius:15px;padding:14px 13px;font-size:18px;font-weight:900;letter-spacing:-.3px;cursor:pointer;min-width:0;transition:border-color .12s,transform .12s,background .12s;font-variant-numeric:tabular-nums}
+  .opt:hover:not(:disabled){border-color:rgba(167,139,250,.6);transform:translateY(-1px)}
+  .opt:disabled{cursor:default}
+  .opt-n{flex:0 0 auto;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:900;background:rgba(255,255,255,.08);color:var(--dim)}
+  .opt-w{min-width:0;overflow-wrap:anywhere}
+  .opt.correct{border-color:rgba(52,211,153,.7);background:rgba(52,211,153,.16);color:#c7f9e4}
+  .opt.correct .opt-n{background:rgba(52,211,153,.35);color:#052e1f}
+  .opt.wrong{border-color:rgba(251,113,133,.7);background:rgba(251,113,133,.16);color:#ffe0e6}
+  .opt.wrong .opt-n{background:rgba(251,113,133,.35);color:#3b0713}
+  .opt.dim{opacity:.5}
+
+  .fb{margin-top:12px;border:1px solid var(--line);border-radius:16px;padding:12px 13px;background:rgba(255,255,255,.035)}
+  .fb-title{font-size:15px;font-weight:900;letter-spacing:-.2px;word-break:keep-all}
+  .fb-title.ok{color:#86efac}
+  .fb-title.bad{color:#fda4af}
+  .fb-mean{font-size:13px;color:#dceefa;font-weight:700;margin-top:4px;word-break:keep-all}
+  .fb-extra{font-size:11.5px;color:var(--dim2);font-weight:700;margin-top:4px}
+  .fb .next{margin-top:10px}
+
+  .btn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:13.5px;font-weight:800;border-radius:12px;padding:11px 16px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:rgba(255,255,255,.26)}
+  .btn.primary{background:linear-gradient(120deg,#a78bfa,#8b5cf6);color:#180b33;border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.wide{width:100%}
+  .btn.danger.armed{background:rgba(251,113,133,.22);border-color:rgba(251,113,133,.55);color:#fecdd3}
+
+  .result{margin-top:4px}
+  .res-card{border:1px solid var(--line);border-radius:20px;padding:18px 16px;background:radial-gradient(560px 260px at 50% -10%,rgba(167,139,250,.26),transparent 70%),linear-gradient(180deg,#161a33,#0b161f);text-align:center}
+  .res-stars{font-size:34px;letter-spacing:6px;color:#fbbf24;line-height:1.2}
+  .res-score{font-size:44px;font-weight:900;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;margin-top:4px}
+  .res-score small{font-size:.4em;color:var(--dim2);font-weight:800;letter-spacing:0}
+  .res-sub{font-size:13px;color:var(--dim);font-weight:700;margin-top:2px}
+  .res-best{display:inline-block;margin-top:10px;font-size:12.5px;font-weight:800;color:#dceefa;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+  .res-best.new{color:#052e1f;background:#34d399;border-color:transparent}
+  .wrongbox{margin-top:14px;border:1px solid var(--line);border-radius:16px;padding:12px 13px;background:rgba(255,255,255,.03)}
+  .wrongbox h3{margin:0 0 8px;font-size:12.5px;font-weight:900;color:var(--dim2);letter-spacing:.06em}
+  .wronglist{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+  .wronglist li{font-size:13px;display:grid;gap:1px;word-break:keep-all}
+  .wronglist li b{color:#ddd3ff;font-weight:900}
+  .wronglist li span{color:var(--dim2);font-weight:700;font-size:12px}
+  .wrongnone{font-size:12.5px;color:#86efac;font-weight:800;text-align:center;padding:6px 0}
+  .res-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .res-actions .btn{flex:1 1 120px}
+
+  .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .bestline{font-size:12.5px;font-weight:800;color:var(--dim)}
+  .bestline b{color:#ddd3ff}
+  .seednote{font-size:11px;color:var(--dim2);font-weight:700;margin-top:10px;text-align:center}
+
+  #msg{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);background:#ede9fe;color:#1b0d3b;font-size:13px;font-weight:900;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 28px);text-align:center;z-index:50}
+  #msg.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">게임·두뇌</span>
+  <h1>시계 읽기 연습</h1>
+  <p class="sub">아날로그 시계를 보고 <b>몇 시 몇 분</b>인지 고르는 10문제 퀴즈. <b>정시·30분 → 5분 단위 → 1분 단위</b> 3단계로 차근차근 연습하고, 틀린 문제는 읽는 법까지 다시 확인해요.</p>
+
+  <div class="seg" id="levelSeg" role="group" aria-label="난이도">
+    <button type="button" class="seg-btn" data-level="hour" aria-pressed="true">정시·30분</button>
+    <button type="button" class="seg-btn" data-level="five" aria-pressed="false">5분 단위</button>
+    <button type="button" class="seg-btn" data-level="min" aria-pressed="false">1분 단위</button>
+  </div>
+
+  <div class="hud">
+    <div class="hud-item"><div class="hk">문제</div><div class="hv" id="qNum">1 / 10</div></div>
+    <div class="hud-item"><div class="hk">맞힌 수</div><div class="hv" id="scoreVal">0</div></div>
+    <div class="hud-item"><div class="hk">연속 정답</div><div class="hv" id="streakVal">0</div></div>
+    <div class="hud-item"><div class="hk">시간</div><div class="hv" id="timeVal">0:00</div></div>
+  </div>
+  <div class="prog"><div class="prog-fill" id="progFill"></div></div>
+
+  <div id="quizArea">
+    <div class="qcard" id="qCard">
+      <span class="qtype" id="qType">정시·30분</span>
+      <div class="clock-wrap" id="clockWrap"></div>
+      <div class="qtext" id="qText">시계가 가리키는 시각은?</div>
+      <div class="qhint" id="qHint">짧은바늘은 시, 긴바늘은 분을 알려 줘요.</div>
+    </div>
+    <div class="options" id="options"></div>
+    <div class="fb" id="fb" hidden>
+      <div class="fb-title" id="fbTitle"></div>
+      <div class="fb-mean" id="fbMean"></div>
+      <div class="fb-extra" id="fbExtra"></div>
+      <button type="button" class="btn primary wide next" id="nextBtn">다음 문제 →</button>
+    </div>
+  </div>
+
+  <div class="result" id="result" hidden>
+    <div class="res-card">
+      <div class="res-stars" id="resStars">☆☆☆</div>
+      <div class="res-score" id="resScore">0<small> / 10</small></div>
+      <div class="res-sub" id="resSub"></div>
+      <div class="res-best" id="resBest"></div>
+    </div>
+    <div class="wrongbox" id="wrongBox">
+      <h3 id="wrongTitle">틀린 문제 다시 보기</h3>
+      <ul class="wronglist" id="wrongList"></ul>
+      <div class="wrongnone" id="wrongNone">이번 판은 모두 맞혔어요! 🎉</div>
+    </div>
+    <div class="res-actions">
+      <button type="button" class="btn primary" id="againBtn">새 판으로 다시 도전</button>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span class="bestline" id="bestLine"></span>
+    <button type="button" class="btn" id="clearBestBtn">기록 지우기</button>
+  </div>
+  <div class="seednote" id="seedNote"></div>
+</div>
+<div id="msg" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+  var STORE = 'clock-read:v1';
+  var ROUND_LEN = 10;
+
+  var LEVEL_LABEL = { hour: '정시·30분', five: '5분 단위', min: '1분 단위' };
+  var LEVEL_MIN = {
+    hour: [0, 30],
+    five: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55],
+    min: (function () { var a = []; for (var i = 0; i < 60; i++) a.push(i); return a; })()
+  };
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function fmtTime(sec) {
+    var s = Math.max(0, Math.floor(sec));
+    return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
+  }
+  function starsText(n) {
+    var s = '';
+    for (var i = 0; i < 3; i++) s += i < n ? '★' : '☆';
+    return s;
+  }
+  function stars(score, time) {
+    if (score === ROUND_LEN && time <= 45) return 3;
+    if (score >= 8) return 2;
+    if (score >= 5) return 1;
+    return 0;
+  }
+  function timeText(h, m) { return m === 0 ? h + '시' : h + '시 ' + m + '분'; }
+  function normHM(h, m) {
+    var hh = ((h - 1) % 12 + 12) % 12 + 1;
+    var mm = ((m % 60) + 60) % 60;
+    return [hh, mm];
+  }
+
+  /* mulberry32 — 같은 씨앗이면 같은 문제가 나온다 */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* 10문제 생성 — 씨앗·난이도가 같으면 문제·보기·정답 위치까지 똑같다 */
+  function genRound(seed, level) {
+    var rnd = mulberry32(seed);
+    if (!LEVEL_MIN[level]) level = 'hour';
+    var mins = LEVEL_MIN[level];
+    var qs = [], used = {};
+    for (var q = 0; q < ROUND_LEN; q++) {
+      var h, m, key, tries = 0;
+      do {
+        h = 1 + Math.floor(rnd() * 12);
+        m = mins[Math.floor(rnd() * mins.length)];
+        key = h + ':' + m;
+        tries++;
+      } while (used[key] && tries < 300);
+      used[key] = 1;
+      var pool;
+      if (level === 'hour') {
+        pool = [[h + 1, m], [h, m === 0 ? 30 : 0], [h - 1, m], [h + 1, m === 0 ? 30 : 0], [h - 1, m === 0 ? 30 : 0], [h + 2, m], [h - 2, m]];
+      } else if (level === 'five') {
+        pool = [[h, m + 5], [h + 1, m], [h, m - 5], [h - 1, m], [h, m + 15], [h, m - 15], [h, m + 30]];
+      } else {
+        pool = [[h, m + 1], [h, m - 1], [h, m + 5], [h, m - 5], [h + 1, m], [h - 1, m], [h, m + 15], [h, m + 30]];
+      }
+      var distract = [], seen = {};
+      seen[key] = 1;
+      for (var p = 0; p < pool.length && distract.length < 3; p++) {
+        var nm = normHM(pool[p][0], pool[p][1]);
+        var k2 = nm[0] + ':' + nm[1];
+        if (seen[k2]) continue;
+        seen[k2] = 1;
+        distract.push([nm[0], nm[1]]);
+      }
+      var pos = Math.floor(rnd() * 4);
+      var options = [], di = 0;
+      for (var o = 0; o < 4; o++) {
+        if (o === pos) options.push([h, m]);
+        else options.push(distract[di++]);
+      }
+      qs.push({ h: h, m: m, options: options, answer: pos });
+    }
+    return qs;
+  }
+
+  function explain(h, m) {
+    var next = (h % 12) + 1;
+    if (m === 0) return '짧은바늘은 ' + h + '을(를) 가리키고, 긴바늘은 12를 가리켜요 → ' + h + '시 정각';
+    var five = Math.floor(m / 5), rest = m % 5;
+    var minPart = rest === 0 ? ('긴바늘은 ' + five + '칸 → ' + m + '분') : ('긴바늘은 ' + five + '칸을 지나 ' + rest + '칸 더 → ' + m + '분');
+    var hourPart = ('짧은바늘은 ' + h + '과 ' + next + ' 사이에 있어요 → 아직 ' + h + '시');
+    return hourPart + ', ' + minPart;
+  }
+
+  /* ---------- 아날로그 시계 SVG ---------- */
+  function clockSvg(h, m) {
+    var ticks = '';
+    for (var i = 0; i < 60; i++) {
+      var major = i % 5 === 0;
+      var r1 = 94, r2 = major ? 84 : 89;
+      var ang = (i * 6 - 90) * Math.PI / 180;
+      var x1 = 100 + r1 * Math.cos(ang), y1 = 100 + r1 * Math.sin(ang);
+      var x2 = 100 + r2 * Math.cos(ang), y2 = 100 + r2 * Math.sin(ang);
+      ticks += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + (major ? '#bae6fd' : '#5f7c8f') + '" stroke-width="' + (major ? 2.6 : 1.2) + '" stroke-linecap="round"/>';
+    }
+    var nums = '';
+    for (var n = 1; n <= 12; n++) {
+      var a = (n * 30 - 90) * Math.PI / 180;
+      var x = 100 + 70 * Math.cos(a), y = 100 + 70 * Math.sin(a) + 4.6;
+      nums += '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="middle" font-size="15" font-weight="800" fill="#e6f4ff">' + n + '</text>';
+    }
+    var hAng = ((h % 12) * 30 + m * 0.5).toFixed(1);
+    var mAng = (m * 6).toFixed(1);
+    return '<svg viewBox="0 0 200 200" class="clock-svg" role="img" aria-label="아날로그 시계" data-h="' + h + '" data-m="' + m + '">' +
+      '<circle cx="100" cy="100" r="96" fill="#0b1a26" stroke="rgba(255,255,255,.18)" stroke-width="2"/>' +
+      ticks + nums +
+      '<line x1="100" y1="100" x2="100" y2="58" stroke="#a78bfa" stroke-width="7" stroke-linecap="round" transform="rotate(' + hAng + ' 100 100)"/>' +
+      '<line x1="100" y1="100" x2="100" y2="28" stroke="#fbbf24" stroke-width="4" stroke-linecap="round" transform="rotate(' + mAng + ' 100 100)"/>' +
+      '<circle cx="100" cy="100" r="5.5" fill="#e6f4ff"/><circle cx="100" cy="100" r="2.2" fill="#0b1a26"/>' +
+      '</svg>';
+  }
+
+  /* ---------- 상태 ---------- */
+  function freshState() {
+    return {
+      level: 'hour',
+      seed: 20270101,
+      round: null,
+      best: {
+        hour: { score: -1, time: 0, stars: 0 },
+        five: { score: -1, time: 0, stars: 0 },
+        min: { score: -1, time: 0, stars: 0 }
+      },
+      rounds: 0
+    };
+  }
+  var state = freshState();
+
+  var el = {
+    levelSeg: $('levelSeg'), qNum: $('qNum'), scoreVal: $('scoreVal'), streakVal: $('streakVal'), timeVal: $('timeVal'),
+    progFill: $('progFill'), quizArea: $('quizArea'), qCard: $('qCard'), qType: $('qType'), clockWrap: $('clockWrap'),
+    qText: $('qText'), qHint: $('qHint'), options: $('options'), fb: $('fb'), fbTitle: $('fbTitle'), fbMean: $('fbMean'),
+    fbExtra: $('fbExtra'), nextBtn: $('nextBtn'), result: $('result'), resStars: $('resStars'), resScore: $('resScore'),
+    resSub: $('resSub'), resBest: $('resBest'), wrongBox: $('wrongBox'), wrongTitle: $('wrongTitle'), wrongList: $('wrongList'),
+    wrongNone: $('wrongNone'), againBtn: $('againBtn'), bestLine: $('bestLine'), clearBestBtn: $('clearBestBtn'),
+    seedNote: $('seedNote'), msg: $('msg')
+  };
+
+  var msgTimer = null;
+  function toast(text) {
+    el.msg.textContent = text;
+    el.msg.classList.add('show');
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () { el.msg.classList.remove('show'); }, 2200);
+  }
+  function persist() {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* 무시 */ }
+  }
+
+  /* ---------- 판 진행 ---------- */
+  function newRound(mode) {
+    var m = LEVEL_MIN[mode] ? mode : state.level;
+    state.level = m;
+    var seed = state.seed;
+    state.seed = seed + 1;
+    state.round = { seed: seed, level: m, qs: genRound(seed, m), idx: 0, correct: 0, wrong: [], streak: 0, maxStreak: 0,
+      elapsed: 0, phase: 'play', chosen: -1, newBest: false };
+    persist();
+    paint();
+  }
+  function startRound(mode) { newRound(mode); }
+
+  function choose(i) {
+    var r = state.round;
+    if (!r || r.phase !== 'play') return false;
+    if (i < 0 || i > 3) return false;
+    var q = r.qs[r.idx];
+    r.chosen = i;
+    r.phase = 'feedback';
+    if (i === q.answer) {
+      r.correct += 1;
+      r.streak += 1;
+      if (r.streak > r.maxStreak) r.maxStreak = r.streak;
+    } else {
+      r.wrong.push({ q: r.idx, pick: i });
+      r.streak = 0;
+    }
+    persist();
+    paint();
+    return i === q.answer;
+  }
+
+  function finishRound() {
+    var r = state.round;
+    r.phase = 'result';
+    var b = state.best[r.level] || { score: -1, time: 0, stars: 0 };
+    var st = stars(r.correct, r.elapsed);
+    var better = b.score < 0 || r.correct > b.score || (r.correct === b.score && r.elapsed < b.time);
+    if (better) {
+      state.best[r.level] = { score: r.correct, time: r.elapsed, stars: st };
+      r.newBest = true;
+    } else {
+      r.newBest = false;
+    }
+    state.rounds += 1;
+    persist();
+    paint();
+  }
+
+  function next() {
+    var r = state.round;
+    if (!r || r.phase !== 'feedback') return false;
+    if (r.idx >= ROUND_LEN - 1) { finishRound(); return true; }
+    r.idx += 1;
+    r.chosen = -1;
+    r.phase = 'play';
+    persist();
+    paint();
+    return true;
+  }
+
+  /* ---------- 그리기 ---------- */
+  function paintHud() {
+    var r = state.round;
+    var idx = r ? r.idx : 0;
+    el.qNum.textContent = (idx + 1) + ' / ' + ROUND_LEN;
+    el.scoreVal.textContent = String(r ? r.correct : 0);
+    el.streakVal.textContent = String(r ? r.streak : 0);
+    el.timeVal.textContent = fmtTime(r ? r.elapsed : 0);
+    var done = r ? (r.phase === 'result' ? ROUND_LEN : idx + (r.phase === 'feedback' ? 1 : 0)) : 0;
+    el.progFill.style.width = (done / ROUND_LEN * 100) + '%';
+  }
+
+  function paintBestLine() {
+    var b = state.best[state.level];
+    el.bestLine.innerHTML = '<b>' + esc(LEVEL_LABEL[state.level]) + '</b> 최고 ' +
+      (b && b.score >= 0 ? (b.score + '/10 · ' + fmtTime(b.time) + ' · ' + starsText(b.stars)) : '기록 없음');
+  }
+
+  function paint() {
+    var r = state.round;
+    var segs = el.levelSeg.querySelectorAll('.seg-btn');
+    for (var i = 0; i < segs.length; i++) {
+      segs[i].setAttribute('aria-pressed', segs[i].getAttribute('data-level') === state.level ? 'true' : 'false');
+    }
+    paintBestLine();
+    paintHud();
+    el.seedNote.textContent = '판 번호 ' + (r ? r.seed : state.seed) + ' · 같은 번호는 같은 문제';
+    if (!r) return;
+
+    if (r.phase === 'result') {
+      el.quizArea.hidden = true;
+      el.result.hidden = false;
+      var st = stars(r.correct, r.elapsed);
+      el.resStars.textContent = starsText(st);
+      el.resScore.innerHTML = r.correct + '<small> / ' + ROUND_LEN + '</small>';
+      el.resSub.textContent = LEVEL_LABEL[r.level] + ' · 정확도 ' + Math.round(r.correct / ROUND_LEN * 100) + '% · ' + fmtTime(r.elapsed) + ' · 최대 연속 ' + r.maxStreak;
+      var b = state.best[r.level];
+      if (r.newBest) {
+        el.resBest.className = 'res-best new';
+        el.resBest.textContent = '새 기록! ' + LEVEL_LABEL[r.level] + ' 최고 ' + r.correct + '/10 · ' + fmtTime(r.elapsed);
+      } else {
+        el.resBest.className = 'res-best';
+        el.resBest.textContent = '최고 기록 ' + (b && b.score >= 0 ? b.score + '/10 · ' + fmtTime(b.time) : '없음');
+      }
+      var html = '';
+      for (var w = 0; w < r.wrong.length; w++) {
+        var ww = r.wrong[w], qn = r.qs[ww.q];
+        var pickT = (ww.pick >= 0 && ww.pick < 4 && qn.options[ww.pick]) ? timeText(qn.options[ww.pick][0], qn.options[ww.pick][1]) : '—';
+        html += '<li><b>' + esc(timeText(qn.h, qn.m)) + '</b><span>내 답: ' + esc(pickT) + ' · ' + esc(explain(qn.h, qn.m)) + '</span></li>';
+      }
+      el.wrongList.innerHTML = html;
+      el.wrongList.hidden = r.wrong.length === 0;
+      el.wrongNone.hidden = r.wrong.length !== 0;
+      el.wrongTitle.hidden = r.wrong.length === 0;
+      return;
+    }
+
+    el.quizArea.hidden = false;
+    el.result.hidden = true;
+    var q = r.qs[r.idx];
+    el.qType.textContent = LEVEL_LABEL[r.level];
+    el.clockWrap.innerHTML = clockSvg(q.h, q.m);
+    el.qText.textContent = '시계가 가리키는 시각은?';
+    el.qHint.textContent = '짧은바늘은 시, 긴바늘은 분을 알려 줘요.';
+    var oh = '';
+    for (var o = 0; o < 4; o++) {
+      var opt = q.options[o];
+      var cls = 'opt';
+      if (r.phase === 'feedback') {
+        if (o === q.answer) cls += ' correct';
+        else if (o === r.chosen) cls += ' wrong';
+        else cls += ' dim';
+      }
+      oh += '<button type="button" class="' + cls + '" data-i="' + o + '"' + (r.phase === 'feedback' ? ' disabled' : '') +
+        '><span class="opt-n">' + (o + 1) + '</span><span class="opt-w">' + esc(timeText(opt[0], opt[1])) + '</span></button>';
+    }
+    el.options.innerHTML = oh;
+
+    if (r.phase === 'feedback') {
+      var ok = r.chosen === q.answer;
+      el.fb.hidden = false;
+      el.fbTitle.className = 'fb-title ' + (ok ? 'ok' : 'bad');
+      el.fbTitle.textContent = ok ? ('정답! ' + timeText(q.h, q.m)) : ('아쉬워요 · 정답은 ' + timeText(q.h, q.m));
+      el.fbMean.textContent = explain(q.h, q.m);
+      el.fbExtra.textContent = '출제 ' + (r.idx + 1) + '/' + ROUND_LEN +
+        (ok ? (' · 연속 ' + r.streak) : ' · 이번 판 오답 ' + r.wrong.length + '개');
+      el.nextBtn.textContent = r.idx >= ROUND_LEN - 1 ? '결과 보기 →' : '다음 문제 →';
+    } else {
+      el.fb.hidden = true;
+    }
+  }
+
+  /* ---------- 이벤트 ---------- */
+  el.levelSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('.seg-btn'); if (!b) return;
+    var m = b.getAttribute('data-level');
+    if (!LEVEL_MIN[m]) return;
+    if (m === state.level && state.round && state.round.phase === 'play' && state.round.idx === 0 && state.round.correct === 0) return;
+    startRound(m);
+    toast(LEVEL_LABEL[m] + ' — 새 10문제를 시작해요.');
+  });
+
+  el.options.addEventListener('click', function (e) {
+    var b = e.target.closest('.opt');
+    if (!b || b.disabled) return;
+    choose(parseInt(b.getAttribute('data-i'), 10));
+  });
+  el.nextBtn.addEventListener('click', function () { next(); });
+  el.againBtn.addEventListener('click', function () { startRound(state.level); });
+
+  document.addEventListener('keydown', function (e) {
+    var r = state.round;
+    if (!r) return;
+    if (e.key >= '1' && e.key <= '4') {
+      if (r.phase === 'play') { e.preventDefault(); choose(parseInt(e.key, 10) - 1); }
+    } else if (e.key === 'Enter' || e.key === 'ArrowRight') {
+      if (r.phase === 'feedback') { e.preventDefault(); next(); }
+    }
+  });
+
+  var clearArmed = false, clearTimer = null;
+  function disarmClear() {
+    clearArmed = false; clearTimeout(clearTimer);
+    el.clearBestBtn.classList.remove('armed'); el.clearBestBtn.textContent = '기록 지우기';
+  }
+  el.clearBestBtn.addEventListener('click', function () {
+    if (!clearArmed) {
+      clearArmed = true; el.clearBestBtn.classList.add('armed'); el.clearBestBtn.textContent = '정말 지울까요?';
+      clearTimer = setTimeout(disarmClear, 3000);
+      return;
+    }
+    disarmClear();
+    state.best = freshState().best;
+    state.rounds = 0;
+    persist();
+    paintBestLine();
+    toast('최고 기록을 지웠어요.');
+  });
+
+  /* ---------- 1초 타이머 ---------- */
+  setInterval(function () {
+    var r = state.round;
+    if (!r || r.phase === 'result') return;
+    r.elapsed += 1;
+    el.timeVal.textContent = fmtTime(r.elapsed);
+  }, 1000);
+
+  /* ---------- 저장 불러오기 ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return false;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return false;
+      var st = freshState();
+      if (LEVEL_MIN[d.level]) st.level = d.level;
+      if (typeof d.seed === 'number' && isFinite(d.seed)) st.seed = Math.floor(d.seed);
+      if (typeof d.rounds === 'number' && d.rounds >= 0) st.rounds = Math.floor(d.rounds);
+      if (d.best && typeof d.best === 'object') {
+        ['hour', 'five', 'min'].forEach(function (m) {
+          var b = d.best[m];
+          if (b && typeof b.score === 'number' && typeof b.time === 'number') st.best[m] = { score: b.score, time: b.time, stars: b.stars || 0 };
+        });
+      }
+      if (d.round && typeof d.round === 'object' && Array.isArray(d.round.qs) && d.round.qs.length === ROUND_LEN) {
+        var ok = true;
+        for (var i = 0; i < d.round.qs.length; i++) {
+          var q = d.round.qs[i];
+          if (!q || typeof q.h !== 'number' || typeof q.m !== 'number' || !Array.isArray(q.options) || q.options.length !== 4 || typeof q.answer !== 'number') { ok = false; break; }
+        }
+        if (ok && LEVEL_MIN[d.round.level] && (d.round.phase === 'play' || d.round.phase === 'feedback' || d.round.phase === 'result')) {
+          var rr = d.round;
+          var idx = typeof rr.idx === 'number' && rr.idx >= 0 && rr.idx < ROUND_LEN ? rr.idx : 0;
+          var wrong = [];
+          if (Array.isArray(rr.wrong)) {
+            for (var w = 0; w < rr.wrong.length; w++) {
+              var it = rr.wrong[w];
+              if (it && typeof it.q === 'number' && typeof it.pick === 'number') wrong.push({ q: it.q, pick: it.pick });
+            }
+          }
+          st.round = {
+            seed: rr.seed, level: rr.level, qs: rr.qs, idx: idx, correct: rr.correct || 0, wrong: wrong,
+            streak: rr.streak || 0, maxStreak: rr.maxStreak || 0, elapsed: rr.elapsed || 0, phase: rr.phase,
+            chosen: typeof rr.chosen === 'number' ? rr.chosen : -1, newBest: !!rr.newBest
+          };
+          if (st.round.phase !== 'feedback') st.round.chosen = -1;
+        }
+      }
+      state = st;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- 공개 API (검증용) ---------- */
+  window.CR = {
+    LEVEL_LABEL: LEVEL_LABEL, LEVEL_MIN: LEVEL_MIN, ROUND_LEN: ROUND_LEN,
+    state: function () { return clone(state); },
+    genRound: genRound,
+    stars: stars,
+    fmtTime: fmtTime,
+    timeText: timeText,
+    explain: explain,
+    clockSvg: clockSvg,
+    startRound: startRound,
+    choose: choose,
+    next: next,
+    setMode: function (m) { startRound(m); },
+    setSeed: function (n) { state.seed = n; },
+    setElapsed: function (sec) { if (state.round) { state.round.elapsed = Math.max(0, Math.floor(sec)); el.timeVal.textContent = fmtTime(state.round.elapsed); } persist(); },
+    clearBest: function () { state.best = freshState().best; state.rounds = 0; persist(); paint(); }
+  };
+
+  /* ---------- 시작 ---------- */
+  if (!load()) state = freshState();
+  if (!state.round) {
+    var sd = state.seed;
+    state.seed = sd + 1;
+    state.round = { seed: sd, level: state.level, qs: genRound(sd, state.level), idx: 0, correct: 0, wrong: [],
+      streak: 0, maxStreak: 0, elapsed: 0, phase: 'play', chosen: -1, newBest: false };
+    persist();
+  }
+  paint();
+})();
+</script>
+</body>
+</html>

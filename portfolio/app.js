@@ -1213,23 +1213,37 @@
       var d = String(o.date).split('-');
       return d.length >= 3 ? d[1] + '.' + d[2] : '';
     };
+    /* 2027-01-01 개선: 이름이 12자 초과로 잘릴 때 전체 이름을 title로 안내
+       - 잘린 .nav-nm 에도 title(전체 이름)·data-trunc="1" 을 붙여 이름 위에 마우스를 올려도 전체 이름이 보인다
+       - 버튼 title 에는 전체 이름과 함께 이동할 앱 날짜(MM.DD)도 넣는다 */
+    var navTitle = function (o, isPrev) {
+      if (!o) return '이동할 앱이 없어요';
+      var d = navDate(o);
+      return (isPrev ? '이전 앱: ' : '다음 앱: ') + String(o.name) + (d ? ' (' + d + ')' : '');
+    };
+    var navShort = function (o) {
+      if (!o) return '';
+      var full = String(o.name);
+      var trunc = full.length > 12;
+      return '<span class="nav-nm" aria-hidden="true"' + (trunc ? ' title="' + esc(full) + '" data-trunc="1"' : '') + '>' + esc(navName(o)) + '</span>';
+    };
 
     el.modalBody.innerHTML = '' +
       '<div class="m-nav">' +
         '<button class="m-nav-btn" id="modalPrev" type="button"' +
           ' aria-label="' + (navSingle ? '이전 앱' : '이전 앱: ' + esc(navPrev.name)) + '"' +
-          ' title="' + (navSingle ? '이동할 앱이 없어요' : '이전 앱: ' + esc(navPrev.name)) + '"' +
+          ' title="' + esc(navSingle ? '이동할 앱이 없어요' : navTitle(navPrev, true)) + '"' +
           (navSingle ? ' disabled' : '') + '>' +
           '<span class="nav-arw" aria-hidden="true">←</span><span class="nav-lb">이전</span>' +
-          (navSingle ? '' : '<span class="nav-ic" aria-hidden="true">' + esc(navPrev.icon || '◈') + '</span><span class="nav-nm" aria-hidden="true">' + esc(navName(navPrev)) + '</span><span class="nav-dt" aria-hidden="true">' + esc(navDate(navPrev)) + '</span>') +
+          (navSingle ? '' : '<span class="nav-ic" aria-hidden="true">' + esc(navPrev.icon || '◈') + '</span>' + navShort(navPrev) + '<span class="nav-dt" aria-hidden="true">' + esc(navDate(navPrev)) + '</span>') +
         '</button>' +
         '<span class="m-nav-pos" id="modalPos">' +
           (navIdx < 0 ? '–' : (navIdx + 1) + ' / ' + navList.length) + '</span>' +
         '<button class="m-nav-btn" id="modalNext" type="button"' +
           ' aria-label="' + (navSingle ? '다음 앱' : '다음 앱: ' + esc(navNext.name)) + '"' +
-          ' title="' + (navSingle ? '이동할 앱이 없어요' : '다음 앱: ' + esc(navNext.name)) + '"' +
+          ' title="' + esc(navSingle ? '이동할 앱이 없어요' : navTitle(navNext, false)) + '"' +
           (navSingle ? ' disabled' : '') + '>' +
-          (navSingle ? '' : '<span class="nav-ic" aria-hidden="true">' + esc(navNext.icon || '◈') + '</span><span class="nav-nm" aria-hidden="true">' + esc(navName(navNext)) + '</span><span class="nav-dt" aria-hidden="true">' + esc(navDate(navNext)) + '</span>') +
+          (navSingle ? '' : '<span class="nav-ic" aria-hidden="true">' + esc(navNext.icon || '◈') + '</span>' + navShort(navNext) + '<span class="nav-dt" aria-hidden="true">' + esc(navDate(navNext)) + '</span>') +
           '<span class="nav-lb">다음</span><span class="nav-arw" aria-hidden="true">→</span>' +
         '</button>' +
       '</div>' +

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>2027-01-01 웹앱 3종 — 초등 도형 넓이·둘레 계산기 · 시계 읽기 연습 · 반려동물 접종·약 일지</title>
+<meta name="description" content="직사각형부터 원까지 6가지 도형의 넓이·둘레를 도식과 함께 계산하는 초등 도형 넓이·둘레 계산기, 아날로그 시계를 보고 시각을 맞히는 시계 읽기 연습, 예방접종·구충·병원 주기와 다음 예정일을 관리하는 반려동물 접종·약 일지 — 설치 없이 바로 쓰는 웹앱 3종.">
+<style>
+
+  [hidden]{display:none!important}
+  :root{--bg:#06131c;--line:rgba(255,255,255,.10);--txt:#f2f8fc;--dim:#b9d1e0;
+    --b:#38bdf8;--v:#a78bfa;--g:#2dd4bf}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1000px 500px at 8% -10%,rgba(56,189,248,.14),transparent 60%),
+      radial-gradient(900px 480px at 100% 0%,rgba(167,139,250,.14),transparent 58%),
+      radial-gradient(800px 460px at 50% 110%,rgba(45,212,191,.12),transparent 60%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased;line-height:1.6}
+  .wrap{max-width:1000px;margin:0 auto;padding:34px 18px 66px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.24)}
+  .pf{text-decoration:none;font-size:12.5px;font-weight:800;color:#e0f6ff;
+    background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(52,211,153,.16));
+    border:1px solid rgba(56,189,248,.38);border-radius:999px;padding:6px 13px}
+  h1{font-size:clamp(24px,5vw,34px);letter-spacing:-.9px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:14px;margin:0 0 26px;word-break:keep-all}
+  .cards{display:grid;gap:14px}
+  @media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
+  a.card{display:block;text-decoration:none;color:inherit;background:linear-gradient(180deg,#0d1e2b,#081420);
+    border:1px solid var(--line);border-radius:18px;padding:19px;
+    transition:transform .15s,border-color .15s,box-shadow .2s}
+  a.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.22);box-shadow:0 20px 40px -26px #000}
+  .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+  .card h2{margin:0 0 4px;font-size:17px;letter-spacing:-.3px}
+  .tagline{color:var(--dim);font-size:13px;margin:0 0 12px;min-height:2.6em;word-break:keep-all}
+  .feat{list-style:none;padding:0;margin:0 0 14px;font-size:12.5px;color:#d6e7f2;display:grid;gap:5px;word-break:keep-all}
+  .feat li:before{content:"✓";color:var(--b);margin-right:6px;font-weight:700}
+  .card.v .feat li:before{color:var(--v)}
+  .card.g .feat li:before{color:var(--g)}
+  .go{font-size:13px;font-weight:800;color:#bae6fd}
+  .card.v .go{color:#ddd3ff}
+  .card.g .go{color:#a7f3d0}
+  .note{margin-top:24px;font-size:12.5px;color:#6f8b9c;text-align:center;line-height:1.8;word-break:keep-all}
+  .note code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../../">← 전체 아카이브</a>
+    <a class="pf" href="../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <h1>오늘 만든 웹앱 3종</h1>
+  <p class="sub">2027-01-01 · 설치·로그인 없이 브라우저에서 바로 동작합니다. 모든 기록은 내 기기에 저장됩니다.</p>
+  <div class="cards">
+    <a class="card b" href="./shape-area/index.html">
+      <div class="ico" style="background:rgba(56,189,248,.16)">📐</div>
+      <h2>초등 도형 넓이·둘레 계산기</h2>
+      <p class="tagline">6가지 도형의 넓이·둘레를 도식과 함께 계산</p>
+      <ul class="feat">
+        <li>직사각형·정사각형·삼각형·평행사변형·사다리꼴·원</li>
+        <li>도식·공식·단계별 풀이, cm·m·mm 단위 변환</li>
+        <li>예시 4개, 결과 복사, 계산 기록 저장</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card v" href="./clock-read/index.html">
+      <div class="ico" style="background:rgba(167,139,250,.16)">🕐</div>
+      <h2>시계 읽기 연습</h2>
+      <p class="tagline">아날로그 시계를 보고 시각을 맞히는 10문제</p>
+      <ul class="feat">
+        <li>정시·30분 / 5분 단위 / 1분 단위 3단계</li>
+        <li>시드 기반 같은 문제, 별점·연속 정답·최고 기록</li>
+        <li>틀린 문제는 바늘 읽는 법까지 다시 복습</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+    <a class="card g" href="./pet-care/index.html">
+      <div class="ico" style="background:rgba(45,212,191,.16)">🐾</div>
+      <h2>반려동물 접종·약 일지</h2>
+      <p class="tagline">접종·구충·병원 주기와 다음 예정일 관리</p>
+      <ul class="feat">
+        <li>반려동물별 예방접종·심장사상충·내외부 구충·병원</li>
+        <li>주기 기반 다음 예정일·D-day, 오늘·7일 일정 강조</li>
+        <li>원탭 완료로 다음 일정 갱신, 기록 자동 저장</li>
+      </ul>
+      <span class="go">열어보기 →</span>
+    </a>
+  </div>
+  <p class="note">3종 모두 순수 HTML·CSS·JS 한 파일로 만들었습니다. 외부 라이브러리·폰트·CDN 요청 <code>0</code>개.<br>
+  기록은 브라우저 <code>localStorage</code>에만 남고 서버로 전송되지 않습니다.</p>
+</div>
+</body>
+</html>
