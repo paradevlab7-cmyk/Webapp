@@ -231,6 +231,11 @@
     if (p.length < 3) return iso;
     return p[0] + '.' + p[1] + '.' + p[2];
   }
+  /* 2027-01-02 개선: 최근 본 앱 칩에 앱 날짜(MM.DD)를 함께 표시 */
+  function shortDate(iso) {
+    var p = String(iso || '').split('-');
+    return p.length >= 3 ? p[1] + '.' + p[2] : '';
+  }
   function dayNum(d) { return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000); }
 
   function relDays(iso) {
@@ -1139,13 +1144,16 @@
       return;
     }
     el.recent.hidden = false;
-    /* 2026-12-17 개선: 칩마다 ✕ 제거 버튼 — 하나씩 최근 목록에서 뺄 수 있다(기록 전체 지우기는 그대로) */
+    /* 2026-12-17 개선: 칩마다 ✕ 제거 버튼 — 하나씩 최근 목록에서 뺄 수 있다(기록 전체 지우기는 그대로)
+       2027-01-02 개선: 칩 이름 옆에 앱 날짜(MM.DD)를 표시 — 비슷한 이름의 앱을 날짜로 구분한다 */
     el.recentList.innerHTML = list.map(function (a) {
+      var sd = shortDate(a.date);
       return '<span class="recent-item" data-item="' + esc(a.slug) + '">' +
         '<button type="button" class="recent-chip" data-recent="' + esc(a.slug) + '"' +
-        ' title="' + esc(a.name + ' 상세 보기') + '" aria-label="' + esc(a.name + ' 상세 보기') + '">' +
+        ' title="' + esc(a.name + (sd ? ' (' + sd + ')' : '') + ' 상세 보기') + '" aria-label="' + esc(a.name + (sd ? ' (' + sd + ')' : '') + ' 상세 보기') + '">' +
         '<span class="rc-ico" aria-hidden="true">' + esc(a.icon || '◈') + '</span>' +
-        '<span class="rc-name">' + esc(a.name) + '</span></button>' +
+        '<span class="rc-name">' + esc(a.name) + '</span>' +
+        (sd ? '<span class="rc-date" aria-hidden="true">' + esc(sd) + '</span>' : '') + '</button>' +
         '<button type="button" class="recent-x" data-recent-x="' + esc(a.slug) + '"' +
         ' title="‘' + esc(a.name) + '’ 최근 목록에서 빼기" aria-label="‘' + esc(a.name) + '’ 최근 목록에서 빼기">✕</button>' +
         '</span>';

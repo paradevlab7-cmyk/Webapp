@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06131c">
+<title>주휴수당·주휴 포함 시급 계산기 — 주 15시간 기준·실질 시급 환산</title>
+<meta name="description" content="시급·주 소정근로시간·실제 근무시간을 넣으면 주휴수당 발생 여부(주 15시간 이상·개근·5인 이상)와 주휴시간, 주휴수당, 주휴를 포함한 실질 시급, 월 예상 급여를 계산해 주는 계산기.">
+<style>
+  [hidden]{display:none!important}
+  :root{
+    color-scheme:dark;
+    --bg:#06131c;--panel:#0d1e2b;--line:rgba(255,255,255,.10);
+    --txt:#f2f8fc;--dim:#b9d1e0;--dim2:#7f9db1;
+    --accent:#38bdf8;--accent2:#0ea5e9;--teal:#2dd4bf;--green:#34d399;--rose:#fb7185;--amber:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--txt);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 520px at 8% -12%,rgba(56,189,248,.20),transparent 62%),
+      radial-gradient(760px 460px at 100% 0%,rgba(45,212,191,.10),transparent 58%),
+      linear-gradient(180deg,#06131c,#040b11);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .back{text-decoration:none;color:var(--dim);font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+  .back:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .pf{text-decoration:none;color:#e0f6ff;font-size:12.5px;font-weight:800;border:1px solid rgba(56,189,248,.42);border-radius:999px;padding:6px 12px;background:linear-gradient(120deg,rgba(56,189,248,.20),rgba(167,139,250,.14))}
+  .tag{display:inline-block;font-size:11.5px;font-weight:900;color:#062332;background:rgba(56,189,248,.95);border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.9px;margin:0 0 6px;overflow-wrap:anywhere}
+  .sub{color:var(--dim);font-size:13.5px;margin:0 0 18px;max-width:900px;word-break:keep-all;overflow-wrap:anywhere}
+  .sub b{color:#bae6fd}
+
+  #hero{background:radial-gradient(560px 260px at 50% -10%,rgba(56,189,248,.26),transparent 70%),linear-gradient(180deg,#0f2334,#0b161f);border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:17px 15px 15px;min-width:0;margin-bottom:14px}
+  .hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .hero-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--dim2)}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;color:#062332;background:var(--accent)}
+  .badge.off{background:rgba(255,255,255,.16);color:#dceefa}
+  .badge.bad{background:rgba(251,113,133,.85);color:#2b0710}
+  .hero-big{font-size:clamp(34px,9vw,50px);font-weight:900;letter-spacing:-1.4px;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .hero-sub{font-size:13px;font-weight:800;color:#dceefa;margin-top:8px;word-break:keep-all;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .hero-sub b{color:#7dd3fc}
+  .hero-sub.bad{color:#fecdd3}
+  .hero-line{font-size:12.5px;color:#cfe6f5;font-weight:700;margin:6px 0 0;word-break:keep-all;line-height:1.65;overflow-wrap:anywhere}
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media(min-width:520px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .kpi{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 11px;min-width:0}
+  .kpi .k{font-size:11px;font-weight:800;color:var(--dim2);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:15px;font-weight:900;letter-spacing:-.4px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .layout{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .layout > div{min-width:0}
+  @media(min-width:940px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+  .panel{background:linear-gradient(180deg,rgba(13,30,43,.98),rgba(6,16,24,.98));border:1px solid var(--line);border-radius:20px;padding:15px;min-width:0}
+  .panel + .panel{margin-top:14px}
+  .panel-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+  .panel-h h2{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--dim2);margin:0;text-transform:uppercase}
+  .panel-h h2 b{color:var(--accent);font-size:12.5px}
+  .panel-h .mini{font-size:11.5px;font-weight:800;color:var(--dim2)}
+
+  .seg-lb{display:block;font-size:11.5px;font-weight:900;color:var(--dim2);letter-spacing:.02em;margin:0 0 6px}
+  .seg{display:flex;gap:5px;flex-wrap:wrap}
+  .seg-btn{flex:1 1 auto;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--dim);font-size:12.5px;font-weight:800;border-radius:10px;padding:8px 11px;cursor:pointer;white-space:nowrap;min-width:0}
+  .seg-btn:hover{color:var(--txt);border-color:rgba(255,255,255,.26)}
+  .seg-btn[aria-pressed="true"]{background:rgba(56,189,248,.22);border-color:rgba(56,189,248,.65);color:#e0f6ff}
+
+  .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:2px}
+  .field{min-width:0}
+  .field label{display:block;font-size:11.5px;font-weight:800;color:var(--dim2);margin-bottom:3px}
+  .field .inrow{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:11px;padding:0 9px;min-width:0}
+  .field input,.field select{flex:1 1 auto;min-width:0;width:100%;background:transparent;border:0;color:var(--txt);font-size:17px;font-weight:900;padding:8px 0;outline:none;font-variant-numeric:tabular-nums;font-family:inherit}
+  .field select{font-size:15px;cursor:pointer}
+  .field select option{background:#0d1e2b;color:#f2f8fc}
+  .field input::placeholder{color:#5f7c8f;font-weight:600}
+  .field .inrow:focus-within{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,248,.16)}
+  .field .unit{font-size:11.5px;font-weight:800;color:var(--dim2);white-space:nowrap}
+  .field.bad .inrow{border-color:rgba(251,113,133,.7);box-shadow:0 0 0 3px rgba(251,113,133,.14)}
+  .segrow{margin-top:11px}
+
+  .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+  .chip{border:1px solid rgba(56,189,248,.30);background:rgba(56,189,248,.10);color:#bae6fd;font-size:12px;font-weight:800;border-radius:999px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+  .chip:hover{background:rgba(56,189,248,.2)}
+  .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+  .btn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:13px;font-weight:800;border-radius:11px;padding:9px 13px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:rgba(255,255,255,.26)}
+  .btn.primary{background:linear-gradient(120deg,#38bdf8,#0ea5e9);color:#04212f;border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.danger.armed{background:rgba(251,113,133,.22);border-color:rgba(251,113,133,.55);color:#fecdd3}
+  .btn:disabled{opacity:.4;cursor:default}
+
+  .steps{display:grid;gap:8px}
+  .stp{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
+  .stp-t{font-size:12px;font-weight:900;color:#7dd3fc;letter-spacing:.02em;margin-bottom:2px}
+  .stp-b{font-size:13.5px;font-weight:800;color:#dceefa;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+  .stp-b .hl{color:#7dd3fc}
+  .stp-b .off{color:#fda4af}
+  .stp-m{font-size:11.5px;font-weight:700;color:var(--dim2);margin-top:3px;word-break:keep-all;overflow-wrap:anywhere}
+
+  .saved{display:grid;gap:7px}
+  .saved-item{border:1px solid var(--line);border-radius:13px;padding:9px 10px;background:rgba(255,255,255,.03);display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+  .saved-main{flex:1 1 150px;min-width:0}
+  .saved-name{font-size:13.5px;font-weight:900;letter-spacing:-.2px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+  .saved-sub{font-size:11.5px;font-weight:700;color:var(--dim2);word-break:keep-all;overflow-wrap:anywhere}
+  .saved-btns{display:flex;gap:5px}
+  .sbtn{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--dim);font-size:13px;font-weight:900;cursor:pointer;display:grid;place-items:center;padding:0}
+  .sbtn:hover{color:var(--txt);border-color:rgba(255,255,255,.25)}
+  .sbtn.sload{width:auto;padding:0 9px;font-size:11.5px;font-weight:800;height:28px}
+  .sbtn.sdel:hover{color:#fecdd3;border-color:rgba(251,113,133,.5)}
+  .empty{font-size:12.5px;color:var(--dim2);font-weight:700;text-align:center;padding:14px 8px;border:1px dashed rgba(255,255,255,.14);border-radius:13px;word-break:keep-all}
+  .hint{font-size:11.5px;color:var(--dim2);margin:10px 0 0;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+  .refbox{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:12px;color:#cfe6f5;font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
+  .refbox b{color:#bae6fd;font-weight:900}
+  .refbox code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:11px}
+
+  #msg{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);background:#e0f6ff;color:#04212f;font-size:13px;font-weight:900;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 28px);text-align:center;z-index:50}
+  #msg.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topline">
+    <a class="back" href="../">← 오늘의 앱 3종</a>
+    <a class="pf" href="../../../portfolio/">✨ 포트폴리오</a>
+  </div>
+  <span class="tag">실용·계산</span>
+  <h1>주휴수당·주휴 포함 시급 계산기</h1>
+  <p class="sub">시급과 <b>주 소정근로시간·실제 근무시간</b>을 넣으면 <b>주휴수당이 나오는지(주 15시간 이상 · 개근 · 5인 이상)</b>와 주휴를 포함한 <b>실질 시급</b>, 월 예상 급여를 계산해요. “주 15시간이면 주휴수당이 얼마나 붙지?”를 한눈에 확인하세요.</p>
+
+  <section id="hero" aria-live="polite">
+    <div class="hero-top">
+      <span class="hero-label">주휴 포함 실질 시급</span>
+      <span class="badge" id="heroBadge">주휴수당 발생</span>
+    </div>
+    <div class="hero-big" id="heroBig">—</div>
+    <div class="hero-sub" id="heroSub">—</div>
+    <div class="hero-line" id="heroLine"></div>
+    <div class="kpis">
+      <div class="kpi"><div class="k">주휴시간</div><div class="v" id="kHolidayHrs">—</div></div>
+      <div class="kpi"><div class="k">주휴수당 (주)</div><div class="v" id="kHolidayPay">—</div></div>
+      <div class="kpi"><div class="k">주 총 급여</div><div class="v" id="kWeekTotal">—</div></div>
+      <div class="kpi"><div class="k">월 예상 급여</div><div class="v" id="kMonthly">—</div></div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2><b>1</b> 근무 조건 넣기</h2><span class="mini" id="fieldNote">시급 1 ~ 1,000,000원 · 시간 1 ~ 80시간</span></div>
+        <div class="fields">
+          <div class="field" data-field="wage"><label for="fWage">시급 (원)</label><div class="inrow"><input id="fWage" type="text" inputmode="numeric" maxlength="9" placeholder="예: 10000" autocomplete="off"><span class="unit">원</span></div></div>
+          <div class="field" data-field="days"><label for="fDays">주 소정근로일수</label><div class="inrow"><select id="fDays" aria-label="주 소정근로일수"></select><span class="unit">일 / 주</span></div></div>
+          <div class="field" data-field="sched"><label for="fSched">주 소정근로시간 (계약)</label><div class="inrow"><input id="fSched" type="text" inputmode="numeric" maxlength="3" placeholder="예: 20" autocomplete="off"><span class="unit">시간 / 주</span></div></div>
+          <div class="field" data-field="actual"><label for="fActual">실제 주 근무시간</label><div class="inrow"><input id="fActual" type="text" inputmode="numeric" maxlength="3" placeholder="예: 20" autocomplete="off"><span class="unit">시간 / 주</span></div></div>
+        </div>
+        <div class="segrow">
+          <span class="seg-lb">그 주에 개근했나요?</span>
+          <div class="seg" id="attSeg" role="group" aria-label="개근 여부">
+            <button type="button" class="seg-btn" data-att="full" aria-pressed="true">만근 (개근)</button>
+            <button type="button" class="seg-btn" data-att="absent" aria-pressed="false">결근 있음</button>
+          </div>
+        </div>
+        <div class="segrow">
+          <span class="seg-lb">사업장 규모</span>
+          <div class="seg" id="sizeSeg" role="group" aria-label="사업장 규모">
+            <button type="button" class="seg-btn" data-size="over" aria-pressed="true">5인 이상 사업장</button>
+            <button type="button" class="seg-btn" data-size="under" aria-pressed="false">5인 미만 사업장</button>
+          </div>
+        </div>
+        <div class="quick" aria-label="예시">
+          <button type="button" class="chip" data-ex="0">편의점 주 20시간</button>
+          <button type="button" class="chip" data-ex="1">카페 주 30시간 · 실제 32시간</button>
+          <button type="button" class="chip" data-ex="2">주말만 주 12시간</button>
+          <button type="button" class="chip" data-ex="3">풀타임 주 40시간</button>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn primary" id="saveBtn">기록에 저장</button>
+          <button type="button" class="btn" id="copyBtn">결과 복사</button>
+          <button type="button" class="btn" id="exampleBtn">예시</button>
+          <button type="button" class="btn danger" id="clearBtn">모두 지우기</button>
+        </div>
+        <p class="hint">주휴수당은 <b>주 소정근로시간이 15시간 이상</b>이고 <b>소정근로일을 개근</b>한 주에, <b>5인 이상 사업장</b>이라면 발생해요. 실질 시급은 <b>실제 근무시간</b> 기준으로 환산하니, 계약 시간과 실제 시간이 다르면 실제 시간을 넣어 주세요.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-h"><h2><b>2</b> 계산 기록</h2><span class="mini" id="savedCount">0개 저장</span></div>
+        <div class="saved" id="savedList"></div>
+        <div class="empty" id="savedEmpty">아직 저장한 계산이 없어요. “기록에 저장”을 누르면 여기에 쌓여요.</div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <div class="panel-h"><h2><b>3</b> 단계별 풀이</h2><span class="mini" id="stepNote">대상 확인 → 주휴시간 → 주휴수당 → 실질 시급 → 월 환산</span></div>
+        <div class="steps" id="stepList"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-h"><h2><b>4</b> 주휴수당 안내</h2><span class="mini">참고용 · 근로기준법 기준</span></div>
+        <ul class="refbox">
+          <li><b>발생 조건</b> — ① 주 소정근로시간 15시간 이상 ② 소정근로일 개근 ③ 상시 5인 이상 사업장 (근로기준법 제55조·같은 법 시행령 제30조).</li>
+          <li><b>주휴시간</b> — 주 소정근로시간 ÷ 40 × 8시간. 주 40시간을 넘겨도 주휴시간은 최대 8시간이에요 (예: 주 20시간 → 4시간, 주 30시간 → 6시간).</li>
+          <li><b>주휴수당</b> — 주휴시간 × 시급. 원 단위에서 반올림해요.</li>
+          <li><b>주휴 포함 실질 시급</b> — (실제 근무시간 × 시급 + 주휴수당) ÷ 실제 근무시간. 주휴수당이 붙으면 시급보다 높아져요(주 20시간 만근이면 시급의 120%).</li>
+          <li><b>월 예상 급여</b> — 주 총 급여 × 4.345주(365일 ÷ 7 ÷ 12). 한 달 길이가 달마다 달라 평균 주 수로 환산한 참고 금액이에요.</li>
+          <li><b>5인 미만 사업장</b>은 법정 주휴수당 의무가 없지만, 근로계약·취업규칙에서 정했다면 지급해야 해요. 실제 지급 조건은 근로계약서와 고용노동부 안내(1350)를 확인하세요.</li>
+          <li>이 계산기는 <b>참고용</b>이에요. 세금·4대보험 공제 전 금액이고, 연장·야간·휴일 가산수당은 넣지 않았어요.</li>
+          <li>입력값과 기록은 이 브라우저(<code>localStorage</code>)에만 저장되고 서버로 보내지 않아요.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+<div id="msg" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+  var STORE = 'weekly-holiday-pay:v1';
+  var MAX_SAVED = 12;
+  var WEEKS = 4.345;               // 365일 ÷ 7 ÷ 12 — 한 달 평균 주 수
+  var DEFAULTS = { wage: '10000', sched: '20', actual: '20', days: 4, att: 'full', size: 'over' };
+  var EXAMPLES = [
+    { name: '편의점 주 20시간', wage: '10000', sched: '20', actual: '20', days: 4, att: 'full', size: 'over' },
+    { name: '카페 주 30시간 · 실제 32시간', wage: '11000', sched: '30', actual: '32', days: 5, att: 'full', size: 'over' },
+    { name: '주말만 주 12시간', wage: '10000', sched: '12', actual: '12', days: 2, att: 'full', size: 'over' },
+    { name: '풀타임 주 40시간', wage: '12000', sched: '40', actual: '40', days: 5, att: 'full', size: 'over' }
+  ];
+  var REASON_SHORT = { under15: '주 15시간 미만', absent: '결근 있는 주', small: '5인 미만 사업장' };
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function won(n) { return fmtNum(n) + '원'; }
+  /* 주휴시간(1/100시간 단위) → '4시간' · '3.6시간' */
+  function fmtHours(h100) {
+    if (h100 === 0) return '0시간';
+    if (h100 % 100 === 0) return (h100 / 100) + '시간';
+    return (h100 / 100).toFixed(h100 % 10 === 0 ? 1 : 2).replace(/0$/, '') + '시간';
+  }
+  function pctText(rate10) { return (rate10 / 10).toFixed(1); }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function pnum(v, min, max) {
+    var s = String(v == null ? '' : v).replace(/[,\s]/g, '');
+    if (!/^\d+$/.test(s)) return null;
+    var n = parseInt(s, 10);
+    if (!(n >= min && n <= max)) return null;
+    return n;
+  }
+
+  /* ---------- 계산 (순수 함수) ---------- */
+  /* 근로기준법 제55조(주휴일) · 같은 법 시행령 제30조(주휴수당) 기준
+     - 발생: 주 소정근로시간 15시간 이상 + 소정근로일 개근 + 상시 5인 이상 사업장
+     - 주휴시간 = min(주 소정근로시간, 40) ÷ 40 × 8시간
+     - 주휴수당 = 주휴시간 × 시급 (원 단위 반올림)
+     - 주휴 포함 실질 시급 = (실제 근무시간 × 시급 + 주휴수당) ÷ 실제 근무시간 (원 단위 반올림)
+     - 월 예상 급여 = 주 총 급여 × 4.345주 */
+  function compute(st) {
+    st = st || {};
+    var out = {
+      status: 'ok', bad: '', error: '',
+      wage: 0, sched: 0, actual: 0, days: 0,
+      att: st.att === 'absent' ? 'absent' : 'full',
+      size: st.size === 'under' ? 'under' : 'over',
+      eligible: false, reason: '',
+      holidayHours100: 0, holidayPay: 0, workPay: 0, weekTotal: 0,
+      effHourly: 0, effRate10: 0, monthly: 0, monthlyHoliday: 0
+    };
+    var wage = pnum(st.wage, 1, 1000000);
+    if (wage == null) { out.status = 'invalid'; out.bad = 'wage'; out.error = '시급은 1원 ~ 1,000,000원 사이 숫자로 넣어 주세요.'; return out; }
+    var sched = pnum(st.sched, 1, 80);
+    if (sched == null) { out.status = 'invalid'; out.bad = 'sched'; out.error = '주 소정근로시간은 1 ~ 80시간 사이 숫자로 넣어 주세요.'; return out; }
+    var actual = pnum(st.actual, 1, 80);
+    if (actual == null) { out.status = 'invalid'; out.bad = 'actual'; out.error = '실제 주 근무시간은 1 ~ 80시간 사이 숫자로 넣어 주세요.'; return out; }
+    var days = parseInt(st.days, 10);
+    if (!(days >= 1 && days <= 7)) { out.status = 'invalid'; out.bad = 'days'; out.error = '주 소정근로일수는 1 ~ 7일 사이로 골라 주세요.'; return out; }
+
+    out.wage = wage; out.sched = sched; out.actual = actual; out.days = days;
+
+    var eligible = true, reason = '';
+    if (sched < 15) { eligible = false; reason = 'under15'; }
+    else if (out.att === 'absent') { eligible = false; reason = 'absent'; }
+    else if (out.size === 'under') { eligible = false; reason = 'small'; }
+    out.eligible = eligible; out.reason = reason;
+
+    out.holidayHours100 = eligible ? Math.min(sched, 40) * 20 : 0;   // min(sched,40) ÷ 40 × 8 × 100
+    out.holidayPay = eligible ? Math.round(out.holidayHours100 * wage / 100) : 0;
+    out.workPay = actual * wage;
+    out.weekTotal = out.workPay + out.holidayPay;
+    out.effHourly = Math.round(out.weekTotal / actual);
+    out.effRate10 = Math.round((out.weekTotal - wage * actual) * 1000 / (wage * actual));
+    out.monthly = Math.round(out.weekTotal * WEEKS);
+    out.monthlyHoliday = Math.round(out.holidayPay * WEEKS);
+    return out;
+  }
+
+  /* ---------- 상태 ---------- */
+  function fresh() {
+    var s = clone(DEFAULTS);
+    s.saved = [];
+    return s;
+  }
+  var state = fresh();
+
+  var el = {
+    heroBadge: $('heroBadge'), heroBig: $('heroBig'), heroSub: $('heroSub'), heroLine: $('heroLine'),
+    kHolidayHrs: $('kHolidayHrs'), kHolidayPay: $('kHolidayPay'), kWeekTotal: $('kWeekTotal'), kMonthly: $('kMonthly'),
+    fWage: $('fWage'), fSched: $('fSched'), fActual: $('fActual'), fDays: $('fDays'),
+    attSeg: $('attSeg'), sizeSeg: $('sizeSeg'), stepList: $('stepList'), stepNote: $('stepNote'),
+    savedList: $('savedList'), savedEmpty: $('savedEmpty'), savedCount: $('savedCount'),
+    saveBtn: $('saveBtn'), copyBtn: $('copyBtn'), exampleBtn: $('exampleBtn'), clearBtn: $('clearBtn'),
+    msg: $('msg')
+  };
+
+  var msgTimer = null;
+  function toast(text) {
+    el.msg.textContent = text;
+    el.msg.classList.add('show');
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () { el.msg.classList.remove('show'); }, 2200);
+  }
+  function persist() {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* 무시 */ }
+  }
+
+  function syncInputs() {
+    el.fWage.value = state.wage;
+    el.fSched.value = state.sched;
+    el.fActual.value = state.actual;
+    el.fDays.value = String(state.days);
+    var i, segs = el.attSeg.querySelectorAll('.seg-btn');
+    for (i = 0; i < segs.length; i++) segs[i].setAttribute('aria-pressed', segs[i].getAttribute('data-att') === state.att ? 'true' : 'false');
+    segs = el.sizeSeg.querySelectorAll('.seg-btn');
+    for (i = 0; i < segs.length; i++) segs[i].setAttribute('aria-pressed', segs[i].getAttribute('data-size') === state.size ? 'true' : 'false');
+  }
+
+  /* ---------- 그리기 ---------- */
+  function stepsFor(r) {
+    if (r.status !== 'ok') {
+      return [{ t: '① 입력 확인', b: '<span class="off">' + esc(r.error) + '</span>', m: '값을 고치면 바로 다시 계산해요.' }];
+    }
+    var out = [];
+    var detail = '주 소정근로시간 ' + r.sched + '시간 · 소정근로일 ' + r.days + '일 · ' +
+      (r.att === 'full' ? '만근(개근)' : '결근 있음') + ' · ' + (r.size === 'over' ? '5인 이상 사업장' : '5인 미만 사업장');
+
+    /* ① 대상 확인 */
+    if (r.eligible) {
+      out.push({ t: '① 주휴수당 대상 확인', b: '주 15시간 이상 · 개근 · 5인 이상 → <span class="hl">주휴수당 대상이에요</span>', m: detail });
+    } else if (r.reason === 'under15') {
+      out.push({ t: '① 주휴수당 대상 확인', b: '<span class="off">주 소정근로시간 ' + r.sched + '시간 — 15시간 미만이라 주휴수당이 없어요</span>', m: detail });
+    } else if (r.reason === 'absent') {
+      out.push({ t: '① 주휴수당 대상 확인', b: '<span class="off">결근이 있는 주라 주휴수당이 없어요</span>', m: detail });
+    } else {
+      out.push({ t: '① 주휴수당 대상 확인', b: '<span class="off">5인 미만 사업장은 법정 주휴수당 의무가 없어요</span>', m: detail });
+    }
+
+    /* ② 주휴시간 */
+    if (r.eligible) {
+      if (r.sched > 40) {
+        out.push({ t: '② 주휴시간 = 소정근로시간 ÷ 40 × 8', b: '주 ' + r.sched + '시간 → 40시간 초과라 <span class="hl">최대 8시간</span>', m: '주 소정근로시간이 40시간을 넘어도 주휴시간은 최대 8시간이에요.' });
+      } else {
+        out.push({ t: '② 주휴시간 = 소정근로시간 ÷ 40 × 8', b: r.sched + '시간 ÷ 40시간 × 8시간 = <span class="hl">' + fmtHours(r.holidayHours100) + '</span>', m: '주 ' + r.sched + '시간 × 0.2 = ' + fmtHours(r.holidayHours100) + ' (40시간 기준 8시간에 비례)' });
+      }
+    } else {
+      out.push({ t: '② 주휴시간 = 소정근로시간 ÷ 40 × 8', b: '0시간 — 주휴수당 미발생', m: '주휴수당 대상이 아니면 주휴시간도 0시간이에요.' });
+    }
+
+    /* ③ 주휴수당 */
+    if (r.eligible) {
+      var rawPay = r.holidayHours100 * r.wage / 100;
+      var rounded = Math.abs(rawPay - r.holidayPay) > 1e-9;
+      out.push({ t: '③ 주휴수당 = 주휴시간 × 시급', b: fmtHours(r.holidayHours100) + ' × ' + won(r.wage) + ' = <span class="hl">' + won(r.holidayPay) + '</span>', m: rounded ? '원 단위에서 반올림했어요.' : '주휴시간에 시급을 그대로 곱했어요.' });
+    } else {
+      out.push({ t: '③ 주휴수당 = 주휴시간 × 시급', b: '0원', m: '주휴수당 대상이 아니에요.' });
+    }
+
+    /* ④ 주 급여 + 주휴수당 → 실질 시급 */
+    var m4 = '실질 시급 = ' + won(r.weekTotal) + ' ÷ 실제 ' + r.actual + '시간 = ' + won(r.effHourly) +
+      (r.eligible ? ' (시급보다 +' + pctText(r.effRate10) + '%)' : ' (시급과 같아요)');
+    if (r.actual !== r.sched) m4 += ' · 실제 근무시간(' + r.actual + '시간)이 소정근로시간(' + r.sched + '시간)과 달라 실제 시간 기준으로 계산했어요.';
+    out.push({
+      t: '④ 주 급여 + 주휴수당 → 실질 시급',
+      b: '실제 ' + r.actual + '시간 × ' + won(r.wage) + ' = ' + won(r.workPay) + ' + 주휴 ' + won(r.holidayPay) + ' = <span class="hl">' + won(r.weekTotal) + '</span>',
+      m: m4
+    });
+
+    /* ⑤ 월 예상 급여 */
+    out.push({
+      t: '⑤ 월 예상 급여 (평균 4.345주)',
+      b: won(r.weekTotal) + ' × 4.345주 = <span class="hl">' + won(r.monthly) + '</span>',
+      m: '한 달을 평균 4.345주(365일 ÷ 7 ÷ 12)로 환산한 참고 금액이에요. 주휴수당만 월 ' + won(r.monthlyHoliday) + '.'
+    });
+    return out;
+  }
+
+  function paintSteps(r) {
+    var list = stepsFor(r);
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      html += '<div class="stp"><div class="stp-t">' + list[i].t + '</div><div class="stp-b">' + list[i].b + '</div>' +
+        (list[i].m ? '<div class="stp-m">' + list[i].m + '</div>' : '') + '</div>';
+    }
+    el.stepList.innerHTML = html;
+  }
+
+  function paintHero(r) {
+    var fields = { wage: el.fWage, sched: el.fSched, actual: el.fActual, days: el.fDays };
+    for (var k in fields) {
+      var wrap = fields[k].closest('.field');
+      if (wrap) wrap.classList.toggle('bad', r.status === 'invalid' && r.bad === k);
+    }
+    if (r.status !== 'ok') {
+      el.heroBadge.textContent = '입력 확인';
+      el.heroBadge.className = 'badge bad';
+      el.heroBig.textContent = '—';
+      el.heroSub.className = 'hero-sub bad';
+      el.heroSub.textContent = r.error;
+      el.heroLine.textContent = '입력값을 확인해 주세요.';
+      el.kHolidayHrs.textContent = '—'; el.kHolidayPay.textContent = '—';
+      el.kWeekTotal.textContent = '—'; el.kMonthly.textContent = '—';
+      return;
+    }
+    el.heroBig.textContent = won(r.effHourly);
+    if (r.eligible) {
+      el.heroBadge.textContent = '주휴수당 발생';
+      el.heroBadge.className = 'badge';
+      el.heroSub.className = 'hero-sub';
+      el.heroSub.textContent = '시급 ' + won(r.wage) + ' → 주휴 포함 ' + won(r.effHourly) + ' (+' + pctText(r.effRate10) + '%)';
+    } else {
+      el.heroBadge.textContent = '주휴수당 없음';
+      el.heroBadge.className = 'badge off';
+      el.heroSub.className = 'hero-sub';
+      el.heroSub.textContent = '시급 ' + won(r.wage) + ' · 주휴수당 없음 — ' + REASON_SHORT[r.reason];
+    }
+    el.heroLine.textContent = '주급 ' + won(r.workPay) + ' + 주휴수당 ' + won(r.holidayPay) + ' = ' + won(r.weekTotal);
+    el.kHolidayHrs.textContent = fmtHours(r.holidayHours100);
+    el.kHolidayPay.textContent = won(r.holidayPay);
+    el.kWeekTotal.textContent = won(r.weekTotal);
+    el.kMonthly.textContent = won(r.monthly);
+  }
+
+  function paintSaved() {
+    var list = state.saved || [];
+    el.savedCount.textContent = list.length + '개 저장';
+    if (!list.length) {
+      el.savedList.innerHTML = '';
+      el.savedEmpty.hidden = false;
+      return;
+    }
+    el.savedEmpty.hidden = true;
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
+      html += '<div class="saved-item" data-id="' + s.id + '">' +
+        '<div class="saved-main"><div class="saved-name">' + esc(s.name) + '</div>' +
+        '<div class="saved-sub">주휴 ' + won(s.holidayPay) + ' · 주급 ' + won(s.weekTotal) + ' · 실질 ' + won(s.eff) + ' · ' + esc(s.date) + '</div></div>' +
+        '<div class="saved-btns"><button type="button" class="sbtn sload" data-load="' + s.id + '">불러오기</button>' +
+        '<button type="button" class="sbtn sdel" data-del="' + s.id + '" aria-label="' + esc(s.name) + ' 기록 삭제">✕</button></div></div>';
+    }
+    el.savedList.innerHTML = html;
+  }
+
+  function paint() {
+    var r = compute(state);
+    paintHero(r);
+    paintSteps(r);
+    paintSaved();
+    return r;
+  }
+
+  /* ---------- 조작 ---------- */
+  function setField(key, value) {
+    state[key] = value;
+    persist();
+    paint();
+  }
+  function setAtt(v) { state.att = v === 'absent' ? 'absent' : 'full'; syncInputs(); persist(); paint(); }
+  function setSize(v) { state.size = v === 'under' ? 'under' : 'over'; syncInputs(); persist(); paint(); }
+  function applyExample(i) {
+    var ex = EXAMPLES[i];
+    if (!ex) return false;
+    state.wage = ex.wage; state.sched = ex.sched; state.actual = ex.actual;
+    state.days = ex.days; state.att = ex.att; state.size = ex.size;
+    syncInputs(); persist(); paint();
+    toast('예시: ' + ex.name);
+    return true;
+  }
+  function saveRecord() {
+    var r = compute(state);
+    if (r.status !== 'ok') { toast(r.error); return false; }
+    var maxId = 0;
+    for (var i = 0; i < state.saved.length; i++) if (state.saved[i].id > maxId) maxId = state.saved[i].id;
+    var item = {
+      id: maxId + 1, date: todayStr(),
+      name: '시급 ' + won(r.wage) + ' · 주 ' + r.sched + '시간' + (r.actual !== r.sched ? ' (실제 ' + r.actual + '시간)' : ''),
+      wage: r.wage, sched: r.sched, actual: r.actual, days: r.days, att: r.att, size: r.size,
+      holidayPay: r.holidayPay, weekTotal: r.weekTotal, eff: r.effHourly
+    };
+    state.saved.unshift(item);
+    if (state.saved.length > MAX_SAVED) state.saved = state.saved.slice(0, MAX_SAVED);
+    persist(); paintSaved();
+    toast('기록을 저장했어요.');
+    return true;
+  }
+  function delSaved(id) {
+    var before = state.saved.length;
+    state.saved = state.saved.filter(function (s) { return s.id !== id; });
+    if (state.saved.length === before) return false;
+    persist(); paintSaved();
+    toast('기록을 지웠어요.');
+    return true;
+  }
+  function loadSaved(id) {
+    var s = null;
+    for (var i = 0; i < state.saved.length; i++) if (state.saved[i].id === id) s = state.saved[i];
+    if (!s) return false;
+    state.wage = String(s.wage); state.sched = String(s.sched); state.actual = String(s.actual);
+    state.days = s.days; state.att = s.att; state.size = s.size;
+    syncInputs(); persist(); paint();
+    toast('기록을 불러왔어요.');
+    return true;
+  }
+  function clearAll() {
+    state = fresh();
+    syncInputs(); persist(); paint();
+    toast('입력과 기록을 모두 비웠어요.');
+  }
+  function copyText() {
+    var r = compute(state);
+    if (r.status !== 'ok') { toast(r.error); return ''; }
+    var lines = [];
+    lines.push('주휴수당·주휴 포함 시급 계산');
+    lines.push('시급 ' + won(r.wage) + ' · 주 소정근로 ' + r.sched + '시간(주 ' + r.days + '일) · 실제 ' + r.actual + '시간');
+    lines.push('주휴수당: ' + (r.eligible ? '발생' : '없음 (' + REASON_SHORT[r.reason] + ')'));
+    lines.push('주휴시간 ' + fmtHours(r.holidayHours100) + ' · 주휴수당 ' + won(r.holidayPay));
+    lines.push('주 급여 ' + won(r.workPay) + ' + 주휴수당 ' + won(r.holidayPay) + ' = ' + won(r.weekTotal));
+    lines.push('주휴 포함 실질 시급 ' + won(r.effHourly) + (r.eligible ? ' (+' + pctText(r.effRate10) + '%)' : ''));
+    lines.push('월 예상 급여 ' + won(r.monthly) + ' (평균 4.345주 기준)');
+    var text = lines.join('\n');
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast('결과를 복사했어요.'); }, function () { toast('복사에 실패했어요.'); });
+      }
+    } catch (e) { /* 무시 */ }
+    return text;
+  }
+
+  /* ---------- 이벤트 ---------- */
+  el.fWage.addEventListener('input', function () { setField('wage', el.fWage.value); });
+  el.fSched.addEventListener('input', function () { setField('sched', el.fSched.value); });
+  el.fActual.addEventListener('input', function () { setField('actual', el.fActual.value); });
+  el.fDays.addEventListener('change', function () { setField('days', parseInt(el.fDays.value, 10) || 1); });
+  el.attSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('.seg-btn'); if (!b) return;
+    setAtt(b.getAttribute('data-att'));
+  });
+  el.sizeSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('.seg-btn'); if (!b) return;
+    setSize(b.getAttribute('data-size'));
+  });
+  var chips = document.querySelectorAll('.quick .chip');
+  for (var ci = 0; ci < chips.length; ci++) {
+    chips[ci].addEventListener('click', function () { applyExample(parseInt(this.getAttribute('data-ex'), 10)); });
+  }
+  el.saveBtn.addEventListener('click', function () { saveRecord(); });
+  el.copyBtn.addEventListener('click', function () { copyText(); });
+  el.exampleBtn.addEventListener('click', function () { applyExample(0); });
+  var clearArmed = false, clearTimer = null;
+  function disarmClear() {
+    clearArmed = false; clearTimeout(clearTimer);
+    el.clearBtn.classList.remove('armed'); el.clearBtn.textContent = '모두 지우기';
+  }
+  el.clearBtn.addEventListener('click', function () {
+    if (!clearArmed) {
+      clearArmed = true; el.clearBtn.classList.add('armed'); el.clearBtn.textContent = '정말 비울까요?';
+      clearTimer = setTimeout(disarmClear, 3000);
+      return;
+    }
+    disarmClear();
+    clearAll();
+  });
+  el.savedList.addEventListener('click', function (e) {
+    var ld = e.target.closest('[data-load]');
+    if (ld) { loadSaved(parseInt(ld.getAttribute('data-load'), 10)); return; }
+    var dl = e.target.closest('[data-del]');
+    if (dl) { delSaved(parseInt(dl.getAttribute('data-del'), 10)); }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && clearArmed) disarmClear(); });
+
+  /* ---------- 저장 불러오기 ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return false;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return false;
+      var st = fresh();
+      if (typeof d.wage === 'string' || typeof d.wage === 'number') st.wage = String(d.wage);
+      if (typeof d.sched === 'string' || typeof d.sched === 'number') st.sched = String(d.sched);
+      if (typeof d.actual === 'string' || typeof d.actual === 'number') st.actual = String(d.actual);
+      var dd = parseInt(d.days, 10);
+      if (dd >= 1 && dd <= 7) st.days = dd;
+      if (d.att === 'absent' || d.att === 'full') st.att = d.att;
+      if (d.size === 'under' || d.size === 'over') st.size = d.size;
+      if (Array.isArray(d.saved)) {
+        var seen = {};
+        for (var i = 0; i < d.saved.length && st.saved.length < MAX_SAVED; i++) {
+          var s = d.saved[i];
+          if (!s || typeof s !== 'object') continue;
+          if (typeof s.id !== 'number' || seen[s.id]) continue;
+          seen[s.id] = 1;
+          st.saved.push({
+            id: s.id, date: String(s.date || ''), name: String(s.name || ''),
+            wage: s.wage || 0, sched: s.sched || 0, actual: s.actual || 0, days: s.days || 1,
+            att: s.att === 'absent' ? 'absent' : 'full', size: s.size === 'under' ? 'under' : 'over',
+            holidayPay: s.holidayPay || 0, weekTotal: s.weekTotal || 0, eff: s.eff || 0
+          });
+        }
+      }
+      state = st;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- 공개 API (검증용) ---------- */
+  window.WHP = {
+    WEEKS: WEEKS, EXAMPLES: EXAMPLES, DEFAULTS: DEFAULTS, MAX_SAVED: MAX_SAVED,
+    compute: compute,
+    state: function () { return clone(state); },
+    setField: setField,
+    setAtt: setAtt, setSize: setSize,
+    applyExample: applyExample,
+    save: saveRecord, delSaved: delSaved, loadSaved: loadSaved, clearAll: clearAll, copyText: copyText,
+    setState: function (patch) {
+      if (patch && typeof patch === 'object') {
+        for (var k in patch) if (k in DEFAULTS) state[k] = patch[k];
+      }
+      syncInputs(); persist(); paint();
+      return compute(state);
+    },
+    fmtHours: fmtHours
+  };
+
+  /* ---------- 시작 ---------- */
+  var dayOpts = '';
+  for (var dOpt = 1; dOpt <= 7; dOpt++) dayOpts += '<option value="' + dOpt + '">' + dOpt + '일</option>';
+  el.fDays.innerHTML = dayOpts;
+  if (!load()) state = fresh();
+  syncInputs();
+  paint();
+})();
+</script>
+</body>
+</html>
